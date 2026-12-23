@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DRINK_CATEGORIES } from "../../convex/constants";
 import { useCachetQuery } from "../lib/oejebliksbillede";
 import { genstande, klokken } from "../lib/visning";
+import { Aftenavis } from "./Aftenavis";
+import { lavAvis } from "./avisregler";
 
 /**
  * Kanalens aktivitet, dag for dag.
@@ -167,6 +169,7 @@ export function Historik({
                 <Dag
                   channelId={channelId}
                   dayStart={dag.dayStart}
+                  erIDag={erIDag}
                   onVaelgPerson={onVaelgPerson}
                 />
               )}
@@ -191,13 +194,22 @@ function soejleklasse(valgt: boolean, erIDag: boolean): string {
 function Dag({
   channelId,
   dayStart,
+  erIDag,
   onVaelgPerson,
 }: {
   channelId: Id<"kanaler">;
   dayStart: number;
+  /** Aftenen er ikke slut, så avisen er ikke trykt endnu. */
+  erIDag: boolean;
   onVaelgPerson: (userId: Id<"users">) => void;
 }) {
   const logninger = useQuery(api.historik.getKanalDag, { channelId, dayStart });
+  const avis = useMemo(
+    () =>
+      logninger === undefined || erIDag ? undefined : lavAvis(logninger, dayStart),
+    [logninger, dayStart, erIDag],
+  );
+  const [avisAaben, setAvisAaben] = useState(false);
 
   if (logninger === undefined) {
     return <p className="hjaelp dagliste">Henter …</p>;
@@ -209,6 +221,23 @@ function Dag({
 
   return (
     <div className="dagliste">
+      {avis !== undefined && (
+        <button className="logning" onClick={() => setAvisAaben(true)}>
+          <span className="emoji">📰</span>
+          <span className="midt">
+            <span className="navn">{avis.overskrift}</span>
+            <span className="under">Læs aftenens avis</span>
+          </span>
+        </button>
+      )}
+      {avis !== undefined && avisAaben && (
+        <Aftenavis
+          avis={avis}
+          channelId={channelId}
+          dayStart={dayStart}
+          onLuk={() => setAvisAaben(false)}
+        />
+      )}
       {logninger.map((logning) => (
         <button
           key={logning.logId}

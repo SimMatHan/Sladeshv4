@@ -21,6 +21,7 @@ import { useAuth } from "./contexts/AuthContext";
 import { useCachetQuery } from "./lib/oejebliksbillede";
 import { udenGenstand } from "./lib/optimistisk";
 import { fejltekst } from "./lib/visning";
+import { Avisbjaelke } from "./ui/Aftenavis";
 import { AchievementOplaasning } from "./ui/AchievementOplaasning";
 import { Broadcastbjaelke } from "./ui/Broadcastbjaelke";
 import { Chat } from "./ui/Chat";
@@ -638,6 +639,14 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
               skiftVisning("stilling");
               skiftFane("kanal");
             }}
+          />
+        )}
+
+        {harKanal && channelId !== undefined && (
+          <Avisbjaelke
+            key={`avis-${channelId}`}
+            channelId={channelId}
+            minUserId={mig._id}
           />
         )}
 
