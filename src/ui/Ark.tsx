@@ -3,10 +3,10 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { holdTabInde } from "./fokus";
 import { LukIkon } from "./Ikoner";
 import { useTastaturhoejde } from "./tastatur";
 
@@ -37,10 +37,6 @@ const LUKKEANDEL = 0.25;
  * Pixels per millisekund.
  */
 const LUKKEFART = 0.5;
-
-/** Det, man kan nå med Tab inde i arket. */
-const FOKUSERBART =
-  'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]';
 
 export function Ark({
   titel,
@@ -113,27 +109,6 @@ export function Ark({
       }
     };
   }, []);
-
-  /** Tab går i ring inde i arket frem for ud i siden bagved. */
-  const paaTab = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Tab") return;
-    const alle = [
-      ...(arket.current?.querySelectorAll<HTMLElement>(FOKUSERBART) ?? []),
-    ].filter((element) => element.tabIndex >= 0 && element.offsetParent !== null);
-    if (alle.length === 0) return;
-
-    const foerste = alle[0];
-    const sidste = alle[alle.length - 1];
-    const nu = document.activeElement;
-
-    if (event.shiftKey && (nu === foerste || nu === arket.current)) {
-      event.preventDefault();
-      sidste.focus();
-    } else if (!event.shiftKey && nu === sidste) {
-      event.preventDefault();
-      foerste.focus();
-    }
-  };
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     // `setPointerCapture` gør, at vi bliver ved med at få bevægelser, også
@@ -208,7 +183,7 @@ export function Ark({
         aria-modal="true"
         aria-label={titel}
         tabIndex={-1}
-        onKeyDown={paaTab}
+        onKeyDown={(event) => holdTabInde(event, arket.current)}
         style={{
           // Løfter arket fri af tastaturet. `0px` og ikke `0`, fordi
           // værdien indgår i en `calc()` i CSS'en.

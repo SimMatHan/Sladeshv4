@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DRINK_CATEGORIES } from "../../convex/constants";
+import { holdTabInde } from "./fokus";
 import { dunk, slag, tik } from "./haptik";
 import {
   kandidater,
@@ -71,6 +72,12 @@ export function Tilfaeldig({
   onLuk: () => void;
 }) {
   const [tilstand, setTilstand] = useState<Tilstand>({ slags: "spoerger" });
+
+  // Hjulet ligger uden for log-arket, som holder på Tab. Det må selv tage
+  // fokus, også når knapperne skiftes ud undervejs — ellers når man aldrig
+  // "Rul" med et tastatur.
+  const hjulet = useRef<HTMLDivElement>(null);
+  useEffect(() => hjulet.current?.focus(), [tilstand.slags]);
 
   // `onValgt` må kun kaldes én gang. Uden den her kunne en gentegning midt
   // i kæden logge den samme genstand to gange.
@@ -156,7 +163,15 @@ export function Tilfaeldig({
         }
       />
 
-      <div className="hjul" role="dialog" aria-modal="true" aria-label="Skæbnen vælger">
+      <div
+        className="hjul"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Skæbnen vælger"
+        ref={hjulet}
+        tabIndex={-1}
+        onKeyDown={(event) => holdTabInde(event, hjulet.current)}
+      >
         {tilstand.slags === "spoerger" ? (
           <>
             <div className="hjulterning" aria-hidden="true">

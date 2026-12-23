@@ -259,12 +259,6 @@ export function SladeshOvertagelse({
               Den tæller som fejlet, og det kan ikke fortrydes.
             </p>
             <button
-              className="knap primaer"
-              onClick={() => setSpoergerOmOpgiv(false)}
-            >
-              Nej, jeg fortsætter
-            </button>
-            <button
               className="knap fare"
               disabled={arbejder}
               onClick={() =>
@@ -275,6 +269,14 @@ export function SladeshOvertagelse({
               }
             >
               Ja, jeg giver op
+            </button>
+            {/* "Nej" ligger nederst, hvor "Giv op" lige var: et dobbelttryk må
+                ikke kunne opgive noget, der ikke kan fortrydes. */}
+            <button
+              className="knap primaer"
+              onClick={() => setSpoergerOmOpgiv(false)}
+            >
+              Nej, jeg fortsætter
             </button>
           </>
         ) : (

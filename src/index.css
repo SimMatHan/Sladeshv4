@@ -3752,7 +3752,8 @@ input {
   animation: op 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.overtagelse:focus {
+.overtagelse:focus,
+.hjul:focus {
   outline: none;
 }
 
@@ -3873,6 +3874,13 @@ input {
 .trintekst {
   margin: 0;
   font-weight: var(--vaegt-fed);
+}
+
+/* Den store emoji i onboarding og på fejlskærmen. */
+.stortikon {
+  font-size: var(--ikon-hero);
+  line-height: 1;
+  margin-bottom: var(--luft-3);
 }
 
 /*

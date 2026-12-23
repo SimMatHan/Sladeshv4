@@ -778,8 +778,13 @@ function Kvittering({
           Fortryd
         </button>
       )}
-      {/* `key`: uret starter forfra i skallen, når Fortryd kommer frem. */}
-      <span key={logId ?? "venter"} className="tidslinje" aria-hidden="true" />
+      {/* `key`: uret starter forfra i skallen, når Fortryd kommer frem, og når
+          en fejl skifter teksten ud. Stregen skal følge med. */}
+      <span
+        key={`${logId ?? "venter"}:${tekst}`}
+        className="tidslinje"
+        aria-hidden="true"
+      />
     </div>
   );
 }
