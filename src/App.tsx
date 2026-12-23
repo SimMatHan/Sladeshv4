@@ -812,20 +812,28 @@ function LoginSkaerm() {
       </p>
 
       <form onSubmit={(event) => void send(event)}>
+        {/* Synlige navne. En pladsholder forsvinder, så snart man skriver, og så
+            kan man ikke se, hvad man er i gang med at udfylde. */}
+        <label className="feltnavn" htmlFor="login-email">
+          Email
+        </label>
         <input
+          id="login-email"
           className="felt"
           type="email"
           value={email}
-          placeholder="Email"
           autoComplete="email"
           required
           onChange={(event) => setEmail(event.target.value)}
         />
+        <label className="feltnavn" htmlFor="login-kode">
+          Adgangskode
+        </label>
         <input
+          id="login-kode"
           className="felt"
           type="password"
           value={kodeord}
-          placeholder="Adgangskode"
           autoComplete={opretter ? "new-password" : "current-password"}
           required
           onChange={(event) => setKodeord(event.target.value)}
@@ -849,7 +857,11 @@ function LoginSkaerm() {
           : "Opret en konto i stedet"}
       </button>
 
-      {error !== null && <p className="fejl">{error}</p>}
+      {error !== null && (
+        <p className="fejl" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

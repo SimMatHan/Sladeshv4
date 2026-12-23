@@ -2172,6 +2172,9 @@ input {
   place-items: center;
   min-height: 60dvh;
   color: var(--tekst-daempet);
+  /* Venter lidt med at vise sig. Kommer svaret inden, ser man indholdet og
+     ikke et blink af "Henter …" først. */
+  animation: ton-ind var(--fart) 300ms both;
 }
 
 /* ==========================================================================
@@ -3665,6 +3668,13 @@ input {
   color: var(--tekst-daempet);
 }
 
+.login .feltnavn {
+  display: block;
+  margin-bottom: var(--luft-1);
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-medium);
+}
+
 .login .felt {
   margin-bottom: var(--luft-3);
 }
@@ -3672,8 +3682,8 @@ input {
 .login .skift {
   display: block;
   width: 100%;
-  margin-top: var(--luft-4);
-  padding: var(--luft-1);
+  min-height: var(--tryk);
+  margin-top: var(--luft-2);
   font-size: var(--tekst-s);
   color: var(--tekst-daempet);
   text-align: center;
@@ -5485,7 +5495,14 @@ p.dagliste {
   margin-top: var(--luft-3);
 }
 
+.opfordringluk::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - var(--tryk)) / 2);
+}
+
 .opfordringluk {
+  position: relative;
   flex-shrink: 0;
   width: 28px;
   height: 28px;
