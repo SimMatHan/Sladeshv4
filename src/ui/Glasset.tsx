@@ -18,6 +18,7 @@ export function Glasset({
   etiket,
   undertekst,
   niveau,
+  skaenk = 0,
   onUndertekst,
 }: {
   /** En streng: promille og genstande formateres hver for sig. */
@@ -25,6 +26,12 @@ export function Glasset({
   etiket: string;
   undertekst?: string;
   niveau: number;
+  /**
+   * Tælles op, hver gang der er logget. Så bliver der skænket: en stråle, skum
+   * og et løft, der falder til ro. Det er ENS hver gang. Den femte genstand skal
+   * ikke fejres mere end den første.
+   */
+  skaenk?: number;
   /**
    * Gør underteksten til en vej videre. Bruges, når promillen mangler vægt og
    * køn, og linjen ikke beskriver et tal, men noget, der skal udfyldes.
@@ -37,10 +44,16 @@ export function Glasset({
 
   return (
     <div
-      className="glasset"
+      className={skaenkklasse(skaenk)}
       style={{ "--niveau": klemt, "--tegn": tal.length } as CSSProperties}
     >
       <Vaeske skvulp={tal} />
+      {skaenk > 0 && (
+        <div key={skaenk} className="skaenk" aria-hidden="true">
+          <span className="straale" />
+          <span className="plask" />
+        </div>
+      )}
       <div className="flydende">
         <span className={talklasse(tal)}>
           <Rulletal tekst={tal} />
@@ -62,4 +75,14 @@ export function Glasset({
 function talklasse(tal: string): string {
   if (tal === "–") return "glastal ukendt";
   return tal.includes(",") ? "glastal komma" : "glastal";
+}
+
+/**
+ * To ens animationer med hvert sit navn, skiftevis. En klasse, der allerede
+ * sidder der, starter ikke forfra, og et nyt `key` ville rive væsken ned midt i,
+ * at den stiger.
+ */
+function skaenkklasse(skaenk: number): string {
+  if (skaenk === 0) return "glasset";
+  return skaenk % 2 === 0 ? "glasset loeft-lige" : "glasset loeft-ulige";
 }

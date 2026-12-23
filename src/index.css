@@ -206,7 +206,7 @@
 
   /*
    * Accentens lyse familie. Navnet er fra den kugle, der før stod på Mig;
-   * farverne bruges nu af rækkerne i det lyse tema og af felterne på hjulet.
+   * farverne bruges nu kun af rækkerne i det lyse tema.
    *
    * `npm run revision` måler `--orb-tekst` mod dem i hvert tema og kræver
    * 4,5:1. Et nyt tema skal have alle otte.
@@ -2492,19 +2492,6 @@ input {
  *
  * Bjælken er den samme betydning, hvor ringen er for stor.
  */
-.ring {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.ringindhold {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  text-align: center;
-}
-
 .bjaelke {
   height: 6px;
   border-radius: var(--radius-rund);
@@ -3296,6 +3283,82 @@ p.midtstillet::before {
 .flydende {
   transform: translateY(var(--synk));
   transition: transform 900ms var(--kurve);
+}
+
+/*
+ * Der bliver skænket. Overfladen og tallet løftes sammen og falder til ro, og
+ * det er det, man ser: selve stigningen er kun få pixels, når man har fået
+ * nogle stykker. `translate` og ikke `transform`, som niveauet bruger.
+ */
+.loeft-ulige .vaeske,
+.loeft-ulige .skaenk,
+.loeft-ulige .flydende {
+  animation: loeft-ulige 1300ms var(--kurve);
+}
+
+.loeft-lige .vaeske,
+.loeft-lige .skaenk,
+.loeft-lige .flydende {
+  animation: loeft-lige 1300ms var(--kurve);
+}
+
+@keyframes loeft-ulige {
+  45% { translate: 0 -18px; }
+  70% { translate: 0 5px; }
+}
+
+@keyframes loeft-lige {
+  45% { translate: 0 -18px; }
+  70% { translate: 0 5px; }
+}
+
+/* Fra skærmens top og ned til overfladen, bag tallet. Strålen falder ned
+   gennem den og bliver klippet, hvor øllen begynder. */
+.skaenk {
+  position: absolute;
+  bottom: calc(100% - var(--talhoejde) - 20px - var(--synk));
+  left: 76%;
+  z-index: -1;
+  width: 14px;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+.straale {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-rund);
+  background: var(--vaeske);
+  clip-path: inset(0 0 100%);
+  animation: straale 900ms linear;
+}
+
+/* Skummet, hvor strålen rammer. */
+.plask {
+  position: absolute;
+  bottom: -14px;
+  left: -41px;
+  width: 96px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--skum);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: plask 1300ms ease-out;
+}
+
+@keyframes straale {
+  20% { clip-path: inset(0); }
+  65% { clip-path: inset(0); }
+  to { clip-path: inset(100% 0 0); }
+}
+
+@keyframes plask {
+  12% { opacity: 1; transform: scale(0.3, 0.2); }
+  30% { transform: scale(1, 1); }
+  45% { transform: scale(0.92, 0.85); }
+  60% { opacity: 1; transform: scale(1.05, 0.95); }
+  to { opacity: 1; transform: scale(1.3, 0); }
 }
 
 .flydende {
@@ -4945,43 +5008,9 @@ p.dagliste {
 /* ---------------------------------------------------------- trofæhylden */
 
 /*
- * Trofæhylden, redesignet efter docs/redesign-oplaeg.md, afsnit 4: "Har
- * allerede ringen og et badge-gitter. Stram typografi og luft." Ingen ny
- * struktur — kun tokenisering og genbrug af systemets egne utility-klasser
- * (`.ringtal`, `.titel`, `.etiket`, `.hjaelp`), samme princip som Stilling.
+ * Trofæhylden. Øverst det samme store tal som i Stilling, så det, man har, som
+ * store billeder, og til sidst det, man mangler, som en liste.
  */
-
-/*
- * Tallet inde i fremdriftsringen.
- *
- * Boede før hos Mig-fanen, som havde to ringe. De er erstattet af kuglen,
- * og hylden er nu det ENESTE sted i appen med en ring — så reglen står her,
- * hvor den bruges, frem for at pege tilbage på en skærm, der ikke har den
- * mere.
- */
-.ringtal {
-  font-size: var(--tekst-xl);
-  font-weight: var(--vaegt-fed);
-  letter-spacing: var(--spor-tal);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Et decimaltal fylder mere end et helt og får derfor systemets næste trin
-   ned, ikke en opfundet størrelse. */
-.ringtal--kompakt {
-  font-size: var(--tekst-m);
-}
-
-.hyldeintro {
-  margin: 0 0 var(--luft-4);
-}
-
-.hylde {
-  display: flex;
-  align-items: center;
-  gap: var(--luft-4);
-}
-
 .taettest {
   display: flex;
   align-items: center;
@@ -5074,31 +5103,61 @@ p.dagliste {
 .badgegitter {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: var(--luft-3);
-  margin-top: var(--luft-3);
+  gap: var(--luft-5) var(--luft-3);
 }
 
+/* Ingen kasse. Billedet ER trofæet. */
 .badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
   gap: var(--luft-2);
-  padding: var(--luft-4) var(--luft-3);
-  text-align: center;
+  align-content: start;
+  padding: 0;
+  text-align: left;
   font: inherit;
   color: var(--tekst);
-  background: var(--flade-brik);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
+  background: none;
+  border: 0;
   cursor: pointer;
+  transition: transform var(--fart-hurtig) ease;
 }
 
-.badge:active {
+.badge:active,
+.badgeraekke:active {
   transform: scale(0.98);
 }
 
-.badge.laast {
+.badge .badgebillede {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--radius-stor);
+}
+
+/* Oppe i hjørnet: billedernes egen tekst står altid forneden. */
+.badge .badgebillede .antal {
+  top: var(--luft-2);
+  right: var(--luft-2);
+  bottom: auto;
+}
+
+.badgeraekke {
+  display: flex;
+  align-items: center;
+  gap: var(--luft-3);
+  width: 100%;
+  min-height: var(--tryk);
+  padding: var(--luft-2) 0;
+  text-align: left;
+  font: inherit;
   color: var(--tekst-daempet);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.badgeraekke .titel {
+  flex: 1;
+  min-width: 0;
 }
 
 .badgebillede {
@@ -5130,7 +5189,7 @@ p.dagliste {
 }
 
 /* Låst: stadig synlig, men tydeligt ikke optjent endnu. */
-.badge.laast .badgebillede img,
+.badgeraekke .badgebillede img,
 .badgebillede.laast img {
   filter: grayscale(1);
   opacity: 0.45;
@@ -5891,13 +5950,18 @@ p.dagliste {
   padding-bottom: var(--luft-4);
 }
 
-/* Kvadratisk og aldrig bredere end skærmen. `min()` frem for en fast
-   størrelse: på en lille telefon skal hele hjulet stadig kunne ses, uden at
-   arket skal rulles for at nå knappen. */
+/* Et vindue til toppen af skiven. Den går ud over begge sider og toner ud
+   forneden, hvor navet ville være. Lavere på en lille telefon, så knappen
+   stadig kan nås uden at rulle. */
 .straffehjulramme {
   position: relative;
-  width: min(100%, 320px, 42dvh);
-  aspect-ratio: 1;
+  align-self: stretch;
+  /* Helt ud til arkets kanter. */
+  margin: 0 calc(-1 * var(--luft-4));
+  height: min(260px, 36dvh);
+  overflow: clip;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
 }
 
 /*
@@ -5907,44 +5971,90 @@ p.dagliste {
  * `transitionend`, som ikke altid kommer, hvis fanen er i baggrunden.
  */
 .straffehjulskive {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--radius-rund);
-  box-shadow: var(--skygge-svaev);
+  position: absolute;
+  top: 14px;
+  left: calc(50% - 280px);
+  width: 560px;
+  height: 560px;
   transition: transform 4.2s cubic-bezier(0.15, 0.6, 0.1, 1);
 }
 
-.straffehjulskive path {
-  stroke: var(--flade);
-  stroke-width: 1;
+.hjulfelt {
+  transition: opacity var(--fart-lang) ease;
 }
 
-.straffehjultekst {
-  fill: var(--orb-tekst);
-  font-weight: var(--vaegt-fed);
-  text-anchor: start;
+.hjulfelt.slukket {
+  opacity: 0.25;
+}
+
+.hjulfelt path {
+  stroke: var(--flade);
+  stroke-width: 3;
+}
+
+.hjulfelt.creme {
+  fill: var(--ansigt);
+}
+
+.hjulfelt.creme path {
+  fill: var(--skum);
+}
+
+.hjulfelt.accent,
+.hjulfelt.dyb {
+  fill: var(--accent-tekst);
+}
+
+.hjulfelt.accent path {
+  fill: var(--accent);
+}
+
+/* Halvvejs til den mørke. Hele vejen kan O-Days' mørke skrift ikke læses. */
+.hjulfelt.dyb path {
+  fill: color-mix(in srgb, var(--accent-mork) 55%, var(--accent));
+}
+
+.hjulfelttekst,
+.hjulfeltemoji {
+  text-anchor: middle;
   dominant-baseline: central;
 }
 
-.straffehjulnav {
-  fill: var(--flade);
-  stroke: var(--kant);
+.hjulfelttekst {
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-fed);
+}
+
+.hjulfeltemoji {
+  font-size: var(--tekst-xl);
 }
 
 /* Viseren: en trekant over klokken tolv, der peger ned i skiven. Tegnet med
    `clip-path` frem for kant-tricket, så den har én farve og ingen søm. */
 .straffehjulviser {
   position: absolute;
-  top: calc(var(--luft-2) * -1);
-  left: 50%;
+  top: 0;
+  left: calc(50% - 13px);
   z-index: 1;
-  width: 22px;
-  height: 26px;
-  transform: translateX(-50%);
+  width: 26px;
+  height: 30px;
   background: var(--tekst);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
-  filter: drop-shadow(var(--skygge-lav));
+  transform-origin: 50% 0;
+}
+
+/* Felterne slår mod viseren. Hurtigt først og roligere mod slutningen. */
+.straffehjulviser.drejer {
+  animation: viserslag 4.2s linear;
+}
+
+@keyframes viserslag {
+  0%, 6%, 12%, 18%, 24%, 31%, 39%, 48%, 59%, 73%, 100% {
+    transform: none;
+  }
+  3%, 9%, 15%, 21%, 27%, 34%, 42%, 51%, 62% {
+    transform: rotate(-16deg);
+  }
 }
 
 /* Fast mindstehøjde, så knappen under ikke hopper, når straffen dukker op. */
@@ -5954,23 +6064,23 @@ p.dagliste {
   align-items: center;
   justify-content: center;
   gap: var(--luft-2);
-  min-height: calc(var(--tekst-xl) * 2.6);
+  min-height: calc(var(--tekst-xxl) * 2.2);
   text-align: center;
 }
 
-/* Emojien OVER teksten, ikke ved siden af: en straf på to linjer skubbede
-   den ud til venstre, hvor den så ud til at høre til noget andet. */
+/* Straffen er skærmens største tekst, når hjulet er stoppet. */
 .straffehjulstraf {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--luft-1);
   font-size: var(--tekst-xl);
   font-weight: var(--vaegt-fed);
-  letter-spacing: var(--spor-titel);
-  line-height: 1.2;
-  color: var(--accent-forgrund);
+  letter-spacing: var(--spor-tal);
+  line-height: 1.1;
+  text-wrap: balance;
   animation: op var(--fart-lang) var(--kurve);
+}
+
+.straffehjulstraf.kort-straf {
+  font-size: var(--tekst-xxl);
+  line-height: 1.05;
 }
 
 .straffehjul > .knap {

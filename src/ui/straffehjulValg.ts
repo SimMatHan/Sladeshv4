@@ -81,11 +81,39 @@ export function farveindeks(i: number, antal: number, paletstoerrelse: number): 
 }
 
 /**
- * Teksten, som den kan stå på hjulet.
+ * Deler teksten i linjer, der hver har sin egen bredde.
  *
- * Hele teksten står under hjulet, når det har landet — på selve hjulet er
- * der kun plads til en stump. Ellipsen viser, at der er mere.
+ * Et felt er bredt ved kanten og smalt inde ved midten, så der er plads til
+ * færre og færre tegn for hver linje. `pladser` er antallet af tegn på hver.
+ * Er der ikke plads til det hele, ender den sidste linje i en ellipse. Hele
+ * teksten står altid under hjulet, når det er landet.
  */
+export function linjer(tekst: string, pladser: readonly number[]): string[] {
+  const ord = tekst.split(/\s+/).filter((o) => o !== "");
+  const ud: string[] = [];
+  let i = 0;
+
+  for (let nr = 0; nr < pladser.length && i < ord.length; nr++) {
+    const plads = pladser[nr];
+    if (nr === pladser.length - 1) {
+      ud.push(forkort(ord.slice(i).join(" "), plads));
+      break;
+    }
+    // Mindst ét ord pr. linje, også når det er for langt til den.
+    let linje = forkort(ord[i++], plads);
+    while (i < ord.length && laengde(linje) + 1 + laengde(ord[i]) <= plads) {
+      linje += ` ${ord[i++]}`;
+    }
+    ud.push(linje);
+  }
+  return ud;
+}
+
+function laengde(tekst: string): number {
+  return Array.from(tekst).length;
+}
+
+/** Teksten i højst `max` tegn. Ellipsen viser, at der er mere. */
 export function forkort(tekst: string, max: number): string {
   const tegn = Array.from(tekst);
   if (tegn.length <= max) return tekst;
