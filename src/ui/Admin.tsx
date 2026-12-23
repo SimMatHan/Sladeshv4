@@ -805,6 +805,7 @@ function Kanaler() {
           className="felt"
           value={kode}
           placeholder="Invitationskode"
+          aria-label="Invitationskode"
           autoCapitalize="characters"
           onChange={(event) => setKode(event.target.value)}
         />

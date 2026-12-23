@@ -342,6 +342,10 @@ export default function Kort({
     }
   };
   const personer = svar?.personer ?? [];
+  const status =
+    gpsFejl ??
+    (forklaring(svar) ||
+      (personer.length === 0 ? "Ingen deler deres position lige nu." : ""));
   const visAlle = () => {
     kortet.current?.fitBounds(
       L.latLngBounds(personer.map(({ lat, lng }) => [lat, lng])),
@@ -353,12 +357,10 @@ export default function Kort({
     <div className="kortvisning skaerm-ind">
       <div className="kortflade" ref={kortRef} />
 
-      {/* Tomt betyder INGEN linje, ikke en tom linje: et `<p>` uden tekst
-          har stadig sin margin, og kortet ville få et spring under sig,
-          der ikke hørte til noget. Se `forklaring`. */}
-      {(gpsFejl ?? forklaring(svar)) !== "" && (
+      {/* Tomt betyder INGEN linje, ikke en tom pille oven på kortet. */}
+      {status !== "" && (
         <p className="kortstatus glas" role="status">
-          {gpsFejl ?? forklaring(svar)}
+          {status}
         </p>
       )}
 
@@ -367,10 +369,6 @@ export default function Kort({
           {minPosition !== undefined && <button onClick={findMig}>Find mig</button>}
           {personer.length > 0 && <button onClick={visAlle}>Vis alle</button>}
         </div>
-      )}
-
-      {svar !== undefined && personer.length === 0 && (
-        <p className="hjaelp">Ingen deler deres position lige nu.</p>
       )}
     </div>
   );

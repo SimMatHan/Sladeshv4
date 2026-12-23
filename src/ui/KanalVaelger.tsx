@@ -127,6 +127,7 @@ export function KanalVaelger({
             className="felt"
             value={kode}
             placeholder="Invitationskode"
+            aria-label="Invitationskode"
             autoCapitalize="characters"
             aria-label="Invitationskode"
             onChange={(event) => setKode(event.target.value)}

@@ -336,7 +336,12 @@
   /* Søjlens loft. Se `.soejleplads` for hvorfor der er et. */
   --soejlebredde: 26px;
   /* Kortets egen højde. `dvh` er lovligt i en custom property. */
-  --kort-hoejde: 58dvh;
+  /* Fra toppen til navigationen. Status og knapper ligger oven på kortet,
+     så der skal ikke spares plads under det. */
+  --kort-hoejde: calc(
+    100dvh - var(--top-sikker) - var(--bund-sikker) - var(--topplads) -
+      var(--navplads) - var(--luft-5)
+  );
   --kort-min-hoejde: 320px;
   /* Chattens faste skriver — cirka sendknappens 44px plus dens egen
      lodrette polstring. `.chat`s bundpolstring skal matche, så sidste
@@ -1953,6 +1958,12 @@ input {
   outline: none;
 }
 
+/* Browserens egen pladsholderfarve er 4:1. */
+.felt::placeholder {
+  color: var(--tekst-daempet);
+  opacity: 1;
+}
+
 .felt:focus {
   border-color: var(--accent-forgrund);
 }
@@ -2379,7 +2390,7 @@ input {
 
 .bevis.mangler .etiket {
   position: static;
-  color: var(--tekst-svag);
+  color: var(--tekst-daempet);
   text-shadow: none;
 }
 
@@ -4162,7 +4173,7 @@ input {
 }
 
 .besked.min .boble .tid {
-  color: color-mix(in srgb, var(--accent-tekst) 88%, transparent);
+  color: color-mix(in srgb, var(--accent-tekst) 94%, transparent);
 }
 
 /*
