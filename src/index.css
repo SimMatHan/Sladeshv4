@@ -6524,57 +6524,6 @@ p.dagliste {
     0 0 0 2px color-mix(in srgb, var(--paa-farve) 30%, transparent);
 }
 
-/* De andre, i hvert sit hjørne bag glasset. Gemt, til han bliver sur. */
-.griner {
-  position: absolute;
-  left: 0;
-  top: 0;
-  font-size: var(--opstartord);
-  line-height: 1;
-  transform: scale(0);
-  transition: transform 0.4s var(--kurve) calc(var(--nr) * 0.12s);
-}
-
-.griner:nth-child(2) {
-  left: auto;
-  right: 0;
-}
-
-.griner:nth-child(3) {
-  top: auto;
-  bottom: 0;
-}
-
-.griner:nth-child(4) {
-  inset: auto 0 -8% auto;
-}
-
-.griner > span {
-  display: block;
-  animation: grin 0.7s ease-in-out calc(var(--nr) * -0.13s) infinite;
-}
-
-.opstart[data-humoer="utaalmodig"] .griner,
-.opstart[data-humoer="rasende"] .griner,
-.opstart[data-humoer="skaal"] .griner {
-  transform: scale(1);
-}
-
-.opstart[data-humoer="rasende"] .griner > span {
-  animation-duration: 0.36s;
-}
-
-/* Grinet: hop og vrid, som en der ikke kan lade være. */
-@keyframes grin {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-9deg);
-  }
-  50% {
-    transform: translateY(-12%) rotate(9deg);
-  }
-}
-
 /* -------------------------------------------------------------- manden */
 
 .mand {

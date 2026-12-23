@@ -129,15 +129,6 @@ export function Opstart({
       </div>
 
       <div className="glasbund" aria-hidden="true">
-        {GRINERE.map((emoji, nr) => (
-          <span
-            key={emoji}
-            className="griner"
-            style={{ "--nr": nr } as CSSProperties}
-          >
-            <span>{emoji}</span>
-          </span>
-        ))}
         <div className="glasind">
           <div className="hovedplads">
             <Mand />
@@ -191,9 +182,6 @@ function useOffline(): boolean {
 }
 
 /* ---------------------------------------------------------------- tegning */
-
-/** De andre. De kigger frem, når han bliver sur — og griner AF ham. */
-const GRINERE = ["😂", "🤙", "😆", "🤣"];
 
 /**
  * Shakaen — appens ikon — som tryk på mandens trøje.

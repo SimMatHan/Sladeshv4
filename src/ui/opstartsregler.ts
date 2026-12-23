@@ -60,7 +60,7 @@ export const MINDSTE_VISNING_MS = 3000;
 export const UDGANG_MS = 1000;
 
 /** Det, skærmen siger, når den går. */
-export const SKAAL = "Skål! 🍻";
+export const SKAAL = "Skål!";
 
 /**
  * Millisekunder, til skærmen må gå, når appen er klar, og den har været
