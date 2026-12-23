@@ -14,9 +14,9 @@ import { Avatar } from "./Avatar";
 import { Donorer } from "./Donorer";
 import { Faner, type Fanevalg } from "./Faner";
 import { TandhjulIkon, VinkelIkon } from "./Ikoner";
+import { Glasset } from "./Glasset";
 import { Hjaelp } from "./Hjaelp";
 import { Indstillinger } from "./Indstillinger";
-import { Orb } from "./Orb";
 import { tik } from "./haptik";
 import { levendeStime } from "../../convex/streaks";
 import { Stimestribe } from "./Stimestribe";
@@ -29,9 +29,9 @@ import { Stimestribe } from "./Stimestribe";
  * for resten af dagen, og det er ikke til at fortryde. Det er den ene
  * handling i appen, der spørger.
  *
- * Skærmens hero er en levende kugle med ét stort tal, og tre tal at vælge
+ * Skærmens hero er et glas med ét stort tal, der flyder på væsken, og tre tal at vælge
  * det iblandt: I AFTEN, PROMILLE og STIME. Man skifter ved at swipe eller
- * ved at trykke på tallet under. Se `Hero` nedenfor og `Orb.tsx`.
+ * ved at trykke på tallet under. Se `Hero` nedenfor og `Glasset.tsx`.
  *
  * Under heroet står stimen som en stribe over ugen (Stimestribe.tsx).
  * Heroet er I AFTEN; striben er de syv dage, der førte hertil. Livstidstallene
@@ -153,7 +153,7 @@ export function Mig({
         hele tiden. Sat i ét kort med en streg imellem kan man læse dem som
         ét spørgsmål med to tidshorisonter frem for to løsrevne ting.
 
-        Rækkefølgen på siden er stadig tidsmæssig: kuglen er I AFTEN, kortet
+        Rækkefølgen på siden er stadig tidsmæssig: glasset er I AFTEN, kortet
         her er UGEN OG HELE TIDEN, mærket er DET NÆSTE.
       */}
       <div className="kort ugekort">
@@ -414,13 +414,13 @@ const AFTENLOFT = (() => {
 /**
  * KUGLEN BLIVER ALDRIG FÆRDIG.
  *
- * Den målte før mod et loft: 20 genstande gav en fuldt mættet kugle, og
+ * Den målte før mod et loft: 20 genstande gav et fyldt glas, og
  * genstand 21 og 35 så ud præcis som genstand 20. Det var forkert på to
  * måder. Det gjorde 20 til et MÅL — noget man går efter, og så er aftenen
- * ligesom overstået — og det gjorde kuglen blind for alt derover, netop
+ * ligesom overstået — og det gjorde glasset blind for alt derover, netop
  * på de aftener hvor der var mest at vise.
  *
- * Man logger, hvad man har lyst til. Kuglen skal følge med hele vejen.
+ * Man logger, hvad man har lyst til. Glasset skal følge med hele vejen.
  *
  * Derfor HALVERING frem for loft: hvert skridt lukker halvdelen af det, der
  * er tilbage op til fuld mætning. Kurven nærmer sig 1 uden nogensinde at nå
@@ -433,11 +433,11 @@ const AFTENLOFT = (() => {
  * betyder mere end forskellen på 32 og 33, og en skala der behandlede dem
  * ens, ville enten sprænge i toppen eller stå stille i bunden.
  *
- * Tallene nedenfor er altså IKKE mål. De er kun, hvor kuglen er halvvejs.
+ * Tallene nedenfor er altså IKKE mål. De er kun, hvor glasset er halvvejs.
  */
 function intensitetAf(vaerdi: number, halvering: number): number {
   // `!(x > 0)` frem for `x <= 0`, fordi den også fanger NaN. Et manglende
-  // tal skal give en rolig kugle, ikke en ugyldig CSS-værdi.
+  // tal skal give et roligt glas, ikke en ugyldig CSS-værdi.
   if (!(vaerdi > 0)) return 0;
   return 1 - Math.pow(0.5, vaerdi / halvering);
 }
@@ -447,12 +447,12 @@ function intensitetAf(vaerdi: number, halvering: number): number {
  *
  * Den ene af de tre, der IKKE er lånt, og det er med vilje. Appens etablerede
  * genstandstal — 20 for Full Bender, 10 for Obeerma — er alle sammen
- * achievement-mål, og at bruge et mål som kuglens halvvejspunkt ville hente
+ * achievement-mål, og at bruge et mål som glassets halvvejspunkt ville hente
  * præcis dén "gå efter tallet"-følelse ind igen ad bagvejen.
  *
  * NED FRA OTTE. Otte lød rigtigt på papiret og var forkert på skærmen: den
- * første genstand flyttede kuglen 8%, den anden til 16%. Det kan man ikke
- * se. Kuglen stod reelt stille hele den første halvdel af en aften — altså
+ * første genstand flyttede glasset 8%, den anden til 16%. Det kan man ikke
+ * se. Glasset stod reelt stille hele den første halvdel af en aften — altså
  * præcis dér, hvor man åbner appen oftest.
  *
  * Med tre:
@@ -464,7 +464,7 @@ function intensitetAf(vaerdi: number, halvering: number): number {
  *
  * De første to rykker nu tydeligt, hvilket er hele pointen. Prisen er, at
  * toppen mættes hurtigere — forskellen på 12 og 20 er lille. Det er den
- * rigtige vej at miste opløsning: en kugle, der allerede er urolig, skal
+ * rigtige vej at miste opløsning: et glas, der allerede er urolig, skal
  * ikke kunne blive meget mere urolig, og forskellen på 2 og 3 betyder mere
  * end forskellen på 12 og 20.
  */
@@ -474,16 +474,16 @@ const GENSTANDE_HALVERING = 3;
  * Halvvejs ved 0,8 ‰ — hvor `beruselsesniveau()` i convex/promilleRules.ts
  * skifter fra "Let påvirket" til "Beruset".
  *
- * Lånt, fordi grænsen her betyder det samme som kuglen siger: det er
+ * Lånt, fordi grænsen her betyder det samme som glasset siger: det er
  * appens eget skel mellem "har fået noget" og "er påvirket".
  */
 const PROMILLE_HALVERING = 0.8;
 
 /**
- * Halvvejs ved "Ingen hviledag"s syv dage, som ugestriben lige under kuglen
+ * Halvvejs ved "Ingen hviledag"s syv dage, som ugestriben lige under glasset
  * allerede viser.
  *
- * En uge er værd at kunne se på kuglen — men den er nu MIDTEN, ikke enden.
+ * En uge er værd at kunne se på glasset — men den er nu MIDTEN, ikke enden.
  * Dag 8 og 20 bliver ved med at gøre den varmere.
  */
 const STIME_HALVERING = (() => {
@@ -492,10 +492,10 @@ const STIME_HALVERING = (() => {
 })();
 
 /**
- * Mig-fanens hero — én levende kugle med ét tal, og tre tal at vælge det
+ * Mig-fanens hero — ét glas med ét tal, og tre tal at vælge det
  * iblandt.
  *
- * Forlægget er Ultrahumans ringapp. Kuglen selv bor i Orb.tsx; her ligger
+ * Glasset selv bor i Glasset.tsx; her ligger
  * VALGET af, hvad den viser.
  *
  * ## Tre tal, ikke ét kort med det hele
@@ -513,7 +513,7 @@ const STIME_HALVERING = (() => {
  *
  * Swipet er det, forlægget gør, og det er rart. Men det er også usynligt,
  * og en handling, man ikke kan se, findes ikke for den, der ikke prøver.
- * Tallene under kuglen er derfor rigtige knapper med `role="tab"` — samme
+ * Tallene under glasset er derfor rigtige knapper med `role="tab"` — samme
  * mønster som `Faner`, så tastatur og skærmlæser kommer med.
  *
  * ## Vis intet, du ikke ved
@@ -523,22 +523,22 @@ const STIME_HALVERING = (() => {
  * eller et nul. Uden aktiv Kanal er der ingen genstande at tælle. Se
  * docs/redesign-kontrakt.md afsnit 7.
  */
-type Orbvalg = "aften" | "promille" | "stime";
+type Talvalg = "aften" | "promille" | "stime";
 
 /** Hvor langt fingeren skal føres, før det tæller som et swipe. */
 const SWIPELAENGDE = 44;
 
-const ORBRAEKKEFOELGE: readonly Orbvalg[] = ["aften", "promille", "stime"];
+const TALRAEKKEFOELGE: readonly Talvalg[] = ["aften", "promille", "stime"];
 
 /**
  * Navnene i fanestriben.
  *
- * KORTE og FASTE. Kuglens egen etiket bøjer sig efter tallet ("Dag i træk"
+ * KORTE og FASTE. Glassets egen etiket bøjer sig efter tallet ("Dag i træk"
  * mod "Dage i træk"), men en fane, der skifter bredde, når stimen går fra 1
  * til 2, får de to andre til at rykke sig. Striben er en kontrol; den skal
  * stå stille.
  */
-const FANER: readonly Fanevalg<Orbvalg>[] = [
+const FANER: readonly Fanevalg<Talvalg>[] = [
   { id: "aften", etiket: "I aften" },
   { id: "promille", etiket: "Promille" },
   { id: "stime", etiket: "Stime" },
@@ -563,7 +563,7 @@ function Hero({
   laengsteStime: number;
   onIndstil: () => void;
 }) {
-  const [valg, setValg] = useState<Orbvalg>("aften");
+  const [valg, setValg] = useState<Talvalg>("aften");
   const traek = useRef<{ x: number; y: number } | undefined>(undefined);
 
   // Man kan mangle på listen uden at det er en fejl — scoreboardet viser kun
@@ -579,7 +579,7 @@ function Hero({
     minPromille.konfigureret &&
     minPromille.promille !== null;
 
-  const skift = (ny: Orbvalg) => {
+  const skift = (ny: Talvalg) => {
     if (ny === valg) return;
     setValg(ny);
     // Kvitteringen for et valg, man har taget med fingeren. Gør intet på
@@ -590,25 +590,26 @@ function Hero({
   /** Et skridt til siden. Standser i enderne frem for at rulle rundt: en
       liste på tre, der er cirkulær, føles som om man har mistet overblikket. */
   const skridt = (retning: 1 | -1) => {
-    const i = ORBRAEKKEFOELGE.indexOf(valg) + retning;
-    if (i < 0 || i >= ORBRAEKKEFOELGE.length) return;
-    skift(ORBRAEKKEFOELGE[i]);
+    const i = TALRAEKKEFOELGE.indexOf(valg) + retning;
+    if (i < 0 || i >= TALRAEKKEFOELGE.length) return;
+    skift(TALRAEKKEFOELGE[i]);
   };
 
   const felter: Record<
-    Orbvalg,
-    { etiket: string; tal: string; under?: string; intensitet: number }
+    Talvalg,
+    { etiket: string; tal: string; under?: string; niveau: number }
   > = {
     aften: {
       etiket: "I aften",
       tal: henter ? "–" : genstande(drukketIDag),
-      under:
-        mangler === 0
+      under: henter
+        ? "Henter …"
+        : mangler === 0
           ? "Full Bender \u{1F37B}"
           : `${genstande(mangler)} til Full Bender`,
-      // Mens stillingen hentes, står tallet som "–", og en kugle der glødede
+      // Mens stillingen hentes, står tallet som "–", og et fyldt glas
       // bag en tankestreg ville love noget, vi endnu ikke ved.
-      intensitet: henter ? 0 : intensitetAf(drukketIDag, GENSTANDE_HALVERING),
+      niveau: henter ? 0 : intensitetAf(drukketIDag, GENSTANDE_HALVERING),
     },
     promille: {
       etiket: "Promille",
@@ -618,7 +619,7 @@ function Hero({
       under: kanPromille ? sidsteGenstand(sidsteGenstandAt) : "Udfyld vægt og køn",
       // Uden vægt og køn er der intet at afspejle — feltet er en vej til
       // Indstillinger, ikke et tal. Se "Vis intet, du ikke ved" ovenfor.
-      intensitet: kanPromille
+      niveau: kanPromille
         ? intensitetAf(minPromille.promille as number, PROMILLE_HALVERING)
         : 0,
     },
@@ -626,7 +627,7 @@ function Hero({
       etiket: stime === 1 ? "Dag i træk" : "Dage i træk",
       tal: String(stime),
       under: laengsteStime > 0 ? `Længste ${laengsteStime}` : "Ingen stime endnu",
-      intensitet: intensitetAf(stime, STIME_HALVERING),
+      niveau: intensitetAf(stime, STIME_HALVERING),
     },
   };
 
@@ -634,7 +635,7 @@ function Hero({
 
   return (
     <div
-      className="orbhero"
+      className="hero"
       onPointerDown={(event) => {
         traek.current = { x: event.clientX, y: event.clientY };
       }}
@@ -645,7 +646,7 @@ function Hero({
 
         const dx = event.clientX - t.x;
         // VANDRET skal vinde over lodret. Uden det ville en rulning ned ad
-        // siden, der starter oven på kuglen, skifte tal undervejs.
+        // siden, der starter oven på glasset, skifte tal undervejs.
         if (Math.abs(dx) < SWIPELAENGDE || Math.abs(dx) < Math.abs(event.clientY - t.y)) {
           return;
         }
@@ -655,14 +656,13 @@ function Hero({
         traek.current = undefined;
       }}
     >
-      {/* `key` tvinger en ny kugle frem ved hvert skifte, så tallet toner
-          ind i stedet for at hoppe fra et ciffer til et andet. */}
-      <Orb
-        key={valg}
+      {/* Intet `key`: skifter man tal, skal væsken stige eller falde til det nye
+          niveau, og det kan den kun, hvis den er den samme. */}
+      <Glasset
         tal={aktiv.tal}
         etiket={aktiv.etiket}
         undertekst={aktiv.under}
-        intensitet={aktiv.intensitet}
+        niveau={aktiv.niveau}
         // Promillen uden vægt og køn er den ene undertekst, der fører et
         // sted hen. Den stod før som en fjerde knap i vælgeren; nu er
         // linjen selv vejen, så genvejen overlever uden et ekstra element.
@@ -674,14 +674,14 @@ function Hero({
       />
 
       {/*
-        APPENS EGEN FANESTRIBE frem for kuglens egen vælger.
+        APPENS EGEN FANESTRIBE frem for glassets egen vælger.
 
         Her stod tre knapper med ETIKET OG TAL. Det betød, at det valgte tal
-        stod to gange på skærmen med 40 px imellem — én gang stort i kuglen,
+        stod to gange på skærmen med 40 px imellem — én gang stort i glasset,
         én gang lille lige under — og at "dage i træk" stod en tredje gang
         nede i stimekortet. Tre visninger af to tal.
 
-        Nu bærer striben kun navnene. Tallet står ét sted: i kuglen, hvor det
+        Nu bærer striben kun navnene. Tallet står ét sted: i glasset, hvor det
         er stort nok til at læse på en armslængde.
 
         `Faner` frem for en ny kontrol, jf. regel 4 i designsystemet: findes
@@ -689,7 +689,7 @@ function Hero({
         og den siger tydeligere end tre løse knapper, at der ER tre visninger
         — det var dét, de nu fjernede pile forsøgte at sige.
       */}
-      <Faner valg={FANER} aktiv={valg} onVaelg={skift} navn="Kuglens visninger" />
+      <Faner valg={FANER} aktiv={valg} onVaelg={skift} navn="Tallets visninger" />
     </div>
   );
 }

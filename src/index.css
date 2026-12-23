@@ -30,6 +30,21 @@
  * udtrykket til beslutninger, vi netop er ved at lave om.
  */
 
+/*
+ * Appens egen skrift. Selvhostet, fordi CSP'en siger `font-src 'self'`, og
+ * skåret ned til de tegn, vi bruger (æøå, ‰, pile). Licensen ligger ved siden
+ * af filen.
+ *
+ * `swap`: teksten står der med det samme i systemets skrift. En tom skærm,
+ * mens en skrift hentes, er dårligere end et lille skift.
+ */
+@font-face {
+  font-family: "Bricolage";
+  src: url("./ui/skrift/bricolage.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark light;
 
@@ -125,20 +140,20 @@
    * Havde vi dem, ville de blive brugt, og så ville hierarkiet blive
    * til en glidebane.
    */
-  --tekst-xxl: 40px;  /* det ene store tal på skærmen */
+  --tekst-xxl: 40px;  /* sidens titel og store tal */
   --tekst-xl: 28px;   /* sekundært tal, arkoverskrift */
   --tekst-m: 17px;    /* brødtekst, knapper, felter */
   --tekst-s: 13px;    /* understøttende tekst */
   --tekst-xs: 11px;   /* etiketter, versaler */
 
   --vaegt-normal: 400;
-  --vaegt-medium: 550;
-  --vaegt-fed: 700;
+  --vaegt-medium: 600;
+  --vaegt-fed: 800;
 
   /* Store tal skal trækkes sammen, ellers falder de fra hinanden. */
   --spor-tal: -0.03em;
   --spor-titel: -0.01em;
-  --spor-etiket: 0.07em;
+  --spor-etiket: 0.01em;
 
   /* --------------------------------------------------------- afstand */
 
@@ -151,9 +166,9 @@
 
   /* ----------------------------------------------------------- former */
 
-  --radius: 14px;
-  --radius-lille: 9px;
-  --radius-stor: 22px;
+  --radius: 20px;
+  --radius-lille: 12px;
+  --radius-stor: 28px;
   --radius-rund: 999px;
 
   /* Mindste trykflade. Se regel 5. */
@@ -187,59 +202,20 @@
   --haandskrift: "Bradley Hand", "Segoe Print", cursive;
   --avis-skrift: Georgia, "Times New Roman", serif;
 
-  /* ------------------------------------------------------------ kuglen */
+  /* --------------------------------------------------- den lyse palet */
 
   /*
-   * KUGLEN FØLGER TEMAET — men som sin EGEN palet, ikke som `--accent`.
+   * Accentens lyse familie. Navnet er fra den kugle, der før stod på Mig;
+   * farverne bruges nu af væsken i det lyse tema og af felterne på hjulet.
    *
-   * Den var blå i alle fire temaer. Det var prisen for den sorte tekst: en
-   * flade, der skifter kulør med temaet, kan ikke bære én fast tekstfarve.
-   * Men prisen var for høj — en blå kugle midt i et rødt Copenhell-tema er
-   * ikke et designvalg, det er en fremmed ting på skærmen.
-   *
-   * Løsningen er ikke at binde kuglen til `--accent`, men at give HVERT
-   * TEMA sine seks kugletokens, tekstfarven iblandt. Så følger kuglen
-   * temaet, og teksten følger kuglen.
-   *
-   * Grunden til, at den ikke bare kan bruge `--accent` direkte, står ved
-   * kuglens regler længere nede: fire pletter i ÉN kulør giver ingen kanter
-   * at få øje på, hvor farverne mødes, og accenten er kun én farve.
-   * `--orb-a` til `--orb-dyb` er fire naboer i accentens familie — nok
-   * forskel til at tegne en kant, ikke så meget at kuglen bliver en
-   * regnbue.
-   *
-   * TRE KRAV, som ethvert nyt tema skal opfylde:
-   *
-   *   1. Kuglen skal være LYS. Pletterne er tinter af accenten, ikke
-   *      accenten selv — de fleste accentfarver er alt for mættede til at
-   *      bære tekst.
-   *   2. `--orb-dyb` er den mørkeste plet. Er den for mørk, ryger
-   *      læsbarheden — se punkt 3.
-   *   3. `npm run revision` måler `--orb-tekst` mod BÅDE `--orb-lys` og
-   *      `--orb-dyb` i hvert eneste tema. Falder en af dem under 4,5:1,
-   *      fejler revisionen. Målt nu: 5,49 i det værste tema.
-   *
-   * Tallene her er det mørke temas: flaskegrønnens familie, som i lys —
-   * kuglen er lys i begge temaer, så den kan bruge de samme tinter.
+   * `npm run revision` måler `--orb-tekst` mod dem i hvert tema og kræver
+   * 4,5:1. Et nyt tema skal have alle otte.
    */
   --orb-lys: #d3ece0;
   --orb-a: #7fcbac;
   --orb-b: #4fb28c;
   --orb-c: #a5dcc4;
   --orb-dyb: #3da77f;
-  /*
-   * DE TO, DER KOMMER TIL. Se `.orbplet.e` og `.orbplet.f`: de er der ikke
-   * ved nul, og de toner ind, efterhånden som der bliver logget.
-   *
-   * De ligger LÆNGERE UDE end de fire ovenfor — rav og orange er naboer,
-   * det her er et skridt til hver side. Det er hele pointen: fire naboer
-   * giver en rolig kugle, og når aftenen skrider frem, skal der komme
-   * farver til, som ikke var der før.
-   *
-   * Stadig ikke en regnbue. Rød ligger på den varme side af orange, lime
-   * på den anden side af gult — begge dele er noget, en ravgul kugle kan
-   * bevæge sig hen imod uden at holde op med at være sig selv.
-   */
   --orb-e: #5eead4;
   --orb-f: #bef264;
   /*
@@ -248,6 +224,24 @@
    * sig, så teksten hører til på kuglen frem for at ligge oven på den.
    */
   --orb-tekst: #061a15;
+
+  /* ----------------------------------------------------------- væsken */
+
+  /*
+   * Glassets indhold. Se Vaeske.tsx.
+   *
+   * I de mørke temaer er det appens accent, så væsken er flaskegrøn, rød
+   * eller turkis med temaet. I lys er den accentens lyse familie: en mørk
+   * flaskegrøn ville sluge halvdelen af en cremefarvet skærm.
+   *
+   * `--vaeske-tekst` er det eneste, der må stå direkte på den.
+   */
+  --vaeske: var(--accent);
+  --vaeske-dyb: var(--accent-mork);
+  --vaeske-tekst: var(--accent-tekst);
+  /* Tallet på Mig, og hvor langt overfladen kan flytte sig under det. */
+  --talhoejde: clamp(132px, 25dvh, 212px);
+  --stigning: clamp(28px, 9dvh, 80px);
 
   /* -------------------------------------------------------- bevægelse */
 
@@ -561,6 +555,10 @@
     --orb-f: #bef264;
     --orb-tekst: #061a15;
 
+    --vaeske: var(--orb-a);
+    --vaeske-dyb: var(--orb-b);
+    --vaeske-tekst: var(--orb-tekst);
+
     /*
      * Medaljerne er PATINERET metal her, ikke neon. Det er ikke en
      * stilbeslutning alene: `.plads` er 13px fed, altså almindelig tekst
@@ -619,24 +617,8 @@ body {
 body {
   background: var(--bund);
   color: var(--tekst);
-  /*
-   * SYSTEMSKRIFTEN, og det er et valg.
-   *
-   * Oplægget bad om Inter fra Google Fonts. Det kan ikke lade sig gøre:
-   * `vercel.json` sætter `font-src 'self'` og `style-src 'self'`, så et
-   * eksternt skriftkald ville blive afvist i det øjeblik, CSP'en går fra
-   * Report-Only til håndhævet — se docs/produktion.md.
-   *
-   * At selvhoste Inter ville kræve en woff2 i `public/` OG en tilføjelse til
-   * precache-listen i `vite.config.ts`, og den fil er uden for redesignets
-   * afgrænsning. Det er noteret som en selvstændig opgave.
-   *
-   * Tabet er mindre, end det lyder. Løftet i typografien kommer fra skalaen,
-   * vægtene og `tabular-nums` — ikke fra Inter selv. SF Pro og Roboto er
-   * begge fortrinlige og har ensbrede cifre, og de koster ingen hentning.
-   */
   font-family:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Bricolage", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", sans-serif;
   font-size: var(--tekst-m);
   line-height: 1.45;
@@ -702,10 +684,9 @@ input {
  * ved 11px uden at den konkurrerer om opmærksomheden.
  */
 .etiket {
-  font-size: var(--tekst-xs);
-  font-weight: var(--vaegt-fed);
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-medium);
   letter-spacing: var(--spor-etiket);
-  text-transform: uppercase;
   color: var(--tekst-svag);
 }
 
@@ -744,7 +725,9 @@ input {
   position: relative;
   display: inline-block;
   font-variant-numeric: tabular-nums;
-  clip-path: inset(0);
+  /* Lidt luft i siderne: store tal er trukket sammen, og så stikker cifrene
+     ud over deres egen plads. */
+  clip-path: inset(0 -0.12em);
 }
 
 .rullehjul > span {
@@ -1224,10 +1207,10 @@ input {
    `min-height` — regel 5 gælder kontroller, og den er der en af nu. */
 .kanalnavn {
   margin: 0;
-  font-size: var(--tekst-xl);
+  font-size: var(--tekst-xxl);
   font-weight: var(--vaegt-fed);
   letter-spacing: var(--spor-tal);
-  line-height: 1.15;
+  line-height: 1.05;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1492,8 +1475,7 @@ input {
 
 .kort {
   background: var(--flade);
-  border: 1px solid var(--kant);
-  border-radius: var(--radius);
+  border-radius: var(--radius-stor);
   padding: var(--luft-5);
 }
 
@@ -1834,7 +1816,6 @@ input {
   font-size: var(--tekst-xs);
   font-weight: var(--vaegt-fed);
   letter-spacing: var(--spor-etiket);
-  text-transform: uppercase;
   color: var(--tekst-svag);
 }
 
@@ -1861,7 +1842,7 @@ input {
   padding: var(--luft-3) var(--luft-4);
   border-radius: var(--radius-rund);
   background: var(--flade-brik);
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   font-size: var(--tekst-s);
   font-weight: var(--vaegt-medium);
   transition: transform var(--fart-hurtig) ease;
@@ -2001,8 +1982,8 @@ input {
  * rækken skal derfor kunne have en åben og en lukket form.
  */
 .sladeshraekke {
-  background: var(--flade);
-  border: 1px solid var(--kant);
+  background: var(--flade-brik);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -2185,8 +2166,8 @@ input {
   width: 100%;
   min-height: var(--tryk);
   padding: var(--luft-3) var(--luft-4);
-  background: var(--flade);
-  border: 1px solid var(--kant);
+  background: var(--flade-brik);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   font: inherit;
   color: inherit;
@@ -2280,7 +2261,7 @@ input {
   padding: var(--luft-3) var(--luft-4);
   border-radius: var(--radius-rund);
   background: var(--flade-hvaelvet);
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   font-size: var(--tekst-m);
   font-weight: var(--vaegt-medium);
   text-align: center;
@@ -2538,7 +2519,7 @@ input {
 .bjaelke .fyld {
   height: 100%;
   border-radius: var(--radius-rund);
-  background: linear-gradient(90deg, var(--accent-mork), var(--accent));
+  background: var(--accent);
   transition: width var(--fart-lang) ease;
 }
 
@@ -2600,10 +2581,8 @@ p.midtstillet::before {
  * til otte. Tallet er stadig systemets `.tal`, som alle andre store tal.
  */
 .raekker {
-  overflow: hidden;
-  background: var(--flade);
-  border: 1px solid var(--kant);
-  border-radius: var(--radius-stor);
+  display: grid;
+  gap: var(--luft-1);
 }
 
 /*
@@ -2614,20 +2593,16 @@ p.midtstillet::before {
   display: flex;
   align-items: center;
   gap: var(--luft-4);
-  margin-bottom: var(--luft-3);
-  padding: var(--luft-3) var(--luft-4);
-  /* Samme tone som ens række nede i tavlen: det er den samme oplysning. */
-  background: color-mix(in srgb, var(--accent) 22%, var(--flade));
-  border-radius: var(--radius-stor);
+  margin-bottom: var(--luft-4);
 }
 
 .placeringstal {
   flex: 0 0 auto;
-  font-size: var(--tekst-xxl);
+  font-size: calc(var(--tekst-xxl) * 2);
   font-weight: var(--vaegt-fed);
   letter-spacing: var(--spor-tal);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 0.9;
 }
 
 .placering .midt,
@@ -2807,26 +2782,26 @@ p.midtstillet::before {
   min-height: calc(var(--avatar) + var(--luft-2) * 2);
   padding: var(--luft-2) var(--luft-4) var(--luft-2) var(--luft-2);
   text-align: left;
+  overflow: hidden;
+  border-radius: var(--radius);
   background: var(--flade);
 }
 
-.raekke + .raekke {
-  border-top: 1px solid var(--kant);
-}
 
 /*
  * Søjlen: `--andel` er antallet delt med førerens. Neutral og ikke
  * accentfarvet, så accenten bliver ved med at betyde "dig".
  */
+/* Rækken er et glas, der ligger ned. Den, der fører, har et fyldt. Uden
+   skum: kanten går hen over navnene. */
 .raekke::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  transform: scaleX(var(--andel, 0));
-  transform-origin: left;
-  background: color-mix(in srgb, var(--tekst) 5%, transparent);
-  transition: transform var(--fart-lang) var(--kurve);
+  transform: translateX(calc((var(--andel, 0) - 1) * 100%));
+  background: color-mix(in srgb, var(--vaeske) 18%, var(--flade));
+  transition: transform var(--fart-rul) var(--kurve);
 }
 
 .raekke:active {
@@ -2840,17 +2815,19 @@ p.midtstillet::before {
 }
 
 /* Egen række skal kunne findes med et blik, sent på en aften i en bar. */
+/* Ens egen række er fyldt helt op, så den er til at finde i farten. */
 .raekke.mig {
-  background: color-mix(in srgb, var(--accent) 14%, var(--flade));
+  color: var(--vaeske-tekst);
+  background: var(--vaeske);
 }
 
 .raekke.mig::before {
-  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  content: none;
 }
 
 .raekke.mig .plads,
 .raekke.mig .under {
-  color: var(--tekst);
+  color: var(--vaeske-tekst);
 }
 
 .plads {
@@ -3030,8 +3007,8 @@ p.midtstillet::before {
 .talkort {
   padding: var(--luft-3) var(--luft-2);
   text-align: center;
-  background: var(--flade);
-  border: 1px solid var(--kant);
+  background: var(--flade-brik);
+  border: 1px solid transparent;
   border-radius: var(--radius);
 }
 
@@ -3137,7 +3114,7 @@ p.midtstillet::before {
  * kolonne; det er bare ikke længere et, der konkurrerer med kuglen.
  */
 .livstid .vaerdi {
-  font-size: var(--tekst-m);
+  font-size: var(--tekst-xl);
   font-weight: var(--vaegt-fed);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--spor-tal);
@@ -3168,768 +3145,219 @@ p.midtstillet::before {
   border-radius: var(--radius-stor);
 }
 
-/* ---------------------------------------------------------------- kuglen */
+/* ---------------------------------------------------------------- væsken */
+
+/* Væsken på Mig og login når siden ud og bliver klippet ved dens kanter.
+   `clip` og ikke `hidden`, som ville gøre siden til sin egen rulleflade. */
+.glasrum {
+  overflow: clip;
+}
 
 /*
- * KUGLEN på Mig — ét stort tal ad gangen, tegnet som en levende flade.
- *
- * Her lå `.hero` med `.herotop`, `.heroblok`, `.herotal`, `.heropromille`,
- * `.herobund`, `.herobjaelke`, `.herolinjer` og `.heroknap`: ét kort med
- * genstande, promille, en bjælke og to hjælpelinjer. Fem oplysninger på én
- * flade, alle lige store. Nu er der ét stort tal, og de to andre står som
- * små tal under, klar til at blive valgt. Samme information — forskellen er,
- * at skærmen siger hvad der er vigtigst, i stedet for at overlade det til
- * øjet.
- *
- * De gamle regler er fjernet frem for at blive stående: CSS uden markup ser
- * ud som om noget bruger den, og den næste, der skal rette en farve, retter
- * et sted der ikke tegnes.
+ * `z-index: -1`: under alt på siden, over baggrunden. Den, der bruger den,
+ * bestemmer selv, hvor den står.
  */
+.vaeske {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.vaeskekrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 640px;
+  background: linear-gradient(var(--vaeske), var(--vaeske-dyb));
+  /* Et sving på skrå ligner væske, der bliver skubbet, og efterlader ingen
+     huller i siderne. */
+  animation: skvulp 1500ms ease-out;
+}
+
+/* Dybet. Det står stille, så telefonen kun skal flytte den øverste del. */
+.vaeske::after {
+  content: "";
+  position: absolute;
+  top: 560px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  background: var(--vaeske-dyb);
+}
+
+/* Dobbelt så bred som glasset. Den glider én periode og begynder forfra. */
+.boelge {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 0;
+  width: 200%;
+  height: 40px;
+  animation: boelge 11s linear infinite;
+}
+
+.skumlag {
+  fill: var(--skum);
+}
+
+.vaeskelag {
+  fill: var(--vaeske);
+}
+
+.boble-op {
+  position: absolute;
+  top: 260px;
+  left: var(--x);
+  width: var(--maal);
+  height: var(--maal);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--vaeske-tekst) 30%, transparent);
+  opacity: 0;
+  animation: boble-op 6s linear var(--ventetid) infinite;
+}
+
+@keyframes boelge {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes skvulp {
+  15% {
+    transform: skewY(-3.5deg);
+  }
+  38% {
+    transform: skewY(2.4deg);
+  }
+  62% {
+    transform: skewY(-1.2deg);
+  }
+  82% {
+    transform: skewY(0.5deg);
+  }
+}
+
+@keyframes boble-op {
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-250px);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------- glasset */
 
 /*
- * `touch-action: pan-y` giver den LODRETTE rulning til browseren og beholder
- * det vandrette til swipet. Uden den ville browseren enten stjæle begge
- * retninger eller vente på at se, hvad fingeren ville — og ventetiden er dét,
- * der får et swipe til at føles klistret.
+ * Ét stort tal på Mig, der flyder på væsken. Se Glasset.tsx.
  *
- * `user-select: none`, fordi et swipe hen over et stort tal ellers markerer
- * det. Det er ikke tekst, man skal kopiere; det er en flade, man fører
- * fingeren hen over.
+ * `touch-action: pan-y` giver den lodrette rulning til browseren og beholder
+ * det vandrette til swipet. `user-select: none`, fordi et swipe hen over et
+ * stort tal ellers markerer det.
  */
-.orbhero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--luft-5);
-  margin-bottom: var(--luft-4);
+.hero {
+  margin-bottom: var(--luft-5);
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
 
 /*
- * Kuglen er en CIRKEL MED `overflow: hidden`, og det er hele trickset: de
- * slørede pletter indeni driver ud over kanten og bliver klippet af den runde
- * maske. Derfor ser fladen ud til at bevæge sig i sig selv frem for at være
- * en gradient, der ligger stille.
- *
- * `aspect-ratio` frem for en fast højde: bredden følger skærmen, og en kugle,
- * der bliver til en ellipse på en lille telefon, er ikke længere en kugle.
- * Loftet på 260px er der, fordi den ellers æder hele skærmen på en tablet.
- *
- * `isolation: isolate` holder sløringen indeni. Uden den kan `filter` på et
- * barn slå igennem på det, der ligger bag kortet.
+ * Tallet og væsken flytter sig med SAMME afstand i samme tempo. Så ligger
+ * overfladen altid lige under tallet, og skummet går aldrig hen over tekst.
  */
-.orb {
-  /*
-   * AFTENENS TILSTAND SOM ÉT TAL, sat af Orb.tsx. 0 er en bleg, næsten
-   * stillestående kugle; 1 er mættet og urolig.
-   *
-   * Reserven her er ikke pynt: står den ikke, og glemmer nogen at sende
-   * `intensitet` med, bliver hvert `calc()` nedenfor ugyldigt, og så falder
-   * BÅDE farve og fart tilbage til browserens standard — en gennemsigtig
-   * kugle, der ikke bevæger sig. Med reserven bliver den bare rolig.
-   *
-   * Selve reserven står på `.orbramme`, som bærer tallet fra Orb.tsx —
-   * stod den også her, ville den overskrive det, kuglen arver.
-   */
-  /*
-   * Den modsatte vej, regnet ÉN gang frem for i fem `calc()`. Farten hænger
-   * på roligheden — varigheden skal OP, når intensiteten går ned.
-   */
-  --orbrolighed: calc(1 - var(--orbintensitet));
-  /*
-   * HVOR LANGT pletterne driver, ikke hvor hurtigt.
-   *
-   * Farten alene raekker ikke. En kugle, hvor det samme lille moenster bare
-   * koerer hurtigere, laeses som "travl" — ikke som "der sker mere". Det,
-   * oejet fanger, er AMPLITUDEN: hvor store udslag pletterne tager.
-   *
-   * 1 ved en toer aften, 2,4 ved en vaad. Ganges ind i hvert keyframe, saa
-   * de fire moenstre beholder deres form og kun bliver stoerre.
-   */
-  --orbudsving: calc(1 + 1.4 * var(--orbintensitet));
-  /*
-   * HVOR SKARPE KANTERNE ER — og hvornaar de naar derhen.
-   *
-   * Skarpheden maa ikke folge intensiteten ligeud. Kurven i Mig.tsx er
-   * halveringsformet og giver 21% ved én genstand og 37% ved to; en
-   * skarphed, der bare fulgte med, ville flytte sloringen fra 18px til
-   * 15px paa den forste genstand, og DET kan man ikke se.
-   *
-   * Derfor ganges der op og klippes af: fuld skarphed allerede ved
-   * intensitet 0,55, altsaa omkring tredje genstand. Hele spaendet ligger
-   * dermed i den forste del af aftenen, hvor der er noget at se forskel
-   * paa — resten af vejen er det farten, udsvinget og de to nye farver,
-   * der barer aendringen.
-   *
-   *   0 genstande   0     pletterne lober helt sammen
-   *   1 genstand    0,45  forskellen fra nul er til at se
-   *   2 genstande   0,81  kanterne er der
-   *   3+            1     adskilte skiver med tydelige rande
-   *
-   * De faktiske sloringstal staar ved `filter` paa `.orbsky`.
-   *
-   * FORSTE FORSOG GANGEDE MED 1,8, og det var for lidt: forste genstand
-   * flyttede sloringen fra 18px til 12,7, og paa et skaermbillede ved
-   * siden af nul kunne man daarligt se forskel. Hele oevelsen handler om
-   * at kunne se, at man har logget noget.
-   */
-  --orbkant: clamp(0, calc(var(--orbintensitet) * 2.2), 1);
-
+.glasset {
+  --synk: calc(var(--stigning) * (1 - var(--niveau)));
   position: relative;
-  isolation: isolate;
-  /*
-   * MINDRE END DEN VAR (64vw/260px). Kuglen fyldte over halvdelen af
-   * skærmen og skubbede stimestriben under folden på en lille telefon. Den
-   * skal være skærmens hovedperson, ikke dens eneste indhold.
-   */
-  width: min(54vw, 216px);
-  aspect-ratio: 1;
-  border-radius: var(--radius-rund);
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  /*
-   * Bunden under pletterne. `color-mix` frem for en hex-farve, så kuglen
-   * følger temaet: `--accent` er ravgul i mørk, flaskegrøn i lys, og
-   * festivaltemaerne overskriver den.
-   */
-  /*
-   * LYS BUND, ikke mørk. Den var `accent 22% + bund`, altså nærsort med et
-   * anstrøg farve — pletterne lå som lys på mørk, og kuglen var i praksis
-   * mørk uanset tema. En lys bund gør to ting: farverne bliver skarpe frem
-   * for glødende, og fladen kan bære sort tekst.
-   *
-   * Lyset kommer fra ØVERSTE VENSTRE hjørne, hvor lys plejer at komme fra.
-   * Den gamle lå på 50% 120% — nedefra, som en lampe under en kugle.
-   */
-  background:
-    radial-gradient(circle at 32% 26%, var(--orb-lys), var(--orb-a) 72%);
-  /*
-   * Kanten er GEOMETRI (1px), ikke en skala — se regel 1.
-   *
-   * GLØDEN UNDER KUGLEN følger intensiteten: usynlig ved 0, tydelig ved 1.
-   * Den er det eneste, der rækker ud OVER kuglens egen flade, og derfor det
-   * første, øjet fanger på afstand — netop dét, en aflæsning skal kunne.
-   */
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--paa-farve) 45%, transparent),
-    0 18px 40px -24px
-      color-mix(
-        in srgb,
-        var(--orb-a) calc(18% + 72% * var(--orbintensitet)),
-        transparent
-      );
-  transition: box-shadow var(--fart-lang) var(--kurve);
-  /*
-   * HJERTESLAGET. Kuglen var en cirkel, der lå stille, med farver, der
-   * drev rundt indeni — man skulle kigge efter for at se, den levede. Nu
-   * slår den: et "dunk-dunk", hurtigere og kraftigere, jo mere man har
-   * drukket. Et roligt hjerte ved nul, et der hamrer en våd aften.
-   *
-   * Kun `transform`, så laget skaleres af grafikkortet og ikke tegnes om.
-   */
-  will-change: transform;
-  animation: orbslag var(--orbslag) ease-in-out infinite;
+  padding-bottom: var(--stigning);
 }
 
-/*
- * Rammen om kuglen: den bærer `--orbintensitet` fra Orb.tsx, så kuglen,
- * bølgerne og skyggen slår i samme takt.
- */
-.orbramme {
-  --orbintensitet: 0;
-  /* Slagets længde: 3,6s ved nul (≈ 33 slag i minuttet), 1,5s en våd aften. */
-  --orbslag: calc(3.6s - 2.1s * var(--orbintensitet));
-  /* Hvor meget kuglen svulmer i slaget. */
-  --orbpuls: calc(0.022 + 0.035 * var(--orbintensitet));
-  position: relative;
-  display: grid;
-  place-items: center;
+.glasset .vaeske {
+  /* Skummet er 40px højt og står oven over væsken. */
+  top: calc(var(--talhoejde) + 34px);
+  right: calc(-1 * var(--luft-4));
+  /* Længere end nogen side. `.glasrum` klipper den ved bunden. */
+  bottom: auto;
+  left: calc(-1 * var(--luft-4));
+  height: 300dvh;
 }
 
-@keyframes orbslag {
-  0%,
-  50%,
-  100% {
-    transform: scale(1);
-  }
-  12% {
-    transform: scale(calc(1 + var(--orbpuls)));
-  }
-  22% {
-    transform: scale(calc(1 + var(--orbpuls) * 0.25));
-  }
-  32% {
-    transform: scale(calc(1 + var(--orbpuls) * 0.7));
-  }
+.glasset .vaeske,
+.flydende {
+  transform: translateY(var(--synk));
+  transition: transform 900ms var(--kurve);
 }
 
-/*
- * VOLUMEN. Et lag oven på farverne og under tallet, der gør cirklen til en
- * kugle: et blankt højlys øverst til venstre, hvor lyset kommer fra (samme
- * sted som bundens gradient), kanter der mørkner mod `--orb-dyb`, og en
- * stribe reflekslys langs bunden, som på en glaskugle på et bord.
- *
- * Kanterne mørkner først uden for 58% af radius — tallet står i midten og
- * mærker det ikke. `--orb-tekst` er målt mod `--orb-dyb` selv, så heller
- * ikke undertekstens yderste bogstaver kan komme under det målte.
- */
-.orb::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      circle at 31% 21%,
-      color-mix(in srgb, var(--paa-farve) 85%, transparent) 0,
-      color-mix(in srgb, var(--paa-farve) 28%, transparent) 8%,
-      transparent 24%
-    ),
-    radial-gradient(
-      circle at 46% 40%,
-      transparent 58%,
-      color-mix(in srgb, var(--orb-dyb) 55%, transparent) 100%
-    );
-  box-shadow:
-    inset 0 -14px 26px -12px color-mix(in srgb, var(--paa-farve) 70%, transparent),
-    inset 0 12px 22px -16px color-mix(in srgb, var(--paa-farve) 60%, transparent);
-}
-
-/*
- * BØLGERNE. To ringe, der ruller ud fra kanten i takt med slaget — én på
- * "dunk" og én på det efterfølgende "dunk". Svage ved nul, tydelige en våd
- * aften. De ligger UDEN FOR kuglen, i rammen, for kuglen klipper alt ved
- * sin rand.
- */
-.orbboelge {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-rund);
-  border: 2px solid color-mix(in srgb, var(--orb-b) 75%, transparent);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--orb-a) 45%, transparent);
-  opacity: 0;
-  pointer-events: none;
-  animation: orbboelge var(--orbslag) ease-out infinite;
-}
-
-.orbboelge.anden {
-  animation-delay: calc(var(--orbslag) * 0.2);
-}
-
-@keyframes orbboelge {
-  0%,
-  8% {
-    transform: scale(1);
-    opacity: 0;
-  }
-  12% {
-    transform: scale(1.02);
-    opacity: calc(0.25 + 0.55 * var(--orbintensitet));
-  }
-  70%,
-  100% {
-    transform: scale(1.42);
-    opacity: 0;
-  }
-}
-
-/*
- * Skyggen på "gulvet" under kuglen — i kuglens egen farve, så den kan ses
- * på nærsort, hvor en mørk skygge ville forsvinde. Den trækker sig sammen,
- * når kuglen svulmer, som en bold, der letter.
- */
-.orbskygge {
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: calc(var(--luft-4) * -1);
-  height: var(--luft-4);
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--orb-dyb) calc(30% + 30% * var(--orbintensitet)), transparent),
-    transparent
-  );
-  pointer-events: none;
-  animation: orbskygge var(--orbslag) ease-in-out infinite;
-}
-
-@keyframes orbskygge {
-  0%,
-  50%,
-  100% {
-    transform: scale(1);
-  }
-  12% {
-    transform: scale(0.82);
-  }
-  32% {
-    transform: scale(0.9);
-  }
-}
-
-/*
- * SLØRINGEN LIGGER HER, PÅ FORÆLDEREN — ikke på hver plet.
- *
- * Ét `filter: blur()` koster ét lag at tegne; tre koster tre, og på en ældre
- * telefon er det forskellen på en kugle, der driver, og en der hakker.
- *
- * `inset: -25%` giver pletterne plads at drive ud i. Uden det ville
- * sløringens egen bløde kant blive klippet af masken og tegne en synlig ring
- * langs randen.
- */
-/*
- * MÆTNINGEN LIGGER HER, i samme `filter` som sløringen — ikke som en farve
- * på hver plet. Én egenskab at ændre, når data skifter, frem for tre, og
- * pletternes egne farver kan blive stående som rene `color-mix`-udtryk.
- *
- * `saturate()` under 1 trækker farven mod grå UDEN at gøre kuglen mørkere.
- * Havde vi sænket `opacity` i stedet, ville en rolig aften ikke bare være
- * bleg — kuglen ville forsvinde ind i baggrunden, og så var der intet at
- * aflæse.
- *
- * Bemærk at hverken `filter` eller `opacity` animeres af keyframes; de
- * ændrer sig kun, når tallet gør. Pletterne indeni animeres udelukkende med
- * `transform`, og det er dét, der holder tegningen billig.
- */
-.orbsky {
-  position: absolute;
-  inset: -25%;
-  /*
-   * SLØRINGEN ER SKÅRET NED fra 26px til 13. Ved 26 løb de fire pletter
-   * sammen til én jævn flade, og kuglen så ud som en gradient, der lå
-   * stille — al farveforskellen blev midlet væk. Ved 13 kan man se, HVOR
-   * farverne møder hinanden, og det er dét, der får den til at ligne
-   * væske frem for maling.
-   *
-   * MÆTNINGENS BUND ER HÆVET fra 0,4 til 0,85. Den gamle bund gjorde en
-   * kugle på nul til en grå kugle — og nul er dagens normaltilstand, så
-   * det var dén, man så oftest. Den skal stadig være roligere end en våd
-   * aften, bare ikke farveløs.
-   */
-  /*
-   * INTENSITETEN KØRER NU MEST PÅ GENNEMSIGTIGHED, ikke på mætning.
-   *
-   * Farverne er skarpe i sig selv, så de behøver ikke et stort
-   * `saturate()`-spring — og et stort spring var direkte farligt her:
-   * mætning kan trække lysstyrken NED, og under den sorte tekst er det
-   * læsbarheden, der ryger. Gennemsigtighed trækker den anden vej. Ved lav
-   * intensitet skinner den lyse bund igennem, kuglen bliver blegere, og
-   * kontrasten mod teksten bliver bedre, ikke værre.
-   */
-  /*
-   * FARVEN SKAL OGSÅ RYKKE SIG, ikke kun farten.
-   *
-   * Spændene er udvidet: mætningen gik 0,9→1,3, nu 0,8→1,55, og
-   * gennemsigtigheden 0,68→0,96, nu 0,55→0,97. En tør aften er mærkbart
-   * blegere end før, og en våd er mærkbart skarpere — forskellen er dét,
-   * man skal kunne skimme uden at læse tallet.
-   *
-   * SLØRINGEN SKRUES NED, nu helt til 2px (18px → 2px, var 16 → 9).
-   * Skarpere pletter har tydeligere kanter, og kanter er det, der får noget
-   * til at se uroligt ud. En blød kugle kan bevæge sig hurtigt og stadig
-   * virke doven.
-   *
-   * Ved 9px løb de seks pletter stadig sammen til en vædske. Ved 2-3 er de
-   * seks skiver med synlige rande, der skærer ind over hinanden — og det
-   * er DÉT, man skal kunne se uden at læse tallet.
-   *
-   * Den følger `--orbkant`, ikke `--orbintensitet`. Se noten ved den
-   * variabel: hele spændet skal ligge i de første par genstande, ellers
-   * sker der ingenting dér, hvor man kigger oftest.
-   *
-   * Ikke længere: `--orb-tekst` måles af `npm run revision` mod `--orb-lys`
-   * og `--orb-dyb` i alle fire temaer, og de tokens er uændrede — men en
-   * mætning, der blev ved, ville flytte den FAKTISKE kontrast væk fra det,
-   * der er målt. 1,55 er sat med den grænse for øje.
-   */
-  /*
-   * TO LED, ikke ét.
-   *
-   * Det store spring ligger på `--orbkant` og er brugt op omkring tredje
-   * genstand — det skal det være, for det er dér, man skal kunne se, at
-   * der sker noget.
-   *
-   * Men "flere skarpe kanter, jo mere der bliver logget" holder op med at
-   * være sandt, hvis sløringen bunder ved tre. Derfor det lille andet led
-   * på den rå intensitet: det bliver ved med at stramme hele vejen op,
-   * langsomt, så en aften på tolv stadig er skarpere end en på fire.
-   *
-   *   0 genstande   18px
-   *   1 genstand    11,2px
-   *   2 genstande   6,0px
-   *   3 genstande   3,5px
-   *   8 genstande   2,5px
-   */
-  filter: blur(calc(18px - 13px * var(--orbkant) - 3px * var(--orbintensitet)))
-    saturate(calc(0.8 + 0.75 * var(--orbintensitet)));
-  opacity: calc(0.55 + 0.42 * var(--orbintensitet));
-  transition:
-    filter var(--fart-lang) var(--kurve),
-    opacity var(--fart-lang) var(--kurve);
-}
-
-/*
- * Pletterne animeres KUN med `transform`. Ingen `filter`, ingen
- * `background-position`, ingen bredde eller højde — de tre ville tvinge
- * browseren til at tegne laget forfra ved hver eneste ramme.
- */
-/*
- * MINDRE PLETTER (62% → 54%). Store pletter dækker hinanden og bliver til
- * én flade; mindre pletter lader bunden komme igennem imellem dem, og så er
- * der noget for kanterne at vise sig imod.
- */
-.orbplet {
-  position: absolute;
-  width: 54%;
-  height: 54%;
-  border-radius: var(--radius-rund);
-  will-change: transform;
-  /*
-   * Kun for de to, der toner ind (e og f). De fire oprindelige har ingen
-   * `opacity` og rammes derfor ikke — en overgang paa en egenskab, der
-   * aldrig aendrer sig, koster ingenting.
-   *
-   * Den gor, at den femte farve GLIDER ind, naar man logger, frem for at
-   * blinke frem. Kvitteringen i skallen har en Fortryd-knap i seks
-   * sekunder, og en farve, der poppede op og forsvandt igen, ville vaere
-   * to ryk paa den tid.
-   */
-  transition: opacity var(--fart-lang) var(--kurve);
-}
-
-/*
- * FARTEN FØLGER TILSTANDEN. Varigheden lægges oven i grundtallet efter
- * `--orbrolighed`, så en tør aften driver dovent rundt (5s bliver til 26s)
- * og en våd aften er urolig (5s).
- *
- * SPÆNDET ER UDVIDET KRAFTIGT. Før gik det fra 14s til 26s — under det
- * dobbelte, og det kunne man ikke se. Nu er der en faktor fem mellem en
- * tør og en våd aften, og sammen med `--orbudsving` er det forskellen på
- * en kugle, der driver, og en der er urolig.
- *
- * De 21 sekunder er de samme for alle fire, så de fire grundtal aldrig
- * nærmer sig hinanden undervejs — se noten om fælles multipla nedenfor.
- * Ganges de i stedet med en faktor, ville forholdet mellem dem være det
- * samme ved enhver intensitet, og et mønster, der er sikkert ved 0, kunne
- * blive synligt ved 1.
- */
-/*
- * FIRE NABOER I DET BLÅ — himmel, cyan, indigo, violet.
- *
- * De var accent, accent-mørk og accent blandet med guld og grøn: én kulør i
- * fire styrker plus to, der trak i hver sin retning. Det gav enten en flad
- * kugle eller en, der lignede en fejl, alt efter tema.
- *
- * De fire her ligger tæt nok til at høre sammen og langt nok fra hinanden
- * til, at man kan se HVOR de mødes. Det er kanterne, der giver kuglen dybde;
- * uden dem er den en gradient.
- *
- * Rene tokens frem for `color-mix` med `transparent`: farverne skal være
- * skarpe, og en halvgennemsigtig plet henter sin lysstyrke fra det, den
- * ligger på. Gennemsigtigheden hører til på `.orbsky`, hvor den kan styres
- * ét sted.
- */
-.orbplet.a {
-  top: 2%;
-  left: 6%;
-  background: var(--orb-a);
-  animation: orbdrift-a calc(5s + 21s * var(--orbrolighed)) ease-in-out infinite;
-}
-
-.orbplet.b {
-  top: 30%;
-  left: 38%;
-  background: var(--orb-b);
-  animation: orbdrift-b calc(7s + 21s * var(--orbrolighed)) ease-in-out infinite;
-}
-
-.orbplet.c {
-  top: 44%;
-  left: 2%;
-  background: var(--orb-dyb);
-  animation: orbdrift-c calc(9s + 21s * var(--orbrolighed)) ease-in-out infinite;
-}
-
-.orbplet.d {
-  top: 12%;
-  left: 40%;
-  background: var(--orb-c);
-  /* 11s — igen et tal, der ikke deler multiplum med de tre andre. */
-  animation: orbdrift-d calc(11s + 21s * var(--orbrolighed)) ease-in-out infinite;
-}
-
-/*
- * ── DE TO, DER KOMMER TIL ─────────────────────────────────────────────
- *
- * Kuglen har fire farver ved nul og seks, når aftenen er i gang. Det er
- * ikke pynt: de fire ovenfor kan kun blive mere mættede og mere urolige,
- * og en kugle, der laver det SAMME hurtigere, læses som travl frem for som
- * "der er sket mere". Noget nyt skal kunne komme til.
- *
- * De toner ind PÅ SKIFT frem for sammen. Kom de begge to på én gang, ville
- * der være to tilstande — rolig og vild — og springet imellem dem ville
- * ligge et vilkårligt sted. Sådan her er der fire trin at aflæse:
- *
- *   0 genstande    fire farver, blød kugle
- *   1 genstand     den femte er klart inde (66%), kanterne strammer
- *   2 genstande    den femte er fuld, den sjette anes
- *   3-4 genstande  den sjette kommer til, randene er skarpe
- *   8 genstande    seks farver, seks tydelige skiver
- *
- * `clamp()` med rene tal: nul til den tager fat, én når den er fuld. Uden
- * klipningen ville `opacity` gå over 1 og under 0, og begge dele er
- * ugyldige — hele pletten ville falde tilbage til browserens standard og
- * stå der fra første sekund.
- */
-.orbplet.e {
-  top: 46%;
-  left: 34%;
-  /*
-   * MINDRE END DE FIRE (40% mod 54%).
-   *
-   * Foerste forsoeg gav dem samme stoerrelse, og resultatet var, at den
-   * sjette farve dakkede hele kuglen, saa snart den var fuldt tonet ind —
-   * de fire oprindelige var vaek, og kuglen skiftede identitet frem for at
-   * faa noget til.
-   *
-   * Smaa pletter goer to ting paa én gang: de laegger sig SOM pletter oven
-   * paa kuglen frem for at overmale den, og deres rand bliver synlig,
-   * fordi der er flade omkring den at se den imod. Det er praecis den
-   * kant, der skulle frem.
-   */
-  width: 40%;
-  height: 40%;
-  background: var(--orb-e);
-  /* 66% ved ÉN genstand, fuld ved to. Den skal kunne ses første gang
-     man logger — det er dér, man kigger efter, om der skete noget. */
-  opacity: clamp(0, calc(var(--orbintensitet) * 3.2), 1);
-  /* 13s. Stadig ingen fælles multipla med de fem andre. */
-  animation: orbdrift-e calc(13s + 21s * var(--orbrolighed)) ease-in-out infinite;
-}
-
-.orbplet.f {
-  top: 20%;
-  left: 20%;
-  /* Den mindste af de seks. Den er den skarpeste farve i paletten og
-     den sidste, der kommer — den skal ses, ikke overtage. */
-  width: 34%;
-  height: 34%;
-  background: var(--orb-f);
-  /*
-   * VENTER. Den anes ved anden genstand, er halvt inde ved tredje og
-   * fuld omkring den sjette. Den er aftenens sidste trin, og den skal
-   * ikke være brugt op, før man er i gang.
-   */
-  opacity: clamp(0, calc((var(--orbintensitet) - 0.28) * 2.6), 1);
-  /* 17s. */
-  animation: orbdrift-f calc(17s + 21s * var(--orbrolighed)) ease-in-out infinite;
-}
-
-/*
- * Fire forskellige og PRIMTALSAGTIGE varigheder (5/7/9/11s), så mønsteret
- * ikke gentager sig synligt. Falder de sammen om et fælles multiplum, kan
- * øjet fange takten, og så holder kuglen op med at være levende.
- *
- * UDSVINGET ganges ind i hver eneste `translate3d`. `calc()` med en
- * variabel virker i keyframes — værdien slås op på elementet — så de fire
- * mønstre beholder deres form og bliver kun større. At skrive fire ekstra
- * sæt keyframes for "stort" og "småt" ville være fire steder at rette.
- */
-@keyframes orbdrift-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  33% {
-    transform: translate3d(calc(18% * var(--orbudsving)), calc(22% * var(--orbudsving)), 0) scale(1.15);
-  }
-  66% {
-    transform: translate3d(calc(-14% * var(--orbudsving)), calc(10% * var(--orbudsving)), 0) scale(0.9);
-  }
-}
-
-@keyframes orbdrift-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1.05);
-  }
-  40% {
-    transform: translate3d(calc(-22% * var(--orbudsving)), calc(-16% * var(--orbudsving)), 0) scale(0.85);
-  }
-  70% {
-    transform: translate3d(calc(12% * var(--orbudsving)), calc(-24% * var(--orbudsving)), 0) scale(1.2);
-  }
-}
-
-@keyframes orbdrift-c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.95);
-  }
-  50% {
-    transform: translate3d(calc(26% * var(--orbudsving)), calc(-18% * var(--orbudsving)), 0) scale(1.25);
-  }
-}
-
-@keyframes orbdrift-d {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1.1);
-  }
-  35% {
-    transform: translate3d(calc(-18% * var(--orbudsving)), calc(26% * var(--orbudsving)), 0) scale(0.9);
-  }
-  75% {
-    transform: translate3d(calc(-26% * var(--orbudsving)), calc(-8% * var(--orbudsving)), 0) scale(1.15);
-  }
-}
-
-/*
- * De to tilkomne driver samme slags baner som de fire — samme form, samme
- * afhaengighed af `--orbudsving`. De skal ikke opfoere sig anderledes, kun
- * vaere der.
- */
-@keyframes orbdrift-e {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.9);
-  }
-  45% {
-    transform: translate3d(calc(20% * var(--orbudsving)), calc(-26% * var(--orbudsving)), 0) scale(1.2);
-  }
-  80% {
-    transform: translate3d(calc(-16% * var(--orbudsving)), calc(-6% * var(--orbudsving)), 0) scale(1);
-  }
-}
-
-@keyframes orbdrift-f {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1.15);
-  }
-  30% {
-    transform: translate3d(calc(24% * var(--orbudsving)), calc(18% * var(--orbudsving)), 0) scale(0.88);
-  }
-  65% {
-    transform: translate3d(calc(-8% * var(--orbudsving)), calc(28% * var(--orbudsving)), 0) scale(1.1);
-  }
-}
-
-/*
- * Indholdet ligger OVEN PÅ skyen — `position: relative` alene er nok, fordi
- * `.orbsky` er absolut placeret og kommer først i markup.
- *
- * Tallet toner ind ved hvert skifte: `key` i Mig.tsx tvinger en ny kugle
- * frem, og uden animationen ville cifrene bare hoppe.
- */
-.orbindhold {
-  position: relative;
-  /* Over volumenlaget (`.orb::after`) — tallet skal ikke have højlys hen
-     over sig. */
-  z-index: 2;
+.flydende {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--luft-1);
-  padding: 0 var(--luft-4);
-  animation: orbind var(--fart-lang) var(--kurve) both;
-}
-
-@keyframes orbind {
-  from {
-    opacity: 0;
-    transform: translate3d(0, var(--luft-2), 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  color: var(--vaeske-tekst);
 }
 
 /*
- * AL TEKST PÅ KUGLEN ER NÆRSORT — også det store tal.
- *
- * Etiketten og underteksten var `--tekst-daempet`, altså dæmpet mod SIDENS
- * bund. Men de ligger ikke på siden, de ligger på en lys blå flade, og dér
- * var de nærmest væk.
- *
- * Tallet arvede `--tekst`, som er nærhvid i mørkt tema. Det ville have
- * stået hvidt på lys blå — værre end det, det afløste. Kuglen er nu lys i
- * BEGGE temaer, så teksten på den skal være mørk i begge; ellers er den
- * læsbar det ene sted og ikke det andet.
- *
- * Samme mønster som `--paa-farve`: teksten hører til fladen under sig, ikke
- * til temaet omkring den.
+ * Så stort, som der er plads til: højden bestemmer for "6", bredden for
+ * "0,82". `--tegn` er antallet af tegn, og 0.6em er et cifres bredde.
  */
-.orbtal {
-  font-size: var(--tekst-xxl);
+.glastal {
+  display: grid;
+  align-items: end;
+  height: var(--talhoejde);
+  margin-bottom: calc(40px + var(--luft-2));
+  color: var(--tekst);
+  font-size: min(
+    calc(var(--talhoejde) * 1.18),
+    calc((min(100vw, var(--bredde)) - var(--luft-6)) / var(--tegn) / 0.62)
+  );
   font-weight: var(--vaegt-fed);
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 0.84;
+}
+
+/* Kommaet hænger under linjen og ville ellers dyppe i skummet. */
+.glastal.komma {
+  padding-bottom: 0.12em;
+}
+
+/* Vi ved det ikke endnu. En hvid bjælke på tværs af skærmen ville råbe. */
+.glastal.ukendt {
+  color: var(--tekst-svag);
+  font-weight: var(--vaegt-normal);
+}
+
+.glasetiket {
+  font-size: var(--tekst-xl);
+  font-weight: var(--vaegt-fed);
   letter-spacing: var(--spor-tal);
-  line-height: 1;
-  color: var(--orb-tekst);
+  line-height: 1.1;
 }
 
-.orbetiket {
-  font-size: var(--tekst-xs);
-  font-weight: var(--vaegt-fed);
-  letter-spacing: var(--spor-etiket);
-  text-transform: uppercase;
-  color: var(--orb-tekst);
-}
-
-.orbundertekst {
-  font-size: var(--tekst-s);
-  color: var(--orb-tekst);
-  /* Undertekster som "0,5 genstande til Full Bender" må gerne brække, men
-     ikke sprænge kuglen. */
-  max-width: 100%;
+.glasunder {
+  text-align: center;
   text-wrap: balance;
 }
 
-/*
- * PILENE I SIDERNE ER VÆK, og fanestriben har overtaget deres opgave.
- *
- * Her lå `.orbmidte` med en `.orbpil` i hver side, og under dem `.orbvaelger`
- * med tre `.orbstat`-knapper, der viste ETIKET OG TAL.
- *
- * Det gav to problemer på én gang. Det valgte tal stod to gange med 40 px
- * imellem — stort i kuglen, lille lige under — og "dage i træk" stod en
- * tredje gang nede i stimekortet. Og pilene svævede løst uden for en rund
- * flade, hvor den ene var usynlig i hver ende, så rækken så skæv ud.
- *
- * Nu bruger kuglen appens egen `.segmenter` (se Faner.tsx). Den siger
- * tydeligere end tre løse knapper, at der er tre visninger, den bærer kun
- * NAVNENE, og tallet står ét sted: i kuglen.
- */
-
-/* Striben ligger inde i `.orbhero`, som selv holder afstanden med sin
-   `gap`. Uden nulstillingen ville segmentvælgerens egen margen lægge sig
-   oven i den og skubbe kuglen op. */
-.orbhero .segmenter {
-  width: 100%;
-  margin: 0;
-}
-
-/*
- * Underteksten som VEJ VIDERE — kun promillen uden vægt og køn bruger den.
- *
- * Den arver `.orbundertekst` og lægger kun det på, der gør den til et link:
- * understregning, så den ikke bare er tekst, der tilfældigvis kan trykkes
- * på. Farven bliver den samme som resten af kuglens tekst; en accentfarve
- * ville skulle måles mod fire blå nuancer, og den ene ting, der er sikker
- * mod dem alle, er netop `--orb-tekst`.
- */
-.orblink {
+/* Den ene undertekst, der fører et sted hen. */
+.glaslink {
+  min-height: var(--tryk);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Fanerne står i væsken og er tonet af den. */
+.hero .segmenter {
+  margin: var(--luft-3) 0 0;
+  background: color-mix(in srgb, var(--vaeske-dyb) 55%, var(--vaeske));
+}
+
+.hero .segment:not([aria-selected="true"]) {
+  color: var(--vaeske-tekst);
 }
 
 /* --------------------------------------------------------------- stimen */
@@ -4070,14 +3498,17 @@ p.midtstillet::before {
 /* ------------------------------------------------------------------ login */
 
 .login {
-  max-width: 380px;
+  position: relative;
+  min-height: 100dvh;
+  max-width: var(--bredde);
   margin: 0 auto;
-  padding: 15dvh var(--luft-5) var(--luft-6);
+  padding: 15dvh var(--luft-5) calc(13dvh + var(--luft-6) * 2);
+  overflow: clip;
 }
 
 .login h1 {
   margin: 0 0 var(--luft-2);
-  font-size: var(--tekst-xl);
+  font-size: var(--tekst-xxl);
   letter-spacing: var(--spor-tal);
 }
 
@@ -4175,35 +3606,36 @@ p.midtstillet::before {
   font-weight: var(--vaegt-fed);
 }
 
-/*
- * OVERTAGELSENS ur: en ring der tømmes.
- *
- * Et tal, der tæller ned, læses. En ring, der løber tom, mærkes — og det
- * er dét, fristen skal føles som. Tallet står stadig inde i ringen,
- * fordi "halvandet minut" og "lidt" ikke er samme oplysning.
- *
- * `--urfarve` skifter ved udløb. Den ligger som variabel og ikke som to
- * regler, fordi buen tegnes af en SVG, `Fremdriftsring` sætter `stroke` på
- * — en CSS-regel på `.udloebet .ring circle` ville skulle kende
- * komponentens indre.
- */
-.urring {
-  --urfarve: var(--accent);
-  display: grid;
-  place-items: center;
+/* Glasset, der skal tømmes, inden tiden er gået. Væsken er den tid, der er
+   tilbage. */
+.urglas {
+  position: relative;
+  /* Egen stak: væsken ligger under alt, også glassets egen bund. */
+  isolation: isolate;
+  width: 124px;
+  height: clamp(120px, 22dvh, 176px);
+  overflow: hidden;
+  border: 4px solid var(--tekst);
+  border-top: 0;
+  border-radius: var(--luft-1) var(--luft-1) var(--radius-stor) var(--radius-stor);
 }
 
-.urring.udloebet {
-  --urfarve: var(--fare);
+.urglas .vaeske {
+  top: 38px;
+  transform: translateY(calc((1 - var(--niveau)) * 100%));
+  transition: transform 1s linear;
 }
 
-.urring .ringtal {
+.urtal {
+  margin: 0;
   font-size: var(--tekst-xxl);
+  font-weight: var(--vaegt-fed);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--spor-tal);
+  line-height: 1.1;
 }
 
-.urring.udloebet .ringtal {
+.urtal.udloebet {
   color: var(--fare);
 }
 
@@ -4299,6 +3731,11 @@ p.midtstillet::before {
 /* De laveste telefoner: alt skal kunne ses uden at rulle, og minimér-knappen
    ligger oven i det øverste hjørne. */
 @media (max-height: 600px) {
+  .urglas {
+    width: 84px;
+    height: 100px;
+  }
+
   .arena {
     --avatar-stor: 48px;
   }
@@ -4373,6 +3810,7 @@ p.midtstillet::before {
   font-size: var(--tekst-xl);
   letter-spacing: var(--spor-tal);
   line-height: 1.2;
+  text-wrap: balance;
 }
 
 .overtagelsesindhold .under,
@@ -4756,10 +4194,10 @@ p.midtstillet::before {
   position: relative;
   padding: var(--luft-3) var(--luft-4);
   background: var(--flade);
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   /* Boblens egen form — rundet med én spids side mod afsenderen — er
      geometri, ikke systemets radius-skala. */
-  border-radius: 16px;
+  border-radius: 20px;
   border-bottom-left-radius: 5px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -4984,13 +4422,21 @@ p.midtstillet::before {
   min-height: 3px;
   /* Rundet foroven, flad forneden — en søjles egen form, ikke systemets
      radius-skala. Den står PÅ aksen og skal ikke se ud til at svæve. */
-  border-radius: 5px 5px 0 0;
+  border-radius: var(--radius-lille);
+  /* Et glas med skum. */
+  border-top: var(--luft-1) solid var(--skum);
   background: color-mix(in srgb, var(--accent) 45%, var(--flade));
   transition: background var(--fart) ease;
 }
 
 /* I dag OG den valgte dag står i fuld accent. Den valgte, fordi man lige
    har peget på den; i dag, fordi det er den, aksen handler om. */
+/* Ingen genstande, intet glas. Kun en streg på aksen. */
+.soejle.toer {
+  border: 0;
+  background: var(--kant);
+}
+
 .soejle.valgt,
 .soejle.idag {
   background: var(--accent);
@@ -5072,7 +4518,7 @@ p.midtstillet::before {
 .dage {
   overflow: hidden;
   background: var(--flade);
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   border-radius: var(--radius-stor);
 }
 
@@ -5149,7 +4595,7 @@ p.midtstillet::before {
  * under noget og må selv bære sin ramme.
  */
 .dagliste.fritstaaende {
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   border-radius: var(--radius);
 }
 
@@ -5406,7 +4852,7 @@ p.dagliste {
   aspect-ratio: 1;
   border-radius: var(--radius-lille);
   background: var(--flade-brik);
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   /* Emoji som ikon, ikke som tekst. */
   font-size: var(--ikon);
   line-height: 1;
@@ -5453,14 +4899,18 @@ p.dagliste {
 }
 
 .onboarding {
+  position: relative;
   min-height: 100dvh;
-  padding: var(--top-sikker) 0 calc(var(--bund-sikker) + var(--luft-6));
-  background:
-    radial-gradient(
-      120% 60% at 50% 0%,
-      color-mix(in srgb, var(--accent) 16%, var(--bund)),
-      var(--bund) 65%
-    );
+  padding: var(--top-sikker) 0 calc(13dvh + var(--luft-6) * 2);
+  overflow: clip;
+}
+
+/* En sjat i bunden, inden man er kommet i gang. Den ligger efter indholdet og
+   ikke bag det, så den aldrig dækker en tekst på en lav telefon. */
+.login > .vaeske,
+.onboarding > .vaeske {
+  top: auto;
+  height: 13dvh;
 }
 
 .onboardingindhold {
@@ -5471,9 +4921,9 @@ p.dagliste {
 
 .onboardingindhold h1 {
   margin: 0 0 var(--luft-2);
-  font-size: var(--tekst-xl);
+  font-size: var(--tekst-xxl);
   letter-spacing: var(--spor-tal);
-  line-height: 1.2;
+  line-height: 1.05;
 }
 
 .onboardingindhold > .under {
@@ -5633,8 +5083,8 @@ p.dagliste {
   text-align: center;
   font: inherit;
   color: var(--tekst);
-  background: var(--flade);
-  border: 1px solid var(--kant);
+  background: var(--flade-brik);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -5713,7 +5163,7 @@ p.dagliste {
   gap: var(--luft-2);
   padding: var(--luft-2) var(--luft-3) var(--luft-2) var(--luft-2);
   background: var(--flade-brik);
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   border-radius: var(--radius-rund);
 }
 
@@ -5824,8 +5274,8 @@ p.dagliste {
   text-align: left;
   font: inherit;
   color: inherit;
-  background: var(--flade);
-  border: 1px solid var(--kant);
+  background: var(--flade-brik);
+  border: 1px solid transparent;
   border-radius: var(--radius);
 }
 
@@ -6011,6 +5461,9 @@ p.dagliste {
   --orb-e: #fb923c;
   --orb-f: #f0abfc;
   --orb-tekst: #240606;
+  --vaeske: var(--accent);
+  --vaeske-dyb: var(--accent-mork);
+  --vaeske-tekst: var(--accent-tekst);
 }
 
 /* O Days — næsten sort med cremehvid tekst og logoets turkis. */
@@ -6043,6 +5496,9 @@ p.dagliste {
   --orb-e: #7dd3fc;
   --orb-f: #86efac;
   --orb-tekst: #041c20;
+  --vaeske: var(--accent);
+  --vaeske-dyb: var(--accent-mork);
+  --vaeske-tekst: var(--accent-tekst);
 }
 
 /* -------------------------------------------------------- broadcastbjælke */

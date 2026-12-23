@@ -5,6 +5,7 @@ import type { Doc } from "../../convex/_generated/dataModel";
 import { AVATAR_COLORS } from "../../convex/constants";
 import { fejltekst } from "../lib/visning";
 import { ProfilFelter, type Profilvaerdier } from "./ProfilFelter";
+import { Vaeske } from "./Vaeske";
 
 /**
  * Første gang.
@@ -72,6 +73,7 @@ export function Onboarding({ mig }: { mig: Doc<"users"> }) {
   if (trin === 1) {
     return (
       <div className="onboarding">
+        <Vaeske />
         <div className="onboardingindhold">
           <div className="stortikon">🍺</div>
           <h1>Velkommen til SladeshApp</h1>
@@ -161,6 +163,7 @@ export function Onboarding({ mig }: { mig: Doc<"users"> }) {
 
   return (
     <div className="onboarding">
+      <Vaeske />
       <div className="onboardingindhold">
         <h1>Hvem er du?</h1>
         <p className="under">Du kan altid ændre det i indstillingerne.</p>

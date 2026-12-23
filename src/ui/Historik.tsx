@@ -79,6 +79,7 @@ export function Historik({
                 className={soejleklasse(
                   dag.dayStart === udfoldet,
                   nummer === dage.length - 1,
+                  dag.genstande,
                 )}
                 style={{
                   height: `${Math.round((dag.genstande / maks) * 100)}%`,
@@ -190,7 +191,8 @@ export function Historik({
  * Søjlens klasse. Både den valgte og dagens står i fuld accent — resten i
  * den dæmpede tone, se `.soejle` i index.css.
  */
-function soejleklasse(valgt: boolean, erIDag: boolean): string {
+function soejleklasse(valgt: boolean, erIDag: boolean, antal: number): string {
+  if (antal === 0) return "soejle toer";
   if (valgt) return "soejle valgt";
   return erIDag ? "soejle idag" : "soejle";
 }

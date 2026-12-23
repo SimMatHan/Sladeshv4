@@ -40,6 +40,7 @@ import { Opfordringer } from "./ui/Opfordringer";
 import { Ur } from "./ui/Ur";
 import { LogArk } from "./ui/LogArk";
 import { Mig } from "./ui/Mig";
+import { Vaeske } from "./ui/Vaeske";
 import { Onboarding } from "./ui/Onboarding";
 import { Opstart } from "./ui/Opstart";
 import { Overhaling } from "./ui/Overhaling";
@@ -595,7 +596,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         </header>
       )}
 
-      <main className="indhold">
+      <main className={fane === "mig" ? "indhold glasrum" : "indhold"}>
         <Forbindelse />
         <Broadcastbjaelke />
         {/* Under broadcasten: admins besked gælder nu, opfordringerne kan
@@ -708,7 +709,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
       {/* Toningen under navigationen. Ren pynt: `aria-hidden` og
           `pointer-events: none`. Den står her frem for i `.skal`, fordi
           skærme uden navigation (login, onboarding) ikke skal have den. */}
-      <div className="bundton" aria-hidden="true" />
+      {/* Ikke på Mig: dér går væsken helt til bunden. */}
+      {fane === "kanal" && <div className="bundton" aria-hidden="true" />}
 
       {/* MIG står til venstre, Kanal til højre. Rækkefølgen følger nu
           startskærmen: den fane, man lander på, er den første, man læser.
@@ -944,6 +946,7 @@ function LoginSkaerm() {
 
   return (
     <div className="login">
+      <Vaeske />
       <h1>SladeshApp</h1>
       <p className="under">
         {opretter ? "Opret en konto." : "Log ind med din sædvanlige konto."}
