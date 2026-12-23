@@ -4564,6 +4564,7 @@ p.dagliste {
  * — positionsdelingsreglen og Leaflet-opsætningen er urørt, se Kort.tsx.
  */
 .kortvisning {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--luft-3);
@@ -4693,19 +4694,40 @@ p.dagliste {
   }
 }
 
-.kortstatus {
-  margin: 0;
-  padding: var(--luft-3) var(--luft-4);
-  background: var(--flade);
-  border: 1px solid var(--kant);
-  border-radius: var(--radius);
+/*
+ * Det, der ligger OVEN PÅ kortet: hvad der deles, og vejen tilbage til en
+ * selv. Glas, fordi kortet fortsætter under dem. Statuslinjen lå under
+ * kortet og bag navigationen på en lille telefon.
+ *
+ * `z-index: 1` er nok: `.kortflade` nulstiller Leaflets egen lagorden.
+ */
+.kortstatus,
+.kortvaerktoej {
+  position: absolute;
+  z-index: 1;
+  left: var(--luft-3);
+  border-radius: var(--radius-rund);
   font-size: var(--tekst-s);
-  color: var(--tekst-daempet);
 }
 
-.kortstatus.deler {
-  color: var(--tekst);
-  border-color: color-mix(in srgb, var(--medgang) 40%, var(--kant));
+.kortstatus {
+  top: var(--luft-3);
+  max-width: calc(100% - var(--luft-3) * 2);
+  margin: 0;
+  padding: var(--luft-2) var(--luft-4);
+  border-radius: var(--radius-stor);
+  pointer-events: none;
+}
+
+.kortvaerktoej {
+  top: calc(max(var(--kort-hoejde), var(--kort-min-hoejde)) - var(--tryk) - var(--luft-3));
+  display: flex;
+}
+
+.kortvaerktoej button {
+  min-height: var(--tryk);
+  padding: 0 var(--luft-4);
+  font-weight: var(--vaegt-medium);
 }
 
 /*

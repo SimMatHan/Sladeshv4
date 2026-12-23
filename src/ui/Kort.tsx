@@ -5,7 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { gradientFor, klokken } from "../lib/visning";
-import { gemPosition } from "./positionsregler";
+import { gemPosition, kendtPosition } from "./positionsregler";
 
 /**
  * Kortet.
@@ -68,7 +68,7 @@ const ENKELT_ZOOM = 14;
  * for at have tallet stående to steder, sætter markørens egen inline style
  * målet, og CSS-klassen holder sig til udseendet.
  */
-const KORTNAAL_STOERRELSE = 38;
+const KORTNAAL_STOERRELSE = 44;
 
 /**
  * Beacon-farven i cirklen på kortet.
@@ -331,6 +331,24 @@ export default function Kort({
     }
   }, [svar, beacons, minPosition, onVaelgPerson]);
 
+  /*
+   * Kortet rammer sig selv ind én gang og ligger så stille. Har man først
+   * trukket det væk, var der ingen vej tilbage — deraf de to knapper.
+   */
+  const findMig = () => {
+    const her = kendtPosition() ?? minPosition;
+    if (her !== undefined) {
+      kortet.current?.setView([her.lat, her.lng], ENKELT_ZOOM);
+    }
+  };
+  const personer = svar?.personer ?? [];
+  const visAlle = () => {
+    kortet.current?.fitBounds(
+      L.latLngBounds(personer.map(({ lat, lng }) => [lat, lng])),
+      { padding: [50, 50], maxZoom: ENKELT_ZOOM + 2 },
+    );
+  };
+
   return (
     <div className="kortvisning skaerm-ind">
       <div className="kortflade" ref={kortRef} />
@@ -339,12 +357,19 @@ export default function Kort({
           har stadig sin margin, og kortet ville få et spring under sig,
           der ikke hørte til noget. Se `forklaring`. */}
       {(gpsFejl ?? forklaring(svar)) !== "" && (
-        <p className={svar?.mig.deler === true ? "kortstatus deler" : "kortstatus"}>
+        <p className="kortstatus glas" role="status">
           {gpsFejl ?? forklaring(svar)}
         </p>
       )}
 
-      {svar !== undefined && svar.personer.length === 0 && (
+      {(minPosition !== undefined || personer.length > 0) && (
+        <div className="kortvaerktoej glas">
+          {minPosition !== undefined && <button onClick={findMig}>Find mig</button>}
+          {personer.length > 0 && <button onClick={visAlle}>Vis alle</button>}
+        </div>
+      )}
+
+      {svar !== undefined && personer.length === 0 && (
         <p className="hjaelp">Ingen deler deres position lige nu.</p>
       )}
     </div>
