@@ -81,10 +81,8 @@ export function Personkort({
           stor
         />
         <div>
-          <div className="navn">{bruger.displayName}</div>
-          {bruger.fullName !== undefined && (
-            <div className="email">{bruger.fullName}</div>
-          )}
+          {/* Kaldenavnet er arkets titel. Her står det fulde, hvis det findes. */}
+          <div className="navn">{bruger.fullName ?? bruger.displayName}</div>
         </div>
       </div>
 
@@ -96,7 +94,7 @@ export function Personkort({
         </div>
         <div className="talkort">
           <div className="vaerdi">{bruger.currentDayStreak ?? 0}</div>
-          <div className="etiket">stræk</div>
+          <div className="etiket">stime</div>
         </div>
         <div className="talkort">
           <div className="vaerdi">{bruger.longestStreak ?? 0}</div>

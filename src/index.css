@@ -748,7 +748,7 @@ input {
     var(--glas-bund) var(--glas-daekning),
     transparent
   );
-  backdrop-filter: blur(18px) saturate(160%) brightness(0.45);
+  backdrop-filter: blur(18px) saturate(110%) brightness(0.45);
   /* Overkanten er lyset, der rammer glassets kant. Som skygge og ikke som
      `border`, så den ikke tegner en ramme hele vejen rundt. */
   box-shadow: inset 0 1px 0 var(--glas-overkant), var(--skygge-svaev);
@@ -757,7 +757,7 @@ input {
 /* Festivaltemaerne er mørke i sig selv og beholder det mørke filter. */
 @media (prefers-color-scheme: light) {
   :root:not([data-tema]) .glas {
-    backdrop-filter: blur(18px) saturate(160%) contrast(0.5) brightness(1.45);
+    backdrop-filter: blur(18px) saturate(110%) contrast(0.5) brightness(1.45);
   }
 }
 
@@ -1164,7 +1164,8 @@ input {
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-tekst);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent);
+  /* Neutral skygge. En accentfarvet lignede en glød på de mørke temaer. */
+  box-shadow: var(--skygge-lav);
   transition: transform var(--fart-hurtig) ease;
 }
 
@@ -1583,11 +1584,26 @@ input {
   position: sticky;
   bottom: calc(-1 * var(--luft-5));
   display: grid;
+  /* Uden den bliver hylden så bred som sine chips og stikker ud af arket. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--luft-3);
   margin: var(--luft-4) calc(-1 * var(--luft-3)) calc(-1 * var(--luft-5));
   padding: var(--luft-3);
   background: var(--flade);
   border-top: 1px solid var(--kant);
+}
+
+/* Altid én linje. To ville tage en hel række fra kataloget. */
+.loghylde .chips {
+  flex-wrap: nowrap;
+  margin: 0 calc(-1 * var(--luft-3));
+  padding: 0 var(--luft-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.loghylde .chip {
+  flex: 0 0 auto;
 }
 
 /*
@@ -1597,10 +1613,10 @@ input {
 .igen {
   display: flex;
   align-items: center;
-  gap: var(--luft-4);
+  gap: var(--luft-3);
   width: 100%;
   min-height: calc(var(--tryk) + var(--luft-6));
-  padding: var(--luft-2) var(--luft-5);
+  padding: var(--luft-2) var(--luft-4);
   border-radius: var(--radius);
   background: var(--accent);
   color: var(--accent-tekst);
@@ -2225,7 +2241,11 @@ input {
   display: flex;
   align-items: center;
   gap: var(--luft-4);
-  padding: var(--luft-3) var(--luft-4) var(--luft-4) var(--luft-1);
+  margin-bottom: var(--luft-3);
+  padding: var(--luft-3) var(--luft-4);
+  /* Samme tone som ens række nede i tavlen: det er den samme oplysning. */
+  background: color-mix(in srgb, var(--accent) 22%, var(--flade));
+  border-radius: var(--radius-stor);
 }
 
 .placeringstal {
@@ -2249,6 +2269,11 @@ input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.placering .hjaelp,
+.placering .etiket {
+  color: var(--glas-daempet);
 }
 
 .placering .titel {
@@ -4025,7 +4050,10 @@ input {
 .chat {
   /* Plads til den faste skriver nederst — plus luften over navigationen,
      som skriveren selv står løftet med. */
-  padding-bottom: calc(var(--skriverhoejde) + var(--luft-2) + var(--tastatur, 0px));
+  padding-bottom: calc(
+    var(--skriverhoejde) + var(--luft-2) +
+      max(0px, var(--tastatur, 0px) - var(--navplads) - var(--bund-sikker))
+  );
 }
 
 /*
@@ -4205,9 +4233,11 @@ input {
    * layout-viewporten og ikke gav pladsen tilbage. Se index.html og
    * tastatur.ts.
    */
+  /* Det STØRSTE af de to, ikke summen: med tastaturet oppe er navigationen
+     bag det, og lagt sammen stod skriveren 80px for højt oppe i tråden. */
   bottom: calc(
-    var(--navplads) + var(--bund-sikker) + var(--luft-2) + var(--tastatur, 0px) -
-    var(--bundskaev)
+    max(var(--navplads) + var(--bund-sikker), var(--tastatur, 0px)) +
+      var(--luft-2) - var(--bundskaev)
   );
   z-index: var(--lag-skriver);
   display: flex;

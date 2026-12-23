@@ -142,13 +142,14 @@ function HistorikUndertekst({ channelId }: { channelId: Id<"kanaler"> }) {
   if (historik === undefined) return <Linje />;
 
   // Kun dage, hvor der SKETE noget. Aksen indeholder også tomme dage, og
-  // "Seneste 7 drikkedage" ville være misvisende, hvis de fem var tomme.
+  // "7 drikkedage" ville være misvisende, hvis de fem var tomme. Aksens længde
+  // står med, fordi snittet på skærmen er regnet over den.
   const dage = historik.filter((dag) => dag.genstande > 0).length;
   if (dage === 0) return <Linje />;
 
   return (
     <Linje>
-      Seneste {dage} {dage === 1 ? "drikkedag" : "drikkedage"}
+      {dage} {dage === 1 ? "drikkedag" : "drikkedage"} på {historik.length} dage
     </Linje>
   );
 }
