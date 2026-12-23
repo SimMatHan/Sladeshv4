@@ -72,7 +72,7 @@ og bevægelse.
 10. **Hentetilstande ligner ikke data.** `useQuery` giver `undefined`, mens
     den henter. Vis det, frem for et skelet man kan nå at aflæse forkert.
 
-**Skrifttype:** systemskriften. Ikke Inter.
+**Skrifttype:** Bricolage Grotesque, selvhostet i `src/ui/skrift`. (Før: systemskriften.)
 
 Oplægget bad oprindeligt om Inter fra Google Fonts, og det var forkert:
 `vercel.json` sætter `font-src 'self'` og `style-src 'self'`, så et eksternt

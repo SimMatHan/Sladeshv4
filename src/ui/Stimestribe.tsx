@@ -47,12 +47,12 @@ const UGEDAG = ["S", "M", "T", "O", "T", "F", "L"] as const;
  * TALLET ER VÆK HERFRA — kun de syv dage er tilbage.
  *
  * Kortet havde en flamme med stimetallet i til venstre for striben. Det
- * samme tal stod i kuglen ovenfor, og en tredje gang i vælgeren under den.
+ * samme tal stod i glasset ovenfor, og en tredje gang i vælgeren under den.
  * Tre visninger af ét tal på én skærm.
  *
  * Striben kan stå alene, fordi den viser noget, tallet ikke kan: HVILKE dage
  * man var ude, og at i dag stadig er tom. Det er dét, man åbner appen for at
- * se. Tallet hører til i kuglen, hvor det er stort nok til at læse på en
+ * se. Tallet hører til i glasset, hvor det er stort nok til at læse på en
  * armslængde.
  */
 export function Stimestribe() {

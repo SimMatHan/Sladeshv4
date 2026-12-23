@@ -37,7 +37,7 @@ const DREJETID_MS = 4200;
 const KUN_EMOJI_OVER = 12;
 
 /**
- * Felternes farver. Kuglens palet, fordi den allerede er afstemt til både
+ * Felternes farver. Accentens lyse palet, fordi den allerede er afstemt til både
  * mørkt og lyst tema og bærer `--orb-tekst` ovenpå.
  */
 const PALET = ["--orb-a", "--orb-e", "--orb-f", "--orb-c", "--orb-b"];

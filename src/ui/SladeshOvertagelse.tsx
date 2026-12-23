@@ -1,25 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { SLADESH_TIME_LIMIT_MS } from "../../convex/sladeshRules";
 import { fejltekst, formatUr } from "../lib/visning";
-import { Fremdriftsring } from "./Fremdriftsring";
 import { slag } from "./haptik";
 import { VinkelIkon } from "./Ikoner";
 import { Kampskilt } from "./Kampskilt";
 import { kort } from "./placering";
-
-/**
- * Urets mål.
- *
- * Skærmens midtpunkt: det skal kunne ses som en ring på tværs af et bord, og
- * der skal stadig være plads til trinnet og to knapper på den korteste
- * telefon. Tykkelsen er sat, så den tomme del er en synlig bane, ikke en
- * streg.
- */
-const UR_STOERRELSE = 184;
-const UR_TYKKELSE = 10;
+import { Vaeske } from "./Vaeske";
 
 /**
  * At modtage en Sladesh.
@@ -194,24 +183,24 @@ export function SladeshOvertagelse({
       </button>
 
       <div className="overtagelsesindhold">
-        {/* Uret som en RING, der tømmes. Et tal, der tæller ned, læses;
-            en ring, der løber tom, mærkes — og det er dét, fristen skal
-            føles som. Tallet står stadig inde i den: man skal kunne se, at
-            der er halvandet minut tilbage, ikke bare at der er lidt. */}
+        {/* Uret er et GLAS, der tømmes. Et tal, der tæller ned, læses; et
+            glas, der løber tomt, mærkes. Tallet står stadig under det: man skal
+            kunne se, at der er halvandet minut, og ikke bare at der er lidt. */}
         {erKampskilt ? (
           <Kampskilt udfordring={udfordring} />
         ) : (
-          <div className={udloebet ? "urring udloebet" : "urring"}>
-            <Fremdriftsring
-              andel={andelTilbage}
-              stoerrelse={UR_STOERRELSE}
-              tykkelse={UR_TYKKELSE}
-              farve="var(--urfarve)"
-              srLabel={`${formatUr(tilbage)} tilbage`}
+          <>
+            <div
+              className="urglas"
+              style={{ "--niveau": andelTilbage } as CSSProperties}
             >
-              <span className="ringtal">{formatUr(tilbage)}</span>
-            </Fremdriftsring>
-          </div>
+              <Vaeske bobler={5} />
+            </div>
+            <p className={udloebet ? "urtal udloebet" : "urtal"}>
+              {formatUr(tilbage)}
+              <span className="kun-oplaest"> tilbage</span>
+            </p>
+          </>
         )}
 
         <h1 id="overtagelsestitel">{kort(udfordring.senderName)} har sladeshet dig</h1>
