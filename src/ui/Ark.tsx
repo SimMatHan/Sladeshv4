@@ -6,6 +6,8 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { holdTabInde } from "./fokus";
+import { LukIkon } from "./Ikoner";
 import { useTastaturhoejde } from "./tastatur";
 
 /**
@@ -39,19 +41,10 @@ const LUKKEFART = 0.5;
 export function Ark({
   titel,
   onLuk,
-  handling,
   children,
 }: {
   titel: string;
   onLuk: () => void;
-  /**
-   * Én knap i arkets øverste højre hjørne.
-   *
-   * Ligger UDEN FOR `.arkgreb` med vilje. Grebet tager `setPointerCapture`,
-   * så længe man trækker, og en knap inden i ville aldrig få sit klik — den
-   * ville se ud som en knap og opføre sig som et håndtag.
-   */
-  handling?: ReactNode;
   children: ReactNode;
 }) {
   const arket = useRef<HTMLDivElement>(null);
@@ -95,6 +88,27 @@ export function Ark({
       window.removeEventListener("keydown", paaTast);
     };
   }, [onLuk]);
+
+  /**
+   * Fokus følger arket: ind, når det åbner, og tilbage til knappen, der
+   * åbnede det, når det lukker.
+   *
+   * Uden det blev en skærmlæser stående på siden bagved, og efter lukning
+   * startede den forfra fra toppen af dokumentet. Fokus lægges på arket
+   * selv og ikke på det første felt — et felt ville kalde tastaturet frem.
+   *
+   * Sin egen effekt uden afhængigheder. `onLuk` er en ny funktion ved hver
+   * tegning, og lå de to sammen, ville fokus hoppe, mens man skrev.
+   */
+  useEffect(() => {
+    const foer = document.activeElement;
+    arket.current?.focus({ preventScroll: true });
+    return () => {
+      if (foer instanceof HTMLElement && foer.isConnected) {
+        foer.focus({ preventScroll: true });
+      }
+    };
+  }, []);
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     // `setPointerCapture` gør, at vi bliver ved med at få bevægelser, også
@@ -153,6 +167,8 @@ export function Ark({
       <button
         className="dug"
         aria-label="Luk"
+        // Krydset i arket er tastaturets vej ud. Dugen er fingerens.
+        tabIndex={-1}
         onClick={onLuk}
         style={
           traekker
@@ -162,10 +178,12 @@ export function Ark({
       />
       <div
         ref={arket}
-        className={traekker ? "ark traekkes" : "ark"}
+        className={traekker ? "ark glas traekkes" : "ark glas"}
         role="dialog"
         aria-modal="true"
         aria-label={titel}
+        tabIndex={-1}
+        onKeyDown={(event) => holdTabInde(event, arket.current)}
         style={{
           // Løfter arket fri af tastaturet. `0px` og ikke `0`, fordi
           // værdien indgår i en `calc()` i CSS'en.
@@ -182,18 +200,26 @@ export function Ark({
           `touch-action: none` i CSS'en er det, der forhindrer browseren i
           selv at rulle eller trække-for-at-genindlæse midt i bevægelsen.
         */}
-        <div
-          className="arkgreb"
-          onPointerDown={start}
-          onPointerMove={flyt}
-          onPointerUp={slip}
-          onPointerCancel={slip}
-        >
-          <div className="greb" />
-          <h2>{titel}</h2>
+        <div className="arktop">
+          <div
+            className="arkgreb"
+            onPointerDown={start}
+            onPointerMove={flyt}
+            onPointerUp={slip}
+            onPointerCancel={slip}
+          >
+            <h2>{titel}</h2>
+          </div>
+          <div className="greb" aria-hidden="true" />
+
+          {/* UDEN FOR `.arkgreb` med vilje. Grebet tager
+              `setPointerCapture`, så længe man trækker, og en knap inden i
+              ville aldrig få sit klik. */}
+          <button className="arkluk" aria-label="Luk" onClick={onLuk}>
+            <LukIkon />
+          </button>
         </div>
 
-        {handling !== undefined && <div className="arkhandling">{handling}</div>}
         <div className="arkindhold">{children}</div>
       </div>
     </>

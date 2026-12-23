@@ -68,6 +68,7 @@ export function ProfilFelter({
           value={vaerdier.displayName}
           maxLength={NAVN_MAX}
           placeholder="Hvad kalder de dig?"
+          aria-label="Navn"
           onChange={(event) => saet({ displayName: event.target.value })}
         />
       </div>
@@ -95,6 +96,7 @@ export function ProfilFelter({
           value={vaerdier.emoji ?? ""}
           maxLength={EMOJI_MAX}
           placeholder="… eller skriv en anden"
+          aria-label="Skriv en anden emoji"
           onChange={(event) =>
             saet({ emoji: event.target.value.trim() || undefined })
           }

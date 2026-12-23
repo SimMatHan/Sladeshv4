@@ -104,7 +104,10 @@ export function Mig({
         <Avatar emoji={mig.emoji} navn={mig.displayName} farve={mig.avatarColor} stor />
         <div className="navnblok">
           <div className="navn">{mig.displayName}</div>
-          <Profilundertekst channelId={channelId} />
+          <Profilundertekst
+            channelId={channelId}
+            plads={stilling?.findIndex((raekke) => raekke.userId === mig._id)}
+          />
         </div>
         <button
           className="profilhandling"
@@ -318,7 +321,14 @@ export function Mig({
  * deler ét abonnement mellem identiske kald, så opslaget er gratis: skallen
  * henter allerede den samme kanal med de samme argumenter.
  */
-function Profilundertekst({ channelId }: { channelId: Id<"kanaler"> | undefined }) {
+function Profilundertekst({
+  channelId,
+  plads,
+}: {
+  channelId: Id<"kanaler"> | undefined;
+  /** Plads i stillingen fra 0. -1, når man ikke er med i aften. */
+  plads: number | undefined;
+}) {
   const kanal = useQuery(
     api.kanaler.getKanal,
     channelId === undefined ? "skip" : { channelId },
@@ -336,7 +346,11 @@ function Profilundertekst({ channelId }: { channelId: Id<"kanaler"> | undefined 
 
   return (
     <span className="undernavn">
-      {navn === undefined ? ugedag : `${navn} · ${ugedag}`}
+      {navn === undefined
+        ? ugedag
+        : plads === undefined || plads === -1
+          ? `${navn} · ${ugedag}`
+          : `Nr. ${plads + 1} i ${navn} · ${ugedag}`}
     </span>
   );
 }
@@ -646,7 +660,7 @@ function Hero({
         og den siger tydeligere end tre løse knapper, at der ER tre visninger
         — det var dét, de nu fjernede pile forsøgte at sige.
       */}
-      <Faner valg={FANER} aktiv={valg} onVaelg={skift} />
+      <Faner valg={FANER} aktiv={valg} onVaelg={skift} navn="Kuglens visninger" />
     </div>
   );
 }

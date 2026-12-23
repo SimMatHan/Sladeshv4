@@ -135,6 +135,7 @@ export function Indstillinger({
               inputMode="decimal"
               value={vaegt}
               placeholder="Vægt i kg"
+              aria-label="Vægt i kg"
               onChange={(event) => setVaegt(event.target.value)}
             />
 

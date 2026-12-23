@@ -107,6 +107,7 @@ export function Onboarding({ mig }: { mig: Doc<"users"> }) {
               className="felt"
               value={kode}
               placeholder="Invitationskode"
+              aria-label="Invitationskode"
               autoCapitalize="characters"
               onChange={(event) => setKode(event.target.value)}
             />
@@ -131,6 +132,7 @@ export function Onboarding({ mig }: { mig: Doc<"users"> }) {
               className="felt"
               value={nytNavn}
               placeholder="Navn på Kanalen"
+              aria-label="Navn på Kanalen"
               onChange={(event) => setNytNavn(event.target.value)}
             />
             <button

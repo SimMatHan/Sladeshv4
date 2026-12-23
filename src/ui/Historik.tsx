@@ -157,9 +157,9 @@ export function Historik({
                         : `${dag.deltagere} med`}
                   </span>
                 </span>
-                <span className="talblok">
-                  <span className="tal">{genstande(dag.genstande)}</span>
-                  <span className="etiket">Genstande</span>
+                <span className="tal">
+                  {genstande(dag.genstande)}
+                  <span className="kun-oplaest"> genstande</span>
                 </span>
               </button>
 
