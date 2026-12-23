@@ -283,7 +283,7 @@ trykflade-størrelse er ikke pynt her.
 
 ## 4. Navigation
 
-Der er **ingen router**, og der skal ikke være en. To faner og seks ark er
+Der er **ingen router**, og der skal ikke være en. To faner og syv ark er
 tilstand, ikke adresser.
 
 ```
@@ -291,29 +291,22 @@ tilstand, ikke adresser.
    │                             │
    ├ Stilling                    ├ Indstillinger
    ├ Chat                        ├ Trofæhylden      (ark)
-   ├ Kort                        ├ Hjælp            (ark)
-   ├ Historik                    └ Admin            (ark, kun admins)
-   └ Støt
+   ├ Kort                        ├ Støt appen       (ark)
+   └ Historik                    ├ Hjælp            (ark)
+                                 └ Admin            (ark, kun admins)
 ```
 
 **Hjælp** rummer to faner: hvordan appen virker, og hvad den gemmer om dig
 (GDPR og samtykke). Den ligger på Mig, fordi Mig er dér, appen handler om
-én selv frem for om Kanalen — og ikke som et sjette segment, af grunden
-lige nedenfor.
+én selv frem for om Kanalen — og ikke som et segment i Kanal-fanen.
 
-**Støt er ikke kanal-specifik.** Donationer gælder appen, ikke Kanalen, og
-siden ligger alligevel her — segmentstriben er det ene sted, sideordnede
-visninger bor. Undertitlen siger det ("Gælder hele appen, ikke kun denne
-Kanal"), så ingen tror, tallene hører til Kanalen.
+**Støt appen ligger på Mig**, som et kort under mærkerne. Donationer gælder
+appen og ikke Kanalen. Den har været et afsnit nederst på Mig, hvor ingen
+fandt den, og siden et femte segment i Kanal-fanen, hvor den gjorde striben
+trang. Et kort, man kan få øje på, løser begge dele.
 
-Den lå først nederst på Mig, hvor brugerrejserne kortlægger `/support` hen.
-Det var rigtigt på papiret og forkert i praksis: Mig er en lang skærm, og et
-afsnit mellem livstidstallene og knapperne er ikke et sted, nogen leder.
-
-Fem er loftet for striben. Etiketterne skal dele én telefonbredde — derfor
-"Støt" og ikke "Støt appen" — og en sjette ville kræve, at striben ruller,
-som Admins gør. Så lyver det sænkede spor bag fanerne: det siger "her er
-alle valgene", og det ender midt i en fane.
+Striben har fire segmenter, og fem er loftet: etiketterne skal dele én
+telefonbredde.
 
 `( + )` åbner log-arket fra hvor som helst. Kanalvælgeren, personkortet og
 Sladesh-overtagelsen er også ark. Ét arkmønster, man lærer én gang:

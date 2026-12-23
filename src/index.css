@@ -2551,12 +2551,32 @@ input {
  */
 .midtstillet {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: var(--luft-4);
   min-height: 60dvh;
   color: var(--tekst-daempet);
   /* Venter lidt med at vise sig. Kommer svaret inden, ser man indholdet og
      ikke et blink af "Henter …" først. */
   animation: ton-ind var(--fart) 300ms both;
+}
+
+/* Kuglen fra Mig i lille. Den trækker vejret, så man kan se, at appen
+   arbejder, og den kan ikke læses som et resultat. */
+p.midtstillet::before {
+  content: "";
+  width: var(--luft-6);
+  height: var(--luft-6);
+  border-radius: 50%;
+  background: var(--accent);
+  animation: aandedraet 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes aandedraet {
+  from {
+    scale: 0.7;
+    opacity: 0.45;
+  }
 }
 
 /* ==========================================================================
@@ -2616,7 +2636,11 @@ input {
   min-width: 0;
 }
 
-.placering .midt > *,
+.placering .midt > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
 .minplads .midt {
   display: block;
   overflow: hidden;
@@ -2860,7 +2884,10 @@ input {
 
 .raekke .under {
   display: flex;
-  gap: var(--luft-3);
+  /* På den smalleste telefon må det sidste gå ned på en ny linje. Uden
+     ombrydning løb det ind over tallet til højre. */
+  flex-wrap: wrap;
+  column-gap: var(--luft-3);
   white-space: nowrap;
   color: var(--tekst-daempet);
 }
@@ -6557,26 +6584,23 @@ p.dagliste {
 /* ---------------------------------------------------------------- donorer */
 
 /*
- * Dem der har støttet appen. Nederst i Kanal-arket.
+ * Dem der har støttet appen. Et ark fra Mig, med samme samlede liste som
+ * stillingen: ét kort med streger imellem, ikke et kort per person.
  *
  * Bevidst ROLIG: ingen accentkant, ingen tone, ingen rangtal. Listen er en
  * tak, ikke en konkurrence — den står allerede sorteret efter beløb, og et
  * "1." foran den øverste ville gøre den til en stilling, der konkurrerer
  * med appens rigtige.
  */
-.donorliste {
-  display: flex;
-  flex-direction: column;
-  gap: var(--luft-2);
-}
-
 .donor {
   display: flex;
   align-items: center;
   gap: var(--luft-3);
-  padding: var(--luft-2) var(--luft-3);
-  border-radius: var(--radius);
-  background: var(--flade-brik);
+  padding: var(--luft-2) var(--luft-4) var(--luft-2) var(--luft-3);
+}
+
+.donor + .donor {
+  border-top: 1px solid var(--kant);
 }
 
 .donormidt {
@@ -6614,16 +6638,6 @@ p.dagliste {
   color: var(--tekst-svag);
 }
 
-/*
- * Stoet-siden — femte segment i Kanal-fanen.
- *
- * Ingen streg og ingen overskrift: segmentstriben lige over siger allerede,
- * hvad man kigger paa, og undertitlen i toppen siger, at det gaelder hele
- * appen. En "TAK TIL DEM DER HAR STOETTET" oveni ville sige det tredje gang.
- *
- * Den laa foerst som et afsnit paa Mig med en streg over, som `.livstid`.
- * Som side er den sit eget indhold og behoever ingen adskillelse fra noget.
- */
 .donorside {
   display: flex;
   flex-direction: column;
@@ -6634,8 +6648,7 @@ p.dagliste {
    overskrift over den. Det er listen, der er sagen; tallet er facit. */
 .donorsum {
   margin: 0;
-  padding-top: var(--luft-2);
-  border-top: 1px solid var(--kant);
+  text-align: center;
 }
 
 /* ==========================================================================
