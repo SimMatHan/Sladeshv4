@@ -20,9 +20,9 @@ import {
  * tydeligere og kommer tættere på.
  *
  * Venter man længe, går det ham på. Glasset er tomt, han kigger ned i det,
- * trommer med fingrene, bliver rasende, og til sidst falder han i søvn hen
- * over det — og teksten følger med, fra "Bunder lige den her …" til "Genstart
- * appen". Tidslinjen står i opstartsregler.ts.
+ * bliver rasende, og til sidst falder han i søvn hen over det — og teksten
+ * følger med, fra "Bunder lige den her …" til "Genstart appen". Tidslinjen
+ * står i opstartsregler.ts.
  *
  * ## Tre sekunder, og så skål
  *
@@ -147,7 +147,7 @@ export function Opstart({
           <span className="glasdraabe" />
           <span className="glasglans" />
         </div>
-        <Fingre />
+        <span className="glasrand" />
       </div>
 
       <div className="opstarttekst" role="status" aria-live="polite">
@@ -313,38 +313,6 @@ function Mand() {
         </g>
       </g>
 
-    </svg>
-  );
-}
-
-/**
- * Hånden om glasset: fire fingre på den ene side og tommelen på den anden.
- *
- * De sidder UDEN PÅ kanten, for man kigger op indefra. Hver finger er tegnet
- * lodret øverst på cirklen og drejet på plads om dens midte.
- */
-const FINGRE = [62, 84, 106, 128];
-
-function Fingre() {
-  return (
-    <svg className="fingre" viewBox="0 0 200 200">
-      <circle className="glasrand" cx="100" cy="100" r="97" />
-      {FINGRE.map((vinkel, nr) => (
-        <g key={vinkel} transform={`rotate(${vinkel} 100 100)`}>
-          <rect
-            className="finger"
-            style={{ "--nr": nr } as CSSProperties}
-            x="84"
-            y="-12"
-            width="32"
-            height="26"
-            rx="13"
-          />
-        </g>
-      ))}
-      <g transform="rotate(262 100 100)">
-        <rect className="finger tommel" x="80" y="-12" width="40" height="28" rx="14" />
-      </g>
     </svg>
   );
 }

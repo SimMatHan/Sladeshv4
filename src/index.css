@@ -444,7 +444,7 @@
 
   /* Mål. Begge regnes af BÅDE bredden og højden, så glasset, fire linjer
      tekst og knappen også kan være på en lav telefon. */
-  --glasbund: min(86vw, 43dvh, 400px);
+  --glasbund: min(80vw, 41dvh, 380px);
   --opstartord: clamp(28px, min(12vw, 6dvh), 54px);
 }
 
@@ -6511,25 +6511,17 @@ p.dagliste {
   opacity: 0;
 }
 
-.fingre {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
+/* Glassets tykke bund: en bred, klar ring uden om skiven og en tynd kant
+   yderst, hvor lyset fanges. */
 .glasrand {
-  fill: none;
-  stroke: color-mix(in srgb, var(--paa-farve) 34%, transparent);
-  stroke-width: 6;
-}
-
-.finger {
-  fill: var(--hud);
-  stroke: color-mix(in srgb, var(--ansigt) 22%, var(--hud));
-  stroke-width: 1.5;
-  transition: fill 1.2s ease;
+  position: absolute;
+  inset: calc(var(--luft-3) * -1);
+  border-radius: 50%;
+  border: var(--luft-3) solid
+    color-mix(in srgb, var(--glas) 30%, transparent);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--paa-farve) 45%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--paa-farve) 30%, transparent);
 }
 
 /* De andre, i hvert sit hjørne bag glasset. Gemt, til han bliver sur. */
@@ -6743,7 +6735,7 @@ p.dagliste {
   }
 }
 
-/* --- utålmodig: han kigger ned i det tomme glas og trommer --------- */
+/* --- utålmodig: han kigger ned i det tomme glas -------------------- */
 
 .opstart[data-humoer="utaalmodig"] .hovedplads {
   transform: scale(1.32);
@@ -6751,10 +6743,6 @@ p.dagliste {
 
 .opstart[data-humoer="utaalmodig"] .mandhoved {
   animation: hoved-utaalmodig 3s ease-in-out infinite;
-}
-
-.opstart[data-humoer="utaalmodig"] .finger:not(.tommel) {
-  animation: tromme 0.9s ease-in-out calc(var(--nr) * 0.09s) infinite;
 }
 
 .opstart[data-humoer="utaalmodig"] .glasdraabe {
@@ -6773,18 +6761,6 @@ p.dagliste {
   65%,
   80% {
     transform: rotate(-9deg) translateX(-5px);
-  }
-}
-
-/* Væk fra glasset og ned på det igen. */
-@keyframes tromme {
-  0%,
-  45%,
-  100% {
-    transform: translateY(0);
-  }
-  20% {
-    transform: translateY(-7px);
   }
 }
 
@@ -6816,8 +6792,7 @@ p.dagliste {
 
 /* --- rasende: rød i hovedet, helt tæt på, og han banker i glasset --- */
 
-.opstart[data-humoer="rasende"] .hud,
-.opstart[data-humoer="rasende"] .finger {
+.opstart[data-humoer="rasende"] .hud {
   fill: var(--hud-rasende);
 }
 
@@ -6907,7 +6882,7 @@ p.dagliste {
 /* --- opgivet: han sover hen over glasset og dugger det til --------- */
 
 .opstart[data-humoer="opgivet"] .hovedplads {
-  transform: translate(-15%, 0) scale(1.25);
+  transform: translate(-8%, 0) scale(1.25);
 }
 
 .opstart[data-humoer="opgivet"] .mandhoved {
