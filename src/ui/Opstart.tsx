@@ -15,22 +15,22 @@ import {
  *
  * ## Hvad den viser
  *
- * En mand ved en bardisk, der bunder en øl, mens en ring af grinende emojis
- * kredser om ham. Det er hele
- * appen i ét billede: man drikker, man logger det, og de andre griner.
+ * Man ligger på bunden af et glas og kigger op på ham, der er ved at bunde
+ * det. Skærmen er fuld af øl, og efterhånden som han drikker, bliver han
+ * tydeligere og kommer tættere på.
  *
- * Venter man længe, går det ham på. Glasset bliver ikke fyldt op igen, han
- * bliver utålmodig, så rasende, og til sidst giver han op — og teksten
- * følger med, fra "Skænker op …" til "Genstart appen". Tidslinjen står i
- * opstartsregler.ts.
+ * Venter man længe, går det ham på. Glasset er tomt, han kigger ned i det,
+ * trommer med fingrene, bliver rasende, og til sidst falder han i søvn hen
+ * over det — og teksten følger med, fra "Bunder lige den her …" til "Genstart
+ * appen". Tidslinjen står i opstartsregler.ts.
  *
  * ## Tre sekunder, og så skål
  *
  * Skærmen ligger OVEN PÅ appen — se `Indgang` i App.tsx. Appen tegnes bag
  * den, så snart den kan, og bruger tiden på at hente. Skærmen går, når
- * appen er `klar` OG skærmen har stået i mindst tre sekunder: teksten
- * bliver til "Skål!", manden løfter et fyldt glas, emojierne springer ud
- * til siderne, og hele skærmen zoomer væk ind i appen.
+ * appen er `klar` OG skærmen har stået i mindst tre sekunder: der bliver
+ * skænket op igen, teksten bliver til "Skål!", og man ryger op gennem
+ * glasset og ud i appen.
  *
  * Tre sekunder er et valg, ikke en ventetid. Appen er som regel klar før,
  * men en skærm, der blinker væk efter et halvt sekund, ligner en fejl, og
@@ -38,17 +38,11 @@ import {
  * hentet, når den går, viser selv "Henter …" — kun profilen venter den på,
  * se `Appen` i App.tsx.
  *
- * ## Ren CSS 3D, ingen pakke
+ * ## Ren CSS, ingen pakke
  *
- * docs/redesign-kontrakt.md afsnit 2: intet animationsbibliotek. Dybden er
- * `transform-style: preserve-3d`:
- *
- *   - Bardisken er en forside og en plade, der er vippet ind i rummet.
- *   - Emojierne står i en ring i rummet, og ringen drejer. Manden står i
- *     samme 3D-rum, så de emojis, der er bag ham, ER bag ham.
- *
- * Alt animeres med `transform` og `opacity`. Ingen bredde, højde eller
- * filter — det er dem, der får en ældre telefon til at hakke, og det er
+ * docs/redesign-kontrakt.md afsnit 2: intet animationsbibliotek. Alt, der
+ * bliver ved med at køre, er `transform` og `opacity`. Ingen bredde, højde
+ * eller filter — det er dem, der får en ældre telefon til at hakke, og det er
  * netop den telefon, der står længst tid på den her skærm.
  */
 export function Opstart({
@@ -128,40 +122,32 @@ export function Opstart({
       aria-busy={!gaar}
     >
       <ShakaSymbol />
-      <Bobler />
+      {/* Øllet er sit eget lag oven på den tomme skærm. Så er "glasset er
+          tomt" bare et lag, der toner ud. */}
+      <div className="opstartoel" aria-hidden="true">
+        <Bobler />
+      </div>
 
-      <div className="opstartscene" aria-hidden="true">
-        <div className="opstartrum">
-          <span className="scenegulv" />
-          <Mand />
-          {/* Bardisken foran ham. Den er grunden til, at han kan stå
-              afskåret ved maven, og den står i rummet, så emojierne kan
-              passere bag og foran den. */}
-          <div className="bardisk">
-            <span className="diskplade" />
-            <span className="diskfront" />
+      <div className="glasbund" aria-hidden="true">
+        {GRINERE.map((emoji, nr) => (
+          <span
+            key={emoji}
+            className="griner"
+            style={{ "--nr": nr } as CSSProperties}
+          >
+            <span>{emoji}</span>
+          </span>
+        ))}
+        <div className="glasind">
+          <div className="hovedplads">
+            <Mand />
           </div>
-          <div className="emojiring">
-            <div className="ringdrej">
-              {EMOJIS.map((emoji, i) => (
-                <span
-                  key={emoji}
-                  className="ringplads"
-                  style={
-                    {
-                      "--vinkel": `${(360 / EMOJIS.length) * i}deg`,
-                      "--nr": i,
-                    } as CSSProperties
-                  }
-                >
-                  <span className="ringvend">
-                    <span className="ringgrin">{emoji}</span>
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
+          <span className="glasoel" />
+          <span className="glasdug" />
+          <span className="glasdraabe" />
+          <span className="glasglans" />
         </div>
+        <Fingre />
       </div>
 
       <div className="opstarttekst" role="status" aria-live="polite">
@@ -206,8 +192,8 @@ function useOffline(): boolean {
 
 /* ---------------------------------------------------------------- tegning */
 
-/** Ringen: drikkevarer og grin på skift, og shakaen. */
-const EMOJIS = ["🍺", "😂", "🍻", "🤣", "🥂", "😆", "🤙", "🍹"];
+/** De andre. De kigger frem, når han bliver sur — og griner AF ham. */
+const GRINERE = ["😂", "🤙", "😆", "🤣"];
 
 /**
  * Shakaen — appens ikon — som tryk på mandens trøje.
@@ -252,16 +238,14 @@ function ShakaSymbol() {
 }
 
 /**
- * Manden. Set fra siden, vendt mod højre, med glasset i hånden.
+ * Manden, skåret til, så ansigtet fylder glasset.
  *
- * Han er bygget som en dukke: armen drejer om skulderen, glasset om
- * hånden, hovedet om nakken. Hver stemning er sit eget sæt keyframes på de
- * samme led — se `[data-humoer]` i index.css. Ansigterne ligger alle fire i
- * markup'en, og CSS'en viser det ene, stemningen kalder på.
+ * Ansigterne ligger alle fire i markup'en, og CSS'en viser det ene,
+ * stemningen kalder på — se `[data-humoer]` i index.css.
  */
 function Mand() {
   return (
-    <svg className="mand" viewBox="0 0 200 200">
+    <svg className="mand" viewBox="30 27 130 130">
       <g className="mandkrop">
         <path
           className="troeje"
@@ -329,66 +313,76 @@ function Mand() {
         </g>
       </g>
 
-      <g className="mandarm">
-        <path className="aerme" d="M106 156 Q136 152 146 114" />
-        <g className="glas">
-          <g className="oel">
-            <rect className="oelvaeske" x="145" y="86" width="22" height="45" rx="3" />
-            <rect className="oelskum" x="142" y="80" width="28" height="11" rx="5.5" />
-            <circle className="oelboble" cx="151" cy="124" r="1.6" />
-            <circle className="oelboble" cx="161" cy="114" r="1.3" />
-            <circle className="oelboble" cx="155" cy="100" r="1.1" />
-          </g>
-          <path className="glaskant" d="M142 80 L144 132 L168 132 L170 80" />
-          {/* Hånden: knoen på glassets kant og fire fingre hen over det. */}
-          <circle className="hud" cx="146" cy="107" r="8" />
-          <rect className="hud" x="142" y="98" width="15" height="5" rx="2.5" />
-          <rect className="hud" x="142" y="103.5" width="16" height="5" rx="2.5" />
-          <rect className="hud" x="142" y="109" width="15" height="5" rx="2.5" />
-          <rect className="hud" x="142" y="114.5" width="13" height="5" rx="2.5" />
-        </g>
-      </g>
-
-      <circle className="draabe" cx="0" cy="0" r="3.4" />
     </svg>
   );
 }
 
 /**
- * Bobler, der stiger op bag det hele. Faste tal frem for tilfældige: så
- * ser skærmen ens ud hver gang, og der er intet at regne ud ved montering.
+ * Hånden om glasset: fire fingre på den ene side og tommelen på den anden.
+ *
+ * De sidder UDEN PÅ kanten, for man kigger op indefra. Hver finger er tegnet
+ * lodret øverst på cirklen og drejet på plads om dens midte.
+ */
+const FINGRE = [62, 84, 106, 128];
+
+function Fingre() {
+  return (
+    <svg className="fingre" viewBox="0 0 200 200">
+      <circle className="glasrand" cx="100" cy="100" r="97" />
+      {FINGRE.map((vinkel, nr) => (
+        <g key={vinkel} transform={`rotate(${vinkel} 100 100)`}>
+          <rect
+            className="finger"
+            style={{ "--nr": nr } as CSSProperties}
+            x="84"
+            y="-12"
+            width="32"
+            height="26"
+            rx="13"
+          />
+        </g>
+      ))}
+      <g transform="rotate(262 100 100)">
+        <rect className="finger tommel" x="80" y="-12" width="40" height="28" rx="14" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Boblerne stiger VÆK fra en: man ligger på bunden, så de bliver mindre og
+ * samler sig om midten på vej op. Faste tal frem for tilfældige: så ser
+ * skærmen ens ud hver gang, og der er intet at regne ud ved montering.
  */
 const BOBLER = [
-  { x: 6, s: 10, d: 7.0, f: 0.0 },
-  { x: 14, s: 6, d: 5.5, f: 2.1 },
-  { x: 22, s: 14, d: 8.5, f: 4.0 },
-  { x: 31, s: 8, d: 6.2, f: 1.2 },
-  { x: 39, s: 5, d: 4.8, f: 3.3 },
-  { x: 47, s: 12, d: 7.6, f: 5.1 },
-  { x: 55, s: 7, d: 5.9, f: 0.7 },
-  { x: 63, s: 16, d: 9.0, f: 2.8 },
-  { x: 71, s: 6, d: 5.2, f: 4.4 },
-  { x: 79, s: 11, d: 7.3, f: 1.6 },
-  { x: 87, s: 8, d: 6.6, f: 3.8 },
-  { x: 94, s: 13, d: 8.1, f: 0.4 },
+  { x: 8, y: 12, s: 22, d: 3.4, f: 0.0 },
+  { x: 90, y: 8, s: 16, d: 2.9, f: 1.3 },
+  { x: 95, y: 34, s: 26, d: 3.8, f: 2.2 },
+  { x: 4, y: 48, s: 14, d: 3.1, f: 0.9 },
+  { x: 88, y: 64, s: 20, d: 3.5, f: 3.0 },
+  { x: 12, y: 78, s: 28, d: 4.1, f: 1.8 },
+  { x: 52, y: 94, s: 18, d: 3.6, f: 0.4 },
+  { x: 78, y: 88, s: 12, d: 3.0, f: 2.6 },
+  { x: 30, y: 5, s: 14, d: 3.3, f: 2.0 },
+  { x: 34, y: 86, s: 10, d: 2.8, f: 1.1 },
 ];
 
 function Bobler() {
-  return (
-    <div className="opstartbobler" aria-hidden="true">
-      {BOBLER.map((boble) => (
-        <span
-          key={boble.x}
-          style={
-            {
-              "--x": `${boble.x}%`,
-              "--str": `${boble.s}px`,
-              "--varighed": `${boble.d}s`,
-              "--fase": `${boble.f}s`,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </div>
-  );
+  return BOBLER.map((boble) => (
+    <span
+      key={`${boble.x}-${boble.y}`}
+      className="opstartboble"
+      style={
+        {
+          "--x": `${boble.x}%`,
+          "--y": `${boble.y}%`,
+          "--dx": `${(50 - boble.x) * 0.6}vw`,
+          "--dy": `${(38 - boble.y) * 0.6}dvh`,
+          "--str": `${boble.s}px`,
+          "--varighed": `${boble.d}s`,
+          "--fase": `${boble.f}s`,
+        } as CSSProperties
+      }
+    />
+  ));
 }

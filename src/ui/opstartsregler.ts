@@ -34,8 +34,8 @@ type Trin = {
  * ingen genindlæs-knap i browseren, så knappen på skærmen er den eneste.
  */
 export const OPSTARTSTRIN: readonly Trin[] = [
-  { fraMs: 0, tekst: "Skænker op …", humoer: "glad" },
-  { fraMs: 4000, tekst: "Skummet skal lige lægge sig …", humoer: "glad" },
+  { fraMs: 0, tekst: "Bunder lige den her …", humoer: "glad" },
+  { fraMs: 4000, tekst: "Der er lidt i bunden endnu …", humoer: "glad" },
   { fraMs: 6500, tekst: "Kom nu …", humoer: "utaalmodig" },
   { fraMs: 9500, tekst: "Kom nu, jeg vil gerne drikke", humoer: "utaalmodig" },
   {
@@ -43,7 +43,7 @@ export const OPSTARTSTRIN: readonly Trin[] = [
     tekst: "Kom nu, jeg vil gerne drikke for helvede!",
     humoer: "rasende",
   },
-  { fraMs: 18000, tekst: "HALLO?! ØLLEN BLIVER LUNKEN!", humoer: "rasende" },
+  { fraMs: 18000, tekst: "HALLO?! ER DER NOGEN?", humoer: "rasende" },
   { fraMs: 24000, tekst: "Bartenderen er vist gået hjem …", humoer: "opgivet" },
   { fraMs: 30000, tekst: "Den er helt gal. Genstart appen.", humoer: "opgivet" },
 ];
@@ -56,7 +56,7 @@ export const OPSTARTSTRIN: readonly Trin[] = [
  */
 export const MINDSTE_VISNING_MS = 3000;
 
-/** Hvor længe udgangen varer — "Skål!" og zoomet ind i appen. */
+/** Hvor længe udgangen varer — "Skål!" og op gennem glasset. */
 export const UDGANG_MS = 1000;
 
 /** Det, skærmen siger, når den går. */
