@@ -209,11 +209,19 @@ export function LogArk({
       <Ark
         titel="Log en genstand"
         onLuk={onLuk}
-        handling={
-          /* Terningen alene var for stille. Den sad som en glyf i et hjørne
-             og lignede lige så meget pynt som en knap — og en funktion,
-             ingen opdager, er ikke en funktion. Nu er den en pille med ord
-             på, og `aria-label` er væk, fordi teksten siger det selv. */
+      >
+
+        <div className="soegelinje">
+        <input
+          className="felt soegefelt"
+          type="search"
+          value={soegning}
+          placeholder="Søg …"
+          // Ingen autofokus. Tastaturet ville springe op og dække de genveje,
+          // der dækker det almindelige tilfælde med ét tryk.
+          aria-label="Søg i kataloget"
+          onChange={(event) => setSoegning(event.target.value)}
+        />
           <button
             className="hjulknap"
             disabled={(katalog ?? []).length === 0}
@@ -225,19 +233,7 @@ export function LogArk({
             <span aria-hidden="true">🎲</span>
             Tilfældig
           </button>
-        }
-      >
-
-        <input
-          className="felt soegefelt"
-          type="search"
-          value={soegning}
-          placeholder="Søg …"
-          // Ingen autofokus. Tastaturet ville springe op og dække de genveje,
-          // der dækker det almindelige tilfælde med ét tryk.
-          aria-label="Søg i kataloget"
-          onChange={(event) => setSoegning(event.target.value)}
-        />
+        </div>
 
         {/* Søger man, ER resultatet skærmen. Genveje og kategorier ville stå
             som støj under noget, man netop har bedt om at få skåret ned. */}

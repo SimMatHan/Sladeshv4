@@ -259,9 +259,9 @@
   /* Chattens skriver sidder over hovedindholdet, men under navigationen og
      bunden — mellem --lag-top og --lag-nav, samme rækkefølge som skærmen. */
   --lag-skriver: 25;
-  /* Sløringen under navigationen: over indholdet, den slører, under pillen
-     selv. Se `.bundsloer`. */
-  --lag-bundsloer: 28;
+  /* Toningen under navigationen: over indholdet, under pillen selv.
+     Se `.bundton`. */
+  --lag-bundton: 28;
   --lag-nav: 30;
   --lag-kvittering: 35;
   --lag-dug: 40;
@@ -371,6 +371,23 @@
    */
   --bundskaev: 0px;
   --top-sikker: env(safe-area-inset-top, 0px);
+
+  /* ----------------------------------------------------------- glasset */
+
+  /*
+   * Glasset. Reglerne for, hvor det må bruges, og hvorfor tallene er dem,
+   * de er, står ved `.glas`.
+   *
+   * De fire er afledt af temaets egne farver, så mørk, lys og festival-
+   * temaerne følger med, uden at nogen skal huske det.
+   */
+  --glas-daekning: 76%;
+  --glas-overkant: color-mix(in srgb, var(--tekst) 14%, transparent);
+  /* Dæmpet tekst PÅ glas. `--tekst-svag` må ikke stå dér. */
+  --glas-daempet: color-mix(in srgb, var(--tekst-daempet) 55%, var(--tekst));
+  /* En knap eller et valgt segment i glasset. Massivt i sig selv kan det
+     ikke være uden at bryde fladen, og et ekstra slør må det ikke være. */
+  --glas-knap: color-mix(in srgb, var(--tekst) 11%, transparent);
 
   /* ------------------------------------------------------- opstarten */
 
@@ -681,6 +698,112 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
+/* ----------------------------------------------------------------- glas */
+
+/*
+ * GLAS — materialet til det, der SVÆVER over indholdet.
+ *
+ * Der er ét glas og én klasse. Det sidder på toppen, navigationen,
+ * kvitteringen, arkenes ramme, chattens skriver, "din plads" i Stilling og
+ * kontrollerne oven på kortet. Alt andet er massivt: rækker, bobler, felter,
+ * kort, tal. Glas betyder "det her ligger øverst", og det holder det kun op
+ * med at betyde, hvis det sidder på alt.
+ *
+ * ## Hvorfor filteret dæmper og ikke kun slører
+ *
+ * Sløring flytter ikke lysheden. En hvid kortflise er stadig hvid bagefter,
+ * og så skal fladen være 82-94 % dækkende, før teksten kan læses — altså
+ * det, navigationen var før, hvor man ikke kunne se, at der var glas.
+ *
+ * `brightness()` trækker baggrunden ned mod fladens egen lyshed, FØR fladen
+ * lægges på. I lys gør `contrast()` og `brightness()` det samme opad. Så er
+ * det værste, der kan ligge bagved, ikke længere hvidt eller sort, og
+ * fladen kan slippe farverne igennem.
+ *
+ * ## Regler
+ *
+ *   - Tekst på glas er `--tekst`, `--glas-daempet` eller `--accent-forgrund`.
+ *     Aldrig `--tekst-svag`: den kræver 94 % dækning.
+ *   - Aldrig glas i glas. Et indlejret `backdrop-filter` ser kun sin
+ *     forælder, ikke siden bagved.
+ *   - Aldrig en overgang på filteret. Det tegnes om for hvert billede.
+ *   - Kontrasten på glas måles i en browser. `npm run revision` kan ikke:
+ *     den regner kun på massive hex-farver.
+ *
+ * Værdierne i filteret står skrevet ud og ikke som et token. Ældre Safari
+ * læser ikke `var()` i `-webkit-backdrop-filter`, og så ville fladen være
+ * gennemsigtig uden sløring — det værste af begge dele.
+ */
+.glas {
+  --glas-bund: var(--flade);
+  background: color-mix(
+    in srgb,
+    var(--glas-bund) var(--glas-daekning),
+    transparent
+  );
+  backdrop-filter: blur(18px) saturate(160%) brightness(0.45);
+  /* Overkanten er lyset, der rammer glassets kant. Som skygge og ikke som
+     `border`, så den ikke tegner en ramme hele vejen rundt. */
+  box-shadow: inset 0 1px 0 var(--glas-overkant), var(--skygge-svaev);
+}
+
+/* Festivaltemaerne er mørke i sig selv og beholder det mørke filter. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema]) .glas {
+    backdrop-filter: blur(18px) saturate(160%) contrast(0.5) brightness(1.45);
+  }
+}
+
+/*
+ * Den MASSIVE udgave. Tre grunde til den, samme svar: browseren kan ikke,
+ * eller brugeren har bedt om at slippe.
+ */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .glas {
+    background: var(--glas-bund);
+    outline: 1px solid var(--kant);
+    outline-offset: -1px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glas,
+  :root:not([data-tema]) .glas {
+    background: var(--glas-bund);
+    backdrop-filter: none;
+    outline: 1px solid var(--kant);
+    outline-offset: -1px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glas,
+  :root:not([data-tema]) .glas {
+    outline-color: var(--tekst-daempet);
+  }
+}
+
+/* --------------------------------------------------------------- fokus */
+
+/* Kun for tastatur og switch-styring; et tryk med en finger viser den
+   ikke. Felterne har deres egen, se `.felt:focus`. */
+:focus-visible {
+  outline: 2px solid var(--accent-forgrund);
+  outline-offset: 2px;
+}
+
+/* Læses op, men ses ikke. */
+.kun-oplaest {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ------------------------------------------------------------------ skal */
 
 .skal {
@@ -696,19 +819,61 @@ input {
   position: sticky;
   top: 0;
   z-index: var(--lag-top);
+  /*
+   * Glasset går helt op under telefonens statuslinje. Stod luften kun på
+   * `.skal`, rullede indholdet skarpt forbi uret, så snart toppen klæbede.
+   */
+  margin-top: calc(-1 * var(--top-sikker));
+  padding: calc(var(--top-sikker) + var(--luft-3)) var(--luft-4) var(--luft-2);
+}
+
+/*
+ * Toppen er tonet med SIDENS farve og ikke med kortets. Så er den usynlig,
+ * når man står øverst, og bliver først til glas, når noget ruller ind
+ * under den. Ingen streg og ingen overkant af samme grund: en søm på
+ * tværs af skærmen er det eneste, øjet ville fange.
+ */
+.top.glas {
+  --glas-bund: var(--bund);
+  box-shadow: none;
+}
+
+.toplinje {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--luft-3);
-  padding: var(--luft-3) var(--luft-4);
-  background: color-mix(in srgb, var(--bund) 88%, transparent);
-  backdrop-filter: blur(14px);
-  /*
-   * INGEN streg under. Sløringen skiller allerede bjælken fra det, der
-   * ruller under den, og en 1px kant oven i det blev til en søm — mest
-   * synlig på creme, hvor kanten i forvejen er svag og linjen derfor var
-   * det eneste, øjet fangede.
-   */
+}
+
+/*
+ * Fanerne står I toppen og bliver dér, når man ruller. Før lå de i
+ * indholdet, og i Chat — som åbner i bunden af tråden — skulle man rulle
+ * hele aftenen igennem for at komme tilbage til Stilling.
+ *
+ * Sporet er væk: glasset er sporet.
+ */
+.top .segmenter {
+  margin: var(--luft-2) calc(-1 * var(--luft-2)) 0;
+  padding: 0;
+  background: none;
+}
+
+.top .segment {
+  color: var(--glas-daempet);
+}
+
+.top .segment[aria-selected="true"] {
+  background: var(--glas-knap);
+  color: var(--tekst);
+  box-shadow: none;
+}
+
+.top .undertekst {
+  color: var(--glas-daempet);
+}
+
+.top + .indhold {
+  padding-top: var(--luft-2);
 }
 
 /*
@@ -758,9 +923,8 @@ input {
  * Den ligner en knap, fordi den ER en: flade, kant, og et ikon der siger
  * "vælg mellem flere" frem for "fold ud". Se `SkiftIkon` i Ikoner.tsx.
  *
- * `--flade-hvaelvet`, ikke `--flade`: toppen er halvgennemsigtig og lader
- * indholdet skinne igennem, og knappen skal blive ved med at være en flade,
- * også når en søjle eller et kort ruller op bag den.
+ * Fladen er `--glas-knap`: en tone af teksten oven i glasset, ikke et nyt
+ * lag glas. Se `.glas`.
  */
 .kanalskift {
   flex: 0 0 auto;
@@ -769,9 +933,8 @@ input {
   width: var(--tryk);
   height: var(--tryk);
   border-radius: var(--radius-rund);
-  background: var(--flade-hvaelvet);
-  border: 1px solid var(--kant);
-  color: var(--tekst-daempet);
+  background: var(--glas-knap);
+  color: var(--tekst);
   cursor: pointer;
   transition: transform var(--fart-hurtig) ease;
 }
@@ -878,66 +1041,28 @@ input {
  * ikke punkter hernede.
  */
 /*
- * Sløringen under navigationen.
+ * Toningen under navigationen.
  *
- * Pillen svæver, og indholdet render under den og videre ned til kanten.
- * En knap som "Log ud" stod derfor knivskarpt HALVT under navigationen —
- * to lag, der begge ville læses, oven i hinanden. Pillens egen
- * `backdrop-filter` dækker kun sit eget areal; luften omkring den og
- * strimlen under den var ubehandlet.
+ * Pillen svæver, og indholdet fortsætter under den og ned til kanten. Uden
+ * toningen står en knap som "Log ud" knivskarpt halvt under navigationen.
  *
- * Sløringen starter midt i pillen og går til bunden. Netop MIDT: begyndte
- * den ved pillens overkant, ville man se en vandret kant på tværs af
- * skærmen — og begyndte den ved underkanten, ville strimlen imellem stå
- * skarp og afsløre, at der er to forskellige ting i gang.
- *
- * ## To lag, ikke ét
- *
- * Én `backdrop-filter` med en maske giver en sløring, der tændes gradvist,
- * men med samme radius hele vejen — og det ligner en overgang i
- * gennemsigtighed frem for i skarphed. To lag med hver sin radius og hver
- * sin maske giver den rigtige fornemmelse: let sløret øverst, kraftigt
- * nederst, uden en synlig grænse mellem dem.
- *
- * Der stoppes ved to. Hvert lag er en `backdrop-filter` mere at tegne per
- * billede, og der ligger allerede to i appen (`.top` og `.nav`). Tre lag
- * var ikke til at se forskel på, men kunne mærkes på en ældre telefon.
- *
- * ## Farven under
- *
- * `background` er nødvendig ved siden af sløringen. Sløring alene flytter
- * ikke lysheden, så lys tekst under en lys bund forbliver læsbar-nok til
- * at støje. Den svage tone af `--bund` lægger sig oven på og trækker
- * kontrasten ned, uden at bunden bliver en flade.
+ * Den var to slørede lag oven i hinanden. Nu, hvor pillen selv er glas,
+ * skal der ikke også være et slør UNDER den — og to `backdrop-filter`
+ * mindre er det, der betaler for, at resten af glasset kan ses. En ren
+ * gradient koster ingenting at tegne.
  */
-.bundsloer {
+.bundton {
   position: fixed;
   left: 0;
   right: 0;
-  /* Sløret hører til navigationen og skubbes med den. Normalt 0. */
+  /* Hører til navigationen og skubbes med den. Normalt 0. */
   bottom: calc(0px - var(--bundskaev));
   /* Pillens underkant + halvdelen af dens højde = dens midte. */
   height: calc(var(--bund-sikker) + var(--luft-4) + var(--navhoejde) / 2);
-  z-index: var(--lag-bundsloer);
+  z-index: var(--lag-bundton);
   /* Den er ren pynt og må ALDRIG spise et tryk fra knappen under sig. */
   pointer-events: none;
-  backdrop-filter: blur(4px);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 60%);
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    color-mix(in srgb, var(--bund) 55%, transparent) 100%
-  );
-}
-
-/* Det kraftige lag. Sætter først ind i den nederste tredjedel, hvor det
-   lette lag allerede har taget kanten af overgangen. */
-.bundsloer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  backdrop-filter: blur(14px);
-  mask-image: linear-gradient(to bottom, transparent 35%, #000 100%);
+  background: linear-gradient(to bottom, transparent 0%, var(--bund) 85%);
 }
 
 .nav {
@@ -955,10 +1080,6 @@ input {
   height: var(--navhoejde);
   padding: 0 var(--luft-2);
   border-radius: var(--radius-rund);
-  background: color-mix(in srgb, var(--flade) 92%, transparent);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--kant);
-  box-shadow: var(--skygge-svaev);
 }
 
 .navknap {
@@ -970,7 +1091,7 @@ input {
   padding: var(--luft-2) 0;
   font-size: var(--tekst-xs);
   font-weight: var(--vaegt-medium);
-  color: var(--tekst-svag);
+  color: var(--glas-daempet);
 }
 
 /*
@@ -982,7 +1103,7 @@ input {
  * den skal være det letteste. Fravalgt efter at have set den.
  *
  * Accenten bliver, hvor `--tekst` stod før. Den skiller sig ud fra den
- * inaktive `--tekst-svag` på kulør og ikke kun på lyshed, og det er nok,
+ * inaktive `--glas-daempet` på kulør og ikke kun på lyshed, og det er nok,
  * netop fordi der kun er to at vælge imellem.
  */
 .navknap[aria-current="page"] {
@@ -1089,7 +1210,8 @@ input {
   inset: 0;
   z-index: var(--lag-dug);
   background: rgb(0 0 0 / 0.55);
-  backdrop-filter: blur(2px);
+  /* Ingen sløring. Arkets ramme er glas og slører selv det, der ligger bag
+     den; et slør på HELE skærmen nedenunder var et lag, ingen så. */
   animation: ton-ind var(--fart) ease;
 }
 
@@ -1115,18 +1237,17 @@ input {
   max-height: calc(88dvh - var(--tastatur, 0px));
   display: flex;
   flex-direction: column;
-  background: var(--flade);
   border-top-left-radius: var(--radius-stor);
   border-top-right-radius: var(--radius-stor);
-  border-top: 1px solid var(--kant);
+  padding: 0 var(--luft-2);
   /*
    * Arket er appens MEST hævede flade — det ligger over dugen — men havde
    * som det eneste ingen skygge og kun en kant foroven. På creme, hvor
    * kanten er svag, gjorde det at arket så ud som om det sad fast i
    * skærmen frem for at ligge oven på den.
    */
-  box-shadow: var(--skygge-hoej);
-  padding-bottom: var(--bund-sikker);
+  box-shadow: inset 0 1px 0 var(--glas-overkant), var(--skygge-hoej);
+  padding-bottom: calc(var(--bund-sikker) + var(--luft-2));
   animation: op var(--fart-lang) var(--kurve);
   /* Springer tilbage på plads, når man slipper et halvt træk. */
   transition: transform var(--fart-lang) var(--kurve);
@@ -1143,8 +1264,44 @@ input {
   transition: none;
 }
 
+/* Fokus flyttes til arket, når det åbner. Det er en besked til skærm-
+   læseren, ikke noget, man skal se en ramme om. */
+.ark:focus {
+  outline: none;
+}
+
 /*
- * Trækfladen: grebet og titlen.
+ * Arkets glas: rammen, grebet, titlen og krydset. Indholdet nedenunder er
+ * massivt — se `.arkindhold`.
+ */
+.arktop {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: var(--luft-3) var(--luft-1) var(--luft-2) var(--luft-3);
+}
+
+/* Krydset. Et ark skal kunne lukkes af en, der ikke ved, at man kan trække
+   i det eller trykke ved siden af. */
+.arkluk {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--tryk);
+  height: var(--tryk);
+  border-radius: var(--radius-rund);
+  background: var(--glas-knap);
+}
+
+.arkluk svg {
+  width: var(--ikon);
+  height: var(--ikon);
+  display: block;
+}
+
+/*
+ * Trækfladen: titlen og grebet over den.
  *
  * `touch-action: none` er det, der gør trækket muligt. Uden den ejer
  * browseren den lodrette bevægelse — den ruller siden eller udløser
@@ -1153,7 +1310,12 @@ input {
  * blive ved med at rulle.
  */
 .arkgreb {
-  flex: 0 0 auto;
+  flex: 1;
+  min-width: 0;
+  /* Grebet ligger øverst i `.arktop`, uden for titlens linje. Trækfladen
+     strækkes derop, så man kan gribe i det, man ser. */
+  margin-top: calc(-1 * var(--luft-3));
+  padding-top: var(--luft-3);
   touch-action: none;
   cursor: grab;
   /* Trækket må ikke markere titlen som tekst undervejs. */
@@ -1307,23 +1469,41 @@ input {
  * ikke det, man ser.
  */
 .greb {
+  position: absolute;
+  top: var(--luft-2);
+  left: 50%;
   width: 40px;
   height: 4px;
-  margin: var(--luft-3) auto var(--luft-1);
+  transform: translateX(-50%);
   border-radius: var(--radius-rund);
-  background: var(--kant);
+  background: var(--glas-daempet);
+  pointer-events: none;
 }
 
-.ark h2 {
-  margin: var(--luft-2) var(--luft-5) var(--luft-1);
+.arkgreb h2 {
+  min-height: var(--tryk);
+  margin: 0;
+  line-height: var(--tryk);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--tekst-xl);
   font-weight: var(--vaegt-fed);
   letter-spacing: var(--spor-tal);
 }
 
+/*
+ * MASSIVT. Det er her, man læser og trykker, og indholdet i et ark er
+ * chips, felter og tal — ikke noget, der svæver.
+ *
+ * Radius er rammens egen minus rammens bredde, så de to kurver følger
+ * hinanden: 22 - 8 = 14.
+ */
 .ark .arkindhold {
   overflow-y: auto;
-  padding: var(--luft-2) var(--luft-5) var(--luft-5);
+  background: var(--flade);
+  border-radius: var(--radius);
+  padding: var(--luft-4) var(--luft-3) var(--luft-5);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1399,8 +1579,16 @@ input {
  * Søgefeltet i logarket. Står før alt andet, så det er dét, tommelfingeren
  * finder, hvis genvejene ikke rammer.
  */
-.soegefelt {
+.soegelinje {
+  display: flex;
+  align-items: center;
+  gap: var(--luft-2);
   margin-bottom: var(--luft-5);
+}
+
+.soegefelt {
+  flex: 1;
+  min-width: 0;
 }
 
 /* iOS tegner sit eget ryd-kryds i `type="search"`. Det er en trykflade,
@@ -1740,18 +1928,56 @@ input {
   display: flex;
   align-items: center;
   gap: var(--luft-3);
-  padding: var(--luft-3) var(--luft-4);
-  background: var(--flade-hvaelvet);
-  border: 1px solid var(--kant);
-  border-radius: var(--radius);
-  box-shadow: var(--skygge-svaev);
+  min-height: calc(var(--tryk) + var(--luft-2) * 2);
+  padding: var(--luft-2) var(--luft-2) var(--luft-2) var(--luft-4);
+  border-radius: var(--radius-stor);
+  overflow: hidden;
   animation: op var(--fart) var(--kurve);
+}
+
+/* Chattens skriver er også glas og sidder samme sted. Kvitteringen løftes
+   over den: glas ligger ikke på glas, og man kan stadig skrive. */
+.skal:has(.skriver) .kvittering {
+  bottom: calc(
+    var(--navplads) + var(--bund-sikker) + var(--skriverhoejde) + var(--luft-4) -
+    var(--bundskaev)
+  );
 }
 
 .kvittering .tekst {
   flex: 1;
   min-width: 0;
+  font-weight: var(--vaegt-medium);
+}
+
+.kvittering .note {
+  display: block;
   font-size: var(--tekst-s);
+  font-weight: var(--vaegt-normal);
+  color: var(--glas-daempet);
+}
+
+/*
+ * De seks sekunder, som en streg der løber ud.
+ *
+ * Fortryd forsvandt før uden varsel. Stregen er tid og ikke pynt: den er
+ * lige så lang, som der er tid tilbage. `transform` og ikke `width`, så den
+ * ikke koster et layout per billede.
+ */
+.kvittering .tidslinje {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent-forgrund);
+  transform-origin: left;
+  animation: loeb-ud 6000ms linear forwards;
+}
+
+@keyframes loeb-ud {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 /* Fortryd er en trykflade som alle andre. Se regel 5 — og den skal kunne
@@ -1759,12 +1985,10 @@ input {
 .kvittering button {
   flex: 0 0 auto;
   min-height: var(--tryk);
-  padding: var(--luft-2) var(--luft-4);
+  padding: var(--luft-2) var(--luft-5);
   border-radius: var(--radius-rund);
-  background: var(--flade);
-  border: 1px solid var(--kant);
-  font-size: var(--tekst-s);
-  font-weight: var(--vaegt-medium);
+  background: var(--glas-knap);
+  font-weight: var(--vaegt-fed);
 }
 
 .fejl {
@@ -3842,7 +4066,7 @@ input {
   height: 7px;
   margin-left: var(--luft-1);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-forgrund);
   vertical-align: 1px;
 }
 
@@ -5164,20 +5388,9 @@ p.dagliste {
 /* -------------------------------------------------------- skæbnens hjul */
 
 /*
- * "Lad skæbnen vælge" — 🎲 i log-arkets øverste højre hjørne, og hjulet den
- * åbner.
+ * "Lad skæbnen vælge" — 🎲 ved siden af søgefeltet i log-arket, og hjulet
+ * den åbner. Den sad i arkets top, hvor krydset nu er.
  *
- * Knappen ligger UDEN FOR `.arkgreb`, fordi grebet tager `setPointerCapture`
- * under et træk og ville sluge klikket. Derfor absolut placeret i stedet for
- * at stå i rækken med titlen — se `handling` i Ark.tsx.
- */
-.arkhandling {
-  position: absolute;
-  top: var(--luft-3);
-  right: var(--luft-4);
-}
-
-/*
  * EN PILLE MED ORD PÅ, ikke en glyf i et hjørne.
  *
  * Den var en 🎲 alene i et 44×44-felt og lignede lige så meget pynt som en

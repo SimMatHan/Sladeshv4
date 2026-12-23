@@ -57,6 +57,7 @@ export function Hjaelp({ onLuk }: { onLuk: () => void }) {
         ]}
         aktiv={side}
         onVaelg={setSide}
+        navn="Hjælpens sider"
       />
 
       {side === "sadan" ? <SaadanVirkerDet /> : <DataOgSamtykke />}

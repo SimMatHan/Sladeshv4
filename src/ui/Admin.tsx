@@ -72,7 +72,7 @@ export function Admin({
 
   return (
     <Ark titel="Admin" onLuk={onLuk}>
-      <Faner valg={OMRAADER} aktiv={omraade} onVaelg={setOmraade} />
+      <Faner valg={OMRAADER} aktiv={omraade} onVaelg={setOmraade} navn="Adminområder" />
 
       <div>
         {omraade === "oversigt" ? (

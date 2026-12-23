@@ -8,7 +8,12 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import {
+  useConvexAuth,
+  useConvexConnectionState,
+  useMutation,
+  useQuery,
+} from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Doc, Id } from "../convex/_generated/dataModel";
 import type { LogDrinkResultat } from "../convex/drinkLogs";
@@ -369,6 +374,22 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     return () => clearTimeout(timer);
   }, [kvittering]);
 
+  /**
+   * Fanerne klæber i toppen, så man kan skifte midt i en rullet liste. Den
+   * nye skærm skal begynde forfra og ikke dér, hvor den gamle var nået til.
+   *
+   * Rulningen sker FØR skiftet og ikke i en effekt: chatten ruller selv til
+   * bunden, når den tegnes, og en effekt her ville rulle den op igen.
+   */
+  const skiftVisning = (ny: Visning) => {
+    window.scrollTo(0, 0);
+    setVisning(ny);
+  };
+  const skiftFane = (ny: Fane) => {
+    window.scrollTo(0, 0);
+    setFane(ny);
+  };
+
   const channelId = mig.activeChannelId;
   const harKanal = mig.joinedChannelIds.length > 0;
 
@@ -409,46 +430,73 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           Kanalskifteren forsvinder dermed fra Mig. Det er med vilje: man
           skifter Kanal dér, hvor Kanalen er. */}
       {fane !== "mig" && (
-        <header className="top">
-          <div className="sidetitel">
-            {/* TITLEN ER EN TITEL. Den var selv knappen, med en ▾ efter sig
-                — men en overskrift, der også er en kontrol, ligner mest af
-                alt en overskrift, og ▾'en var for lille til at læses som
-                andet end pynt. Skiftet har sin egen knap nu, til højre.
-                Se design/Stilling.dc.html. */}
-            <h1 className="kanalnavn">
-              {harKanal ? <KanalNavn channelId={channelId} /> : "Ingen Kanal"}
-            </h1>
+        <header className="top glas">
+          <div className="toplinje">
+            <div className="sidetitel">
+              {/* TITLEN ER EN TITEL. Den var selv knappen, med en ▾ efter sig
+                  — men en overskrift, der også er en kontrol, ligner mest af
+                  alt en overskrift, og ▾'en var for lille til at læses som
+                  andet end pynt. Skiftet har sin egen knap nu, til højre.
+                  Se design/Stilling.dc.html. */}
+              <h1 className="kanalnavn">
+                {harKanal ? <KanalNavn channelId={channelId} /> : "Ingen Kanal"}
+              </h1>
 
-            {/* Skallen VÆLGER kun hvilken undertekst der monteres; hver af dem
-                henter sit eget tal. Se Sideundertekst.tsx. */}
-            {channelId !== undefined && (
-              <Sideundertekst skaerm={visning} channelId={channelId} />
-            )}
+              {/* Skallen VÆLGER kun hvilken undertekst der monteres; hver af dem
+                  henter sit eget tal. Se Sideundertekst.tsx. */}
+              {channelId !== undefined && (
+                <Sideundertekst skaerm={visning} channelId={channelId} />
+              )}
+            </div>
+
+            <div className="topknapper">
+              {/* Straffehjulet. Står her og ikke på Mig, fordi det er en leg
+                  ved bordet — man drejer det sammen med dem, man er ude med.
+                  Samme form som Kanalskiftet, så toppen har ét slags knap. */}
+              <button
+                className="kanalskift"
+                aria-label="Straffehjulet"
+                onClick={() => setHjulAabent(true)}
+              >
+                <HjulIkon />
+              </button>
+
+              <button
+                className="kanalskift"
+                aria-label={
+                  harKanal ? "Skift Kanal" : "Meld dig ind i en Kanal"
+                }
+                onClick={() => setKanalAabent(true)}
+              >
+                <SkiftIkon />
+              </button>
+            </div>
           </div>
 
-          <div className="topknapper">
-            {/* Straffehjulet. Står her og ikke på Mig, fordi det er en leg
-                ved bordet — man drejer det sammen med dem, man er ude med.
-                Samme form som Kanalskiftet, så toppen har ét slags knap. */}
-            <button
-              className="kanalskift"
-              aria-label="Straffehjulet"
-              onClick={() => setHjulAabent(true)}
-            >
-              <HjulIkon />
-            </button>
-
-            <button
-              className="kanalskift"
-              aria-label={
-                harKanal ? "Skift Kanal" : "Meld dig ind i en Kanal"
-              }
-              onClick={() => setKanalAabent(true)}
-            >
-              <SkiftIkon />
-            </button>
-          </div>
+          {harKanal && channelId !== undefined && (
+            <Faner
+              valg={[
+                { id: "stilling", etiket: "Stilling" },
+                {
+                  id: "chat",
+                  etiket: "Chat",
+                  prik:
+                    ulaeste?.find((k) => k.channelId === channelId)?.ulaest ===
+                    true,
+                },
+                { id: "kort", etiket: "Kort" },
+                { id: "historik", etiket: "Historik" },
+                // Kort etiket med vilje: fem segmenter skal dele én
+                // telefonbredde, og "Stoet appen" ville klemme de fire
+                // andre. Navnet er det samme som i brugerrejserne.
+                { id: "stoet", etiket: "Støt" },
+              ]}
+              aktiv={visning}
+              onVaelg={skiftVisning}
+              navn="Kanalens visninger"
+              panel="kanalvisning"
+            />
+          )}
         </header>
       )}
 
@@ -506,28 +554,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
               </button>
             </div>
           ) : (
-            <>
-              <Faner
-                valg={[
-                  { id: "stilling", etiket: "Stilling" },
-                  {
-                    id: "chat",
-                    etiket: "Chat",
-                    prik:
-                      ulaeste?.find((k) => k.channelId === channelId)?.ulaest ===
-                      true,
-                  },
-                  { id: "kort", etiket: "Kort" },
-                  { id: "historik", etiket: "Historik" },
-                  // Kort etiket med vilje: fem segmenter skal dele én
-                  // telefonbredde, og "Stoet appen" ville klemme de fire
-                  // andre. Navnet er det samme som i brugerrejserne.
-                  { id: "stoet", etiket: "Støt" },
-                ]}
-                aktiv={visning}
-                onVaelg={setVisning}
-              />
-
+            <div id="kanalvisning" role="tabpanel">
               {visning === "stilling" ? (
                 <Stilling
                   channelId={channelId}
@@ -549,7 +576,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
                   <Kort channelId={channelId} onVaelgPerson={setValgtPerson} />
                 </Suspense>
               )}
-            </>
+            </div>
           )
         ) : (
           <Mig
@@ -561,23 +588,19 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         )}
       </main>
 
-      {/* Sløringen under navigationen. Rent udseende — den har intet
-          indhold og må aldrig tage et tryk fra knappen under sig, deraf
-          `aria-hidden` og `pointer-events: none` i CSS'en.
-
-          Den står her frem for i `.skal`, fordi den kun giver mening
-          sammen med navigationen: skærme uden den (login, onboarding) må
-          ikke få en sløret bund ud af ingenting. */}
-      <div className="bundsloer" aria-hidden="true" />
+      {/* Toningen under navigationen. Ren pynt: `aria-hidden` og
+          `pointer-events: none`. Den står her frem for i `.skal`, fordi
+          skærme uden navigation (login, onboarding) ikke skal have den. */}
+      <div className="bundton" aria-hidden="true" />
 
       {/* MIG står til venstre, Kanal til højre. Rækkefølgen følger nu
           startskærmen: den fane, man lander på, er den første, man læser.
           Stod Kanal først, ville appen åbne på sin anden knap. */}
-      <nav className="nav">
+      <nav className="nav glas" aria-label="Hovedmenu">
         <button
           className="navknap"
           aria-current={fane === "mig" ? "page" : undefined}
-          onClick={() => setFane("mig")}
+          onClick={() => skiftFane("mig")}
         >
           <span className="ikon">
             <MigIkon />
@@ -596,7 +619,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         <button
           className="navknap"
           aria-current={fane === "kanal" ? "page" : undefined}
-          onClick={() => setFane("kanal")}
+          onClick={() => skiftFane("kanal")}
         >
           <span className="ikon">
             <KanalIkon />
@@ -714,6 +737,7 @@ function Kvittering({
     },
   );
 
+  const forbindelse = useConvexConnectionState();
   const [arbejder, setArbejder] = useState(false);
   const [fejl, setFejl] = useState<string | undefined>();
 
@@ -729,14 +753,27 @@ function Kvittering({
     }
   };
 
+  // En logning uden logId er sendt, men ikke bekræftet. Er nettet væk,
+  // bliver den liggende i Convex' kø — og så skal der ikke stå "logget",
+  // som om alt var i orden, mens Fortryd mangler uden forklaring.
+  const venterPaaNet =
+    vaegt !== undefined && logId === undefined && !forbindelse.isWebSocketConnected;
+
   return (
-    <div className="kvittering" role="status">
-      <span className="tekst">{fejl ?? tekst}</span>
+    <div className="kvittering glas" role="status">
+      <span className="tekst">
+        {fejl ?? tekst}
+        {fejl === undefined && venterPaaNet && (
+          <span className="note">Sendes, når der er dækning igen</span>
+        )}
+      </span>
       {fejl === undefined && logId !== undefined && (
         <button disabled={arbejder} onClick={() => void fortryd()}>
           Fortryd
         </button>
       )}
+      {/* `key`: uret starter forfra i skallen, når Fortryd kommer frem. */}
+      <span key={logId ?? "venter"} className="tidslinje" aria-hidden="true" />
     </div>
   );
 }

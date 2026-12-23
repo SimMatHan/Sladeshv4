@@ -646,7 +646,7 @@ function Hero({
         og den siger tydeligere end tre løse knapper, at der ER tre visninger
         — det var dét, de nu fjernede pile forsøgte at sige.
       */}
-      <Faner valg={FANER} aktiv={valg} onVaelg={skift} />
+      <Faner valg={FANER} aktiv={valg} onVaelg={skift} navn="Kuglens visninger" />
     </div>
   );
 }
