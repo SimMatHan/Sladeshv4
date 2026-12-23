@@ -245,6 +245,8 @@
   --fart-hurtig: 110ms;
   --fart: 160ms;
   --fart-lang: 220ms;
+  /* Tal, der ruller. Langsomt nok til, at man ser, hvilken vej. */
+  --fart-rul: 560ms;
   /*
    * Til det, der skal føles som et SKIFT frem for en bevægelse: fanerne i
    * Kanalen. Under ~150ms læses en overgang ikke længere som noget, der
@@ -703,6 +705,189 @@ input {
    tæller op, ser i stykker ud. */
 .tal {
   font-variant-numeric: tabular-nums;
+}
+
+/* Hvor man er i sin aften. Se aftentitel.ts. */
+.aftentitel {
+  display: block;
+  margin-top: var(--luft-1);
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-medium);
+  color: var(--accent-forgrund);
+}
+
+/* ------------------------------------------------------------- rulletal */
+
+/*
+ * Båndet 0–9 er ét pseudo-element, der skubbes en tiendedel ad gangen.
+ * `clip-path` og ikke `overflow`: `overflow: hidden` flytter grundlinjen, og
+ * så ville tallet stå skævt for punktummet ved siden af.
+ */
+.rulletal {
+  white-space: nowrap;
+}
+
+.rullehjul {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  clip-path: inset(0);
+}
+
+.rullehjul > span {
+  visibility: hidden;
+}
+
+.rullehjul::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  transform: translateY(calc(var(--ciffer) * -10%));
+  transition: transform var(--fart-rul) var(--kurve);
+}
+
+/* ------------------------------------------------------------ overhaling */
+
+/*
+ * Skiltet er MASSIVT og ikke glas. Det skal læses på en halv meters afstand
+ * af den, man rækker telefonen til.
+ *
+ * `pointer-events: none`: det må aldrig stå i vejen for Fortryd eller for
+ * den næste logning.
+ */
+.overhaling {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lag-kvittering);
+  display: grid;
+  place-items: center;
+  padding: var(--luft-5) var(--luft-5) calc(var(--navplads) * 2);
+  pointer-events: none;
+}
+
+.skilt {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 320px;
+  padding: var(--luft-5) var(--luft-5) var(--luft-6);
+  overflow: hidden;
+  text-align: center;
+  background: var(--accent);
+  color: var(--accent-tekst);
+  border: 3px solid var(--accent-tekst);
+  border-radius: var(--radius-stor);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+  rotate: -3deg;
+  /* Venter, til log-arket er lukket. Det sidste tal skal passe med VIS_MS. */
+  animation:
+    skilt-ind 380ms var(--kurve) 200ms backwards,
+    skilt-ud var(--fart-lang) ease-in 3580ms forwards;
+}
+
+.skilt .etiket {
+  margin-top: var(--luft-4);
+  color: inherit;
+}
+
+.skiltnavn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--tekst-xxl);
+  font-weight: var(--vaegt-fed);
+  letter-spacing: var(--spor-tal);
+  line-height: 1.05;
+}
+
+.skiltplads {
+  margin-top: var(--luft-3);
+  font-size: var(--tekst-xl);
+  font-weight: var(--vaegt-fed);
+}
+
+/* Vejen. Stregen i midten er vejstriben, og den løber baglæns. */
+.bane {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(100% + var(--luft-5) * 2);
+  height: calc(var(--avatar-stor) + var(--luft-4) * 2);
+}
+
+.bane::before {
+  content: "";
+  position: absolute;
+  inset: auto -60px var(--luft-1);
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent-tekst) 0 24px,
+    transparent 24px 48px
+  );
+  opacity: 0.55;
+  animation: vejstribe 240ms linear 7;
+}
+
+.bane > span {
+  grid-area: 1 / 1;
+}
+
+.overhaler {
+  z-index: 1;
+  translate: 64px 0;
+  animation: overhaler 1100ms var(--kurve) 420ms backwards;
+}
+
+.overhalet {
+  translate: -64px 0;
+  opacity: 0.7;
+  animation: overhalet 1100ms var(--kurve) 420ms backwards;
+}
+
+@keyframes skilt-ind {
+  from {
+    opacity: 0;
+    scale: 1.5;
+    rotate: 5deg;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.96;
+    rotate: -4deg;
+  }
+}
+
+@keyframes skilt-ud {
+  to {
+    opacity: 0;
+    translate: 0 -24px;
+  }
+}
+
+@keyframes vejstribe {
+  to {
+    translate: -48px 0;
+  }
+}
+
+/* Den bagfra sætter sig først tilbage og giver så gas. */
+@keyframes overhaler {
+  from {
+    translate: -84px 0;
+  }
+  25% {
+    translate: -96px 0;
+    rotate: -8deg;
+  }
+}
+
+@keyframes overhalet {
+  from {
+    translate: 56px 0;
+    opacity: 1;
+  }
 }
 
 /* ----------------------------------------------------------------- glas */

@@ -7,6 +7,7 @@ import type { StillingSladesh } from "../../convex/sladeshRules";
 import { Avatar } from "./Avatar";
 import { useFlip } from "./flip";
 import { Livesladesh } from "./Livesladesh";
+import { Rulletal } from "./Rulletal";
 import { minPlacering, type Placering } from "./placering";
 import { Ur } from "./Ur";
 
@@ -110,7 +111,7 @@ export function Stilling({
         <div className="placering" ref={hovedet}>
           <span className="placeringstal">
             <span className="kun-oplaest">Du er nummer </span>
-            {placering.nummer}.
+            <Rulletal tekst={String(placering.nummer)} />.
           </span>
           <span className="midt">
             <span className="titel">{placering.linje}</span>
@@ -119,7 +120,9 @@ export function Stilling({
             )}
           </span>
           <span className="talblok">
-            <span className="tal">{genstande(placering.antal)}</span>
+            <span className="tal">
+              <Rulletal tekst={genstande(placering.antal)} />
+            </span>
             <span className="etiket">genstande</span>
           </span>
         </div>
@@ -159,7 +162,7 @@ export function Stilling({
               </span>
 
               <span className="tal">
-                {genstande(raekke.drinksToday)}
+                <Rulletal tekst={genstande(raekke.drinksToday)} />
                 <span className="kun-oplaest"> genstande</span>
               </span>
             </button>
@@ -193,9 +196,13 @@ function Minplads({
 }) {
   return (
     <button className="minplads glas" onClick={onVis}>
-      <span className="titel">Nr. {placering.nummer}</span>
+      <span className="titel">
+        Nr. <Rulletal tekst={String(placering.nummer)} />
+      </span>
       <span className="midt">{placering.linje}</span>
-      <span className="tal">{genstande(placering.antal)}</span>
+      <span className="tal">
+        <Rulletal tekst={genstande(placering.antal)} />
+      </span>
       <span className="kun-oplaest"> genstande. Vis min række</span>
     </button>
   );

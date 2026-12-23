@@ -41,6 +41,7 @@ import { LogArk } from "./ui/LogArk";
 import { Mig } from "./ui/Mig";
 import { Onboarding } from "./ui/Onboarding";
 import { Opstart } from "./ui/Opstart";
+import { Overhaling } from "./ui/Overhaling";
 import { Personkort } from "./ui/Personkort";
 import { SladeshOvertagelse } from "./ui/SladeshOvertagelse";
 import { Sladeshudfald } from "./ui/Sladeshudfald";
@@ -625,6 +626,21 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           onVaelgPerson={setValgtPerson}
         />
 
+        {/* `key`: et skift af Kanal er ikke en overhaling. */}
+        {harKanal && channelId !== undefined && (
+          <Overhaling
+            key={channelId}
+            channelId={channelId}
+            minUserId={mig._id}
+            serStilling={fane === "kanal" && visning === "stilling"}
+            holdIgen={oplaasninger.length > 0}
+            onVisStilling={() => {
+              skiftVisning("stilling");
+              skiftFane("kanal");
+            }}
+          />
+        )}
+
         {fane === "kanal" ? (
           !harKanal || channelId === undefined ? (
             <div className="tom">
@@ -759,6 +775,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         <Personkort
           userId={valgtPerson}
           minUserId={mig._id}
+          channelId={channelId}
           onLuk={() => setValgtPerson(undefined)}
           onSendSladesh={(navn) => {
             sendSladeshOmLidt(valgtPerson, navn, channelId);
