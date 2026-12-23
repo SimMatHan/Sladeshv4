@@ -1,7 +1,6 @@
 import {
   Fragment,
   useEffect,
-  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -63,7 +62,6 @@ export function Chat({
 
   const [tekst, setTekst] = useState("");
   const [fejl, setFejl] = useState<string | undefined>();
-  const bunden = useRef<HTMLDivElement>(null);
 
   // Til stede, så længe chatten er åben OG synlig. Ryddes i oprydningen, også
   // når man skifter Kanal — ellers ville serveren tro, man stadig kigger på
@@ -96,11 +94,20 @@ export function Chat({
     void markerLaest({ channelId });
   }, [channelId, nyesteAt, markerLaest]);
 
-  // Ny besked → rul ned. `auto` frem for `smooth`, fordi en animation midt i
-  // en samtale får listen til at hoppe, mens man læser.
+  // Ny besked → rul ned. Uden animation: den ville få listen til at hoppe,
+  // mens man læser.
+  //
+  // Hele siden til bunds og ikke den sidste besked i syne: skriveren og
+  // navigationen svæver over bunden af skærmen, og "i syne" for browseren var
+  // BAG dem. Den nyeste besked stod skjult, hver gang man åbnede chatten.
+  //
+  // `skriver` er med, fordi tastaturet dækker den nederste halvdel. Det, man
+  // er ved at svare på, skal med op.
+  const skriver = tastatur > 0;
   useEffect(() => {
-    bunden.current?.scrollIntoView({ block: "end" });
-  }, [nyesteAt]);
+    if (nyesteAt === undefined) return;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  }, [nyesteAt, skriver]);
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
@@ -121,7 +128,10 @@ export function Chat({
   };
 
   return (
-    <div className="chat skaerm-ind">
+    <div
+      className="chat skaerm-ind"
+      style={{ "--tastatur": `${tastatur}px` } as CSSProperties}
+    >
       {beskeder === undefined ? (
         <p className="midtstillet">Henter beskeder …</p>
       ) : beskeder.length === 0 ? (
@@ -190,7 +200,6 @@ export function Chat({
               </Fragment>
             );
           })}
-          <div ref={bunden} />
           {/* Fodnoten stod kun i den TOMME tilstand — men det er, mens man
               skriver, at det er værd at vide, at det forsvinder igen. */}
           <p className="chatfod">
@@ -212,7 +221,6 @@ export function Chat({
       */}
       <form
         className="skriver glas"
-        style={{ "--tastatur": `${tastatur}px` } as CSSProperties}
         onSubmit={(event) => void send(event)}
       >
         <input

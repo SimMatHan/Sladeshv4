@@ -352,6 +352,8 @@
    * kanter. Ændrer polstringen sig, ændrer tallet sig med.
    */
   --skriverhoejde: calc(var(--tryk) + var(--luft-2) * 2 + 2px);
+  /* Toppens højde med titel og faner, uden telefonens statuslinje. */
+  --topplads: 128px;
 
   /* Sikker afstand til telefonens hjemmebjælke og hak. */
   --bund-sikker: env(safe-area-inset-bottom, 0px);
@@ -3676,6 +3678,7 @@ input {
 }
 
 .login .felt {
+  background: var(--flade);
   margin-bottom: var(--luft-3);
 }
 
@@ -3824,7 +3827,7 @@ input {
   flex: 1;
   height: var(--luft-1);
   border-radius: var(--radius-rund);
-  background: var(--flade-brik);
+  background: color-mix(in srgb, var(--tekst) 16%, transparent);
 }
 
 .trinfelt.naaet {
@@ -3900,7 +3903,7 @@ input {
  */
 .sladeshbjaelke {
   position: sticky;
-  top: 58px;
+  top: calc(var(--top-sikker) + var(--luft-2));
   z-index: 19;
   display: flex;
   align-items: center;
@@ -3916,6 +3919,11 @@ input {
   border-radius: var(--radius);
   text-align: left;
   font-weight: 620;
+}
+
+/* På en Kanalskærm klæber den UNDER toppen, ikke bag den. */
+.top + .indhold .sladeshbjaelke {
+  top: calc(var(--top-sikker) + var(--topplads));
 }
 
 .sladeshbjaelke .ur {
@@ -4006,7 +4014,7 @@ input {
 .chat {
   /* Plads til den faste skriver nederst — plus luften over navigationen,
      som skriveren selv står løftet med. */
-  padding-bottom: calc(var(--skriverhoejde) + var(--luft-2));
+  padding-bottom: calc(var(--skriverhoejde) + var(--luft-2) + var(--tastatur, 0px));
 }
 
 /*
