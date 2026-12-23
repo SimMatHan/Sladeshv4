@@ -31,8 +31,8 @@ Uafhængige af farve, gælder begge temaer — se `System.dc.html`. Fire er
 bygget; det femte blev droppet, se nedenfor.
 
 1. ✅ **Dybere bund** i mørk (`#0e0f13` → `#08090c`).
-2. ✅ **Flydende bundnavigation** med `( + )` som midterknap, streg-SVG i
-   stedet for emoji. **To faner**, ikke fem — se afsnittet om navigationen.
+2. ✅ **Flydende bundnavigation** med `( + )` løsrevet til højre (var
+   midterknap), streg-SVG i stedet for emoji. **To faner**, ikke fem — se afsnittet om navigationen.
 3. ✅ **Stimen som ugestribe** på appens egne data (`currentDayStreak` plus
    drikkedagene fra `historik`).
 4. ❌ **Ét nyt typografisk trin** (`--tekst-hero: 56px`) — **droppet**.

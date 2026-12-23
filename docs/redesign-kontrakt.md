@@ -287,14 +287,17 @@ Der er **ingen router**, og der skal ikke være en. To faner og syv ark er
 tilstand, ikke adresser.
 
 ```
-[ Kanal ]        ( + )        [ Mig ]
+[ Mig                          Kanal ]        ( + )
    │                             │
-   ├ Stilling                    ├ Indstillinger
-   ├ Chat                        ├ Trofæhylden      (ark)
-   ├ Kort                        ├ Støt appen       (ark)
-   └ Historik                    ├ Hjælp            (ark)
-                                 └ Admin            (ark, kun admins)
+   ├ Indstillinger               ├ Stilling
+   ├ Trofæhylden      (ark)      ├ Chat
+   ├ Støt appen       (ark)      ├ Kort
+   ├ Hjælp            (ark)      └ Historik
+   └ Admin            (ark, kun admins)
 ```
+
+Fanerne sidder sammen i en pille af glas, og ( + ) står for sig selv til højre.
+Fanerne er steder, ( + ) er en handling.
 
 **Hjælp** rummer to faner: hvordan appen virker, og hvad den gemmer om dig
 (GDPR og samtykke). Den ligger på Mig, fordi Mig er dér, appen handler om

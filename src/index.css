@@ -257,6 +257,9 @@
   --fart-lang: 220ms;
   /* Tal, der ruller. Langsomt nok til, at man ser, hvilken vej. */
   --fart-rul: 560ms;
+  /* Navigationens boble: forkanten og den langsommere bagkant. */
+  --fart-boble: 260ms;
+  --fart-boble-bag: 480ms;
   /*
    * Til det, der skal føles som et SKIFT frem for en bevægelse: fanerne i
    * Kanalen. Under ~150ms læses en overgang ikke længere som noget, der
@@ -328,7 +331,6 @@
   /* Komponentmål. Ikke afstand — det er tingenes egen størrelse. */
   --avatar: 42px;
   --avatar-stor: 68px;
-  --logknap: 58px;
   /* Pladstallets bredde i Stilling. Fast, så tocifrede placeringer (10+)
      ikke skubber navnet, når rækken renderer om. */
   --plads: 24px;
@@ -402,6 +404,8 @@
    */
   --glas-daekning: 76%;
   --glas-overkant: color-mix(in srgb, var(--tekst) 14%, transparent);
+  /* Genskæret i den modsatte kant. Svagere end lyset, der skaber det. */
+  --glas-underkant: color-mix(in srgb, var(--tekst) 8%, transparent);
   /* Dæmpet tekst PÅ glas. `--tekst-svag` må ikke stå dér. */
   --glas-daempet: color-mix(in srgb, var(--tekst-daempet) 55%, var(--tekst));
   /* En knap eller et valgt segment i glasset. Massivt i sig selv kan det
@@ -1335,9 +1339,7 @@ input {
  * ene ting, appen gør hele aftenen, sad i en grå stribe.
  *
  * Nu er den en pille, der ligger OVEN PÅ indholdet med luft hele vejen
- * rundt. Det er også, hvad alle tre referencer i design/README.md gør, og
- * det giver ( + ) en flade at være midtpunkt i, uden at skulle hænge halvt
- * ud over kanten som før.
+ * rundt. Det er også, hvad alle tre referencer i design/README.md gør.
  *
  * Der er stadig TO faner. Strukturen er uændret — se docs/redesign-kontrakt.md
  * afsnit 4: Stilling, Chat, Kort og Historik er segmenter INDE i Kanal-fanen,
@@ -1368,6 +1370,13 @@ input {
   background: linear-gradient(to bottom, transparent 0%, var(--bund) 85%);
 }
 
+/*
+ * To dele side om side: pillen med de to faner og ( + ) for sig selv.
+ *
+ * Fanerne er STEDER, ( + ) er en HANDLING. Da den sad midt i pillen, lignede
+ * den en tredje fane. Løsrevet og yderst til højre er den også dér, tommelen er
+ * i forvejen.
+ */
 .nav {
   position: fixed;
   bottom: calc(var(--bund-sikker) + var(--luft-4) - var(--bundskaev));
@@ -1376,41 +1385,124 @@ input {
   z-index: var(--lag-nav);
   display: flex;
   align-items: center;
-  justify-content: space-around;
-  gap: var(--luft-2);
+  gap: var(--luft-3);
   max-width: calc(var(--bredde) - var(--luft-4) * 2);
   margin: 0 auto;
   height: var(--navhoejde);
-  padding: 0 var(--luft-2);
+  /* Mellemrummet mellem de to dele hører til siden bagved. */
+  pointer-events: none;
+}
+
+.nav > * {
+  pointer-events: auto;
+}
+
+/*
+ * Pillen er KLARERE end resten af glasset.
+ *
+ * Den ligger altid over noget, der ruller, og det er netop dét, man skal kunne
+ * se: farverne løber igennem den. Prisen er, at filteret skal dæmpe mere, for
+ * teksten er 11px. Tallene er målt i alle fire temaer over øl, tal og kortfliser
+ * og ikke valgt på øjemål. Sænk ikke dækningen uden at måle igen.
+ */
+.navpille {
+  --glas-daekning: 50%;
+  position: relative;
+  display: flex;
+  flex: 1;
+  height: 100%;
+  padding: var(--luft-1);
   border-radius: var(--radius-rund);
 }
 
+.navpille.glas {
+  backdrop-filter: blur(14px) saturate(170%) brightness(0.32);
+  /* Lyset fanges øverst til venstre og nederst til højre, som i en kant af
+     rigtigt glas. En ramme hele vejen rundt ville ligne en streg. */
+  box-shadow:
+    inset 1px 1px 0 var(--glas-overkant),
+    inset -1px -1px 0 var(--glas-underkant),
+    var(--skygge-svaev);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema]) .navpille.glas {
+    backdrop-filter: blur(14px) saturate(170%) contrast(0.4) brightness(1.6);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .navpille.glas,
+  :root:not([data-tema]) .navpille.glas {
+    backdrop-filter: none;
+  }
+}
+
+/*
+ * Boblen bag den valgte fane.
+ *
+ * Den STRÆKKER sig hen til den nye fane og trækker sig sammen igen: forkanten er
+ * hurtig, bagkanten følger efter. Derfor er det `left` og `right`, der flyttes,
+ * hver med sin fart, og ikke et `transform`. Det er ét element, der ikke skubber
+ * til andre.
+ *
+ * Kun en tone og ikke mere glas. Et filter i et filter ser kun sin forælder.
+ */
+.navpille::before {
+  content: "";
+  position: absolute;
+  top: var(--luft-1);
+  bottom: var(--luft-1);
+  left: var(--luft-1);
+  right: 50%;
+  border-radius: var(--radius-rund);
+  background: var(--glas-knap);
+  box-shadow: inset 0 1px 0 var(--glas-overkant);
+  transition:
+    left var(--fart-boble) var(--kurve),
+    right var(--fart-boble-bag) var(--kurve);
+}
+
+.navpille[data-fane="kanal"]::before {
+  left: 50%;
+  right: var(--luft-1);
+  transition:
+    left var(--fart-boble-bag) var(--kurve),
+    right var(--fart-boble) var(--kurve);
+}
+
 .navknap {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--luft-1);
-  padding: var(--luft-2) 0;
+  border-radius: var(--radius-rund);
   font-size: var(--tekst-xs);
   font-weight: var(--vaegt-medium);
   color: var(--glas-daempet);
 }
 
 /*
- * Den aktive fane.
+ * Den aktive fane: boblen bag den og accenten i den.
  *
- * FARVEN ALENE, og det er et valg. Her lå en pille bag ikonet plus en
- * tykkere streg — tre signaler på én 11px etikette. Det var for meget for
- * en stribe med to knapper: navigationen blev det tungeste på skærmen, og
- * den skal være det letteste. Fravalgt efter at have set den.
- *
- * Accenten bliver, hvor `--tekst` stod før. Den skiller sig ud fra den
- * inaktive `--glas-daempet` på kulør og ikke kun på lyshed, og det er nok,
- * netop fordi der kun er to at vælge imellem.
+ * Accenten er blandet op med tekstfarven. Boblen gør fladen lysere, og ren rød
+ * eller blå kunne ikke læses på den, når der lå noget hvidt bagved.
  */
 .navknap[aria-current="page"] {
-  color: var(--accent-forgrund);
+  color: color-mix(in srgb, var(--accent-forgrund) 55%, var(--tekst));
+}
+
+/* Ikonet giver efter for fingeren. Hele knappen må ikke: så ville teksten
+   hoppe, mens man læser den. */
+.navknap .ikon {
+  transition: transform var(--fart-lang) var(--kurve);
+}
+
+.navknap:active .ikon {
+  transform: scale(0.86);
 }
 
 /*
@@ -1439,29 +1531,25 @@ input {
 }
 
 /*
- * ( + ) — en handling, ikke en fane. Derfor i accentfarven.
+ * ( + ) — en handling, ikke en fane. Derfor i accentfarven, for sig selv og
+ * lige så høj som pillen, så de to læses som ét sæt.
  *
- * Den hang før halvt ud over bjælkens overkant med en negativ margin.
- * Nu ligger pillen frit, så knappen kan sidde INDE i den og stadig være
- * skærmens midtpunkt — samme greb som Stravas Registrer-knap.
- *
- * FLAD accent, ikke en gradient. Mockuppens ( + ) er ren #1B4D3E
- * (design/Main.dc.html), og det er den samme regel, chatboblen fik: en
- * tone, der løber fra én farve til en anden, hører ikke til på en flade,
- * der bærer noget, man skal aflæse. Dybden kommer fra skyggen, som er
- * tonet med accenten — dét er mockuppens greb.
+ * MASSIV og ikke glas. Den er det ene, appen gør hele aftenen, og den skal
+ * kunne findes uden at kigge efter. Kun kanten fanger lys som pillens.
  */
 .logknap {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: var(--logknap);
-  height: var(--logknap);
+  width: var(--navhoejde);
+  height: var(--navhoejde);
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-tekst);
-  /* Neutral skygge. En accentfarvet lignede en glød på de mørke temaer. */
-  box-shadow: var(--skygge-lav);
+  box-shadow:
+    inset 1px 1px 0 var(--glas-overkant),
+    inset -1px -1px 0 var(--glas-underkant),
+    var(--skygge-svaev);
   transition: transform var(--fart-hurtig) ease;
 }
 
