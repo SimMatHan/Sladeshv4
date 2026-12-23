@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { useQueries, type RequestForQueries } from "convex/react";
+import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import {
@@ -7,8 +6,10 @@ import {
   sladeshUdfaldVarsling,
 } from "../../convex/sladeshRules";
 import { dunk } from "./haptik";
+import type { Duel } from "./Duelresultat";
 import { LukIkon } from "./Ikoner";
 import { Ur } from "./Ur";
+import { useRoligQuery } from "./useRoligQuery";
 
 /**
  * Afsenderens side af en Sladesh: ventetiden, og hvordan det gik.
@@ -36,7 +37,7 @@ const HOLDBARHED_MS = 12 * 60 * 60 * 1000;
 const HISTORIK_GRAENSE = 5;
 
 type Afsendt = {
-  id: string;
+  id: Id<"sladeshChallenges">;
   modtagerId: Id<"users">;
   navn: string;
   sendtAt: number;
@@ -46,10 +47,12 @@ export function Sladeshudfald({
   minUserId,
   aktiv,
   onVaelgPerson,
+  onVisDuel,
 }: {
   minUserId: Id<"users">;
   aktiv: Doc<"sladeshChallenges"> | null | undefined;
   onVaelgPerson: (userId: Id<"users">) => void;
+  onVisDuel: (duel: Duel) => void;
 }) {
   const [husket, setHusket] = useState(() => laes(minUserId));
   const venter =
@@ -73,27 +76,16 @@ export function Sladeshudfald({
   const erVaek = aktiv !== undefined && venter === undefined;
   const modtagerId = erVaek ? husket?.modtagerId : undefined;
 
-  /*
-   * `useQueries` og ikke `useQuery`: den giver en fejl TILBAGE i stedet for at
-   * kaste den. Har modtageren forladt Kanalen, afviser serveren opslaget, og
-   * fordi id'et er gemt på telefonen, ville appen gå ned ved hver åbning.
-   */
-  const opslag = useMemo(
-    (): RequestForQueries =>
-      modtagerId === undefined
-        ? {}
-        : {
-            historik: {
-              query: api.sladesh.getSladeshHistorik,
-              args: { userId: modtagerId, limit: HISTORIK_GRAENSE },
-            },
-          },
-    [modtagerId],
+  // Rolig, fordi id'et er gemt på telefonen: har modtageren forladt Kanalen,
+  // ville et almindeligt opslag vælte appen ved hver åbning.
+  const historik = useRoligQuery(
+    api.sladesh.getSladeshHistorik,
+    modtagerId === undefined
+      ? "skip"
+      : { userId: modtagerId, limit: HISTORIK_GRAENSE },
+    modtagerId,
   );
-  const svar: unknown = useQueries(opslag).historik;
-  const raekke = Array.isArray(svar)
-    ? (svar as Historikraekke[]).find((r) => r.challengeId === husket?.id)
-    : undefined;
+  const raekke = historik?.find((r) => r.challengeId === husket?.id);
   const status = raekke?.status;
   const afgjort =
     status !== undefined && erAfsluttetStatus(status) ? status : undefined;
@@ -121,12 +113,15 @@ export function Sladeshudfald({
       className={klaret ? "udfaldsbjaelke klaret" : "udfaldsbjaelke"}
       role="status"
     >
-      {/* Hele teksten er knappen. Beviserne står på modtagerens kort. */}
+      {/* Hele teksten er knappen: til billederne, eller til personen, når der
+          ikke er nogen at vise frem. */}
       <button
         className="udfaldstekst"
         onClick={() => {
           setHusket(undefined);
-          onVaelgPerson(husket.modtagerId);
+          if (klaret) {
+            onVisDuel({ challengeId: husket.id, modtagerId: husket.modtagerId });
+          } else onVaelgPerson(husket.modtagerId);
         }}
       >
         <span className="udfaldsemoji" aria-hidden="true">
@@ -155,11 +150,6 @@ export function Sladeshudfald({
     </div>
   );
 }
-
-type Historikraekke = {
-  challengeId: string;
-  status: Doc<"sladeshChallenges">["status"];
-};
 
 /*
  * `localStorage` kaster i private vinduer. Så huskes udfaldet kun, mens appen

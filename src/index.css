@@ -183,6 +183,8 @@
   --avis-papir: #f1ead9;
   --avis-blaek: #1c1a17;
   --avis-raster: #c9bfa8;
+  --stempel: #a3231c;
+  --haandskrift: "Bradley Hand", "Segoe Print", cursive;
   --avis-skrift: Georgia, "Times New Roman", serif;
 
   /* ------------------------------------------------------------ kuglen */
@@ -2059,38 +2061,105 @@ input {
 }
 
 /*
- * Beviserne. To billeder side om side, aldrig flere.
+ * Beviserne som polaroider. To, aldrig flere.
  *
  * `aspect-ratio` og `object-fit: cover` frem for at lade billedet bestemme:
  * telefonkameraer leverer både stående og liggende, og to figurer i
  * forskellig højde ved siden af hinanden ligner en fejl.
+ *
+ * Rammen er hvid i alle temaer. Den er papir, ikke en flade i appen.
  */
-.beviser {
+.polaroider {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--luft-2);
-  padding: 0 var(--luft-3) var(--luft-3);
+  padding: var(--luft-4) var(--luft-3) var(--luft-5);
 }
 
-.beviser figure {
+.polaroid {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--luft-1);
+  padding: var(--luft-2) var(--luft-2) 0;
+  background: var(--paa-farve);
+  color: var(--avis-blaek);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  rotate: -3deg;
+  animation: polaroid-ind 420ms var(--kurve) backwards;
 }
 
-.beviser img {
-  width: 100%;
+.polaroid:nth-child(2) {
+  rotate: 2.5deg;
+  translate: 0 var(--luft-2);
+  animation-delay: 140ms;
+}
+
+.polaroidfoto {
+  display: block;
   aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border-radius: var(--radius-lille);
-  /* Baggrunden ses, mens billedet hentes. Uden den er der et hul i
-     kortets farve, indtil filen lander. */
-  background: var(--flade-brik);
+  /* Et billede, der ikke er fremkaldt endnu. */
+  background: var(--avis-blaek);
 }
 
-.beviser figcaption {
+.polaroidfoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  filter: sepia(1) brightness(0.4) blur(6px);
+  transition:
+    opacity 500ms ease 250ms,
+    filter 1300ms ease 250ms;
+}
+
+.polaroidfoto img.fremkaldt {
+  opacity: 1;
+  filter: none;
+}
+
+.polaroid figcaption {
+  padding: var(--luft-2) 0 var(--luft-3);
+  font-family: var(--haandskrift);
   text-align: center;
+}
+
+.stempel {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  translate: -50% -50%;
+  rotate: -14deg;
+  padding: var(--luft-1) var(--luft-3);
+  background: var(--avis-papir);
+  color: var(--stempel);
+  border: 4px double currentColor;
+  border-radius: var(--radius-lille);
+  font-size: var(--tekst-xl);
+  font-weight: var(--vaegt-fed);
+  letter-spacing: var(--spor-etiket);
+  text-transform: uppercase;
+  animation: stempel-ind 260ms ease-in 1240ms backwards;
+}
+
+.dueltekst {
+  text-wrap: balance;
+  margin: 0 0 var(--luft-4);
+  text-align: center;
+}
+
+@keyframes polaroid-ind {
+  from {
+    opacity: 0;
+    translate: 0 -48px;
+    rotate: 9deg;
+  }
+}
+
+@keyframes stempel-ind {
+  from {
+    opacity: 0;
+    scale: 2.6;
+  }
 }
 
 /* ----------------------------------------------------------- kanalvælger */
@@ -4034,6 +4103,8 @@ input {
       var(--bund) 70%
     );
   animation: op 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* En nødudgang på de laveste skærme. "Giv op" skal altid kunne nås. */
+  overflow-y: auto;
 }
 
 .overtagelse:focus,
@@ -4052,6 +4123,8 @@ input {
   border-radius: 50%;
   background: var(--flade);
   border: 1px solid var(--kant);
+  /* Over kampskiltet, der går helt ud til kanten. */
+  z-index: 1;
 }
 
 .minimer svg {
@@ -4105,6 +4178,157 @@ input {
 
 .urring.udloebet .ringtal {
   color: var(--fare);
+}
+
+/*
+ * Kampskiltet. To hjørner, delt på skrå, og VS i midten.
+ *
+ * Fladerne er temaets egne: modstanderen står i det neutrale hjørne og man
+ * selv i appens farve, så det også holder i festivaltemaerne.
+ */
+.arena {
+  position: relative;
+  align-self: stretch;
+  margin: 0 calc(-1 * var(--luft-5));
+  overflow: clip;
+  animation: arena-ryst 260ms linear 460ms;
+}
+
+.hjoerne {
+  display: flex;
+  align-items: center;
+  gap: var(--luft-4);
+  min-height: clamp(128px, 21dvh, 180px);
+  /* Den skrå kant og det halve VS skal ikke røre teksten. */
+  padding: var(--luft-4) var(--luft-5) calc(var(--luft-6) + var(--luft-4));
+  text-align: left;
+}
+
+.hjoerne.ude {
+  background: color-mix(in srgb, var(--tekst) 14%, var(--bund));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--luft-6)), 0 100%);
+  animation: hjoerne-ude 420ms var(--kurve) backwards;
+}
+
+.hjoerne.hjemme {
+  flex-direction: row-reverse;
+  margin-top: calc(var(--luft-1) - var(--luft-6));
+  padding: calc(var(--luft-6) + var(--luft-4)) var(--luft-5) var(--luft-4);
+  text-align: right;
+  background: var(--accent);
+  color: var(--accent-tekst);
+  clip-path: polygon(0 var(--luft-6), 100% 0, 100% 100%, 0 100%);
+  animation: hjoerne-hjemme 420ms var(--kurve) backwards;
+}
+
+.hjoernetekst {
+  flex: 1;
+  min-width: 0;
+}
+
+.hjoernetekst > span {
+  display: block;
+}
+
+.overtagelsesindhold .hjoerne .etiket {
+  color: inherit;
+}
+
+.hjoernenavn {
+  font-size: var(--tekst-xl);
+  font-weight: var(--vaegt-fed);
+  letter-spacing: var(--spor-tal);
+  line-height: 1.05;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* Linjen holder sin plads, mens tallene hentes. */
+.hjoernetal {
+  min-height: 1.45em;
+  font-size: var(--tekst-s);
+}
+
+.vs {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  translate: -50% -50%;
+  rotate: -8deg;
+  border-radius: 50%;
+  background: var(--tekst);
+  color: var(--bund);
+  font-size: var(--tekst-xl);
+  font-weight: var(--vaegt-fed);
+  font-style: italic;
+  letter-spacing: var(--spor-tal);
+  animation: vs-ind 300ms ease-in 180ms backwards;
+}
+
+/* De laveste telefoner: alt skal kunne ses uden at rulle, og minimér-knappen
+   ligger oven i det øverste hjørne. */
+@media (max-height: 600px) {
+  .arena {
+    --avatar-stor: 48px;
+  }
+
+  .hjoerne {
+    min-height: 0;
+  }
+
+  .hjoerne.ude {
+    padding-left: calc(var(--luft-4) + var(--tryk) + var(--luft-3));
+  }
+
+  .hjoernenavn {
+    font-size: var(--tekst-m);
+  }
+
+  .vs {
+    width: 48px;
+    height: 48px;
+    font-size: var(--tekst-m);
+  }
+}
+
+.kampur {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes hjoerne-ude {
+  from {
+    translate: -100% 0;
+  }
+}
+
+@keyframes hjoerne-hjemme {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes vs-ind {
+  from {
+    opacity: 0;
+    scale: 5;
+  }
+}
+
+@keyframes arena-ryst {
+  25% {
+    translate: -6px 3px;
+  }
+  50% {
+    translate: 5px -3px;
+  }
+  75% {
+    translate: -3px 2px;
+  }
 }
 
 .overtagelsesindhold {

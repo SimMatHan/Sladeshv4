@@ -26,6 +26,7 @@ import { AchievementOplaasning } from "./ui/AchievementOplaasning";
 import { Broadcastbjaelke } from "./ui/Broadcastbjaelke";
 import { Chat } from "./ui/Chat";
 import { Donorer } from "./ui/Donorer";
+import { Duelresultat, type Duel } from "./ui/Duelresultat";
 import { Drejtilbage } from "./ui/Drejtilbage";
 import { useBundskaev } from "./ui/bundskaev";
 import { Faner } from "./ui/Faner";
@@ -444,6 +445,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   // ingenting man skal gøre.
   const aktivSladesh = useQuery(api.sladesh.getActiveSladeshForUser, {});
   const [minimeret, setMinimeret] = useState(false);
+  /** En gennemført Sladesh, der vises frem. */
+  const [duel, setDuel] = useState<Duel | undefined>();
 
   // Ulæst-prikken på Chat-segmentet. Ét kald for alle ens Kanaler, så den
   // også kan bruges på kanalvælgeren, den dag den skal vise det.
@@ -503,15 +506,23 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
 
   if (jegErModtager && !minimeret) {
     return (
-      <SladeshOvertagelse
-        udfordring={aktivSladesh}
-        onMinimer={() => setMinimeret(true)}
-        // En afgjort Sladesh kan ikke fortrydes, så den har hverken logId
-        // eller vægt — kun nummeret, så kvitteringerne kan skelnes.
-        onAfgjort={(tekst) =>
-          setKvittering({ id: ++kvitteringNummer.current, tekst })
-        }
-      />
+      <>
+        {/* Også her: ellers mister skærmen festivaltemaet, netop når den
+            overtages. */}
+        <Kanaltema channelId={channelId} />
+        <SladeshOvertagelse
+          udfordring={aktivSladesh}
+          onMinimer={() => setMinimeret(true)}
+          // En afgjort Sladesh kan ikke fortrydes, så den har hverken logId
+          // eller vægt — kun nummeret, så kvitteringerne kan skelnes.
+          onAfgjort={(tekst) =>
+            setKvittering({ id: ++kvitteringNummer.current, tekst })
+          }
+          onKlaret={() =>
+            setDuel({ challengeId: aktivSladesh._id, modtagerId: mig._id })
+          }
+        />
+      </>
     );
   }
 
@@ -625,6 +636,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           minUserId={mig._id}
           aktiv={aktivSladesh}
           onVaelgPerson={setValgtPerson}
+          onVisDuel={setDuel}
         />
 
         {/* `key`: et skift af Kanal er ikke en overhaling. */}
@@ -776,6 +788,14 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
 
       {kanalAabent && (
         <KanalVaelger aktivId={channelId} onLuk={() => setKanalAabent(false)} />
+      )}
+
+      {duel !== undefined && (
+        <Duelresultat
+          duel={duel}
+          minUserId={mig._id}
+          onLuk={() => setDuel(undefined)}
+        />
       )}
 
       {hjulAabent && <Straffehjul onLuk={() => setHjulAabent(false)} />}

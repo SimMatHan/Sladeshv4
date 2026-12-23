@@ -7,6 +7,8 @@ import { fejltekst, formatUr } from "../lib/visning";
 import { Fremdriftsring } from "./Fremdriftsring";
 import { slag } from "./haptik";
 import { VinkelIkon } from "./Ikoner";
+import { Kampskilt } from "./Kampskilt";
+import { kort } from "./placering";
 
 /**
  * Urets mål.
@@ -43,6 +45,7 @@ export function SladeshOvertagelse({
   udfordring,
   onMinimer,
   onAfgjort,
+  onKlaret,
 }: {
   udfordring: Doc<"sladeshChallenges">;
   onMinimer: () => void;
@@ -52,6 +55,8 @@ export function SladeshOvertagelse({
    * — og man ville stå tilbage uden at vide, om det gik godt.
    */
   onAfgjort: (besked: string) => void;
+  /** Gennemført. Skallen viser de to billeder med stempel. */
+  onKlaret: () => void;
 }) {
   const genererUploadUrl = useMutation(api.sladesh.genererUploadUrl);
   const registrerBevis = useMutation(api.sladesh.registrerBevis);
@@ -138,6 +143,7 @@ export function SladeshOvertagelse({
   const andelTilbage = Math.min(Math.max(tilbage / SLADESH_TIME_LIMIT_MS, 0), 1);
 
   const trin = TRIN[udfordring.phase];
+  const erKampskilt = udfordring.phase === "intro" && !udloebet;
 
   /** Handlingen bag trinnets ene knap. */
   const videre = () => {
@@ -153,7 +159,7 @@ export function SladeshOvertagelse({
       case "empty_captured":
         return void koer(async () => {
           await afslut({ challengeId: udfordring._id });
-          onAfgjort("Sladesh gennemført 🍺");
+          onKlaret();
         });
     }
   };
@@ -192,19 +198,28 @@ export function SladeshOvertagelse({
             en ring, der løber tom, mærkes — og det er dét, fristen skal
             føles som. Tallet står stadig inde i den: man skal kunne se, at
             der er halvandet minut tilbage, ikke bare at der er lidt. */}
-        <div className={udloebet ? "urring udloebet" : "urring"}>
-          <Fremdriftsring
-            andel={andelTilbage}
-            stoerrelse={UR_STOERRELSE}
-            tykkelse={UR_TYKKELSE}
-            farve="var(--urfarve)"
-            srLabel={`${formatUr(tilbage)} tilbage`}
-          >
-            <span className="ringtal">{formatUr(tilbage)}</span>
-          </Fremdriftsring>
-        </div>
+        {erKampskilt ? (
+          <Kampskilt udfordring={udfordring} />
+        ) : (
+          <div className={udloebet ? "urring udloebet" : "urring"}>
+            <Fremdriftsring
+              andel={andelTilbage}
+              stoerrelse={UR_STOERRELSE}
+              tykkelse={UR_TYKKELSE}
+              farve="var(--urfarve)"
+              srLabel={`${formatUr(tilbage)} tilbage`}
+            >
+              <span className="ringtal">{formatUr(tilbage)}</span>
+            </Fremdriftsring>
+          </div>
+        )}
 
-        <h1 id="overtagelsestitel">{udfordring.senderName} har sladeshet dig</h1>
+        <h1 id="overtagelsestitel">{kort(udfordring.senderName)} har sladeshet dig</h1>
+        {erKampskilt && (
+          <p className="kampur">
+            <strong>{formatUr(tilbage)}</strong> tilbage
+          </p>
+        )}
 
         {udloebet ? (
           <p className="under">Tiden er løbet ud. Den er talt som fejlet.</p>
@@ -214,22 +229,28 @@ export function SladeshOvertagelse({
           <p className="under">Afgjort.</p>
         ) : (
           <>
-            <div className="trinbjaelke" aria-hidden="true">
-              {FASER.map((fase, nummer) => (
-                <span
-                  key={fase}
-                  className={
-                    nummer <= FASER.indexOf(udfordring.phase)
-                      ? "trinfelt naaet"
-                      : "trinfelt"
-                  }
-                />
-              ))}
-            </div>
+            {/* Ikke på kampskiltet: dér er der én ting at gøre, og pladsen
+                er til de to navne. */}
+            {!erKampskilt && (
+              <div className="trinbjaelke" aria-hidden="true">
+                {FASER.map((fase, nummer) => (
+                  <span
+                    key={fase}
+                    className={
+                      nummer <= FASER.indexOf(udfordring.phase)
+                        ? "trinfelt naaet"
+                        : "trinfelt"
+                    }
+                  />
+                ))}
+              </div>
+            )}
             <div role="status">
-              <p className="etiket">
-                Trin {FASER.indexOf(udfordring.phase) + 1} af {FASER.length}
-              </p>
+              {!erKampskilt && (
+                <p className="etiket">
+                  Trin {FASER.indexOf(udfordring.phase) + 1} af {FASER.length}
+                </p>
+              )}
               <p className="trintekst">{trin.tekst}</p>
             </div>
             {trin.note !== undefined && <p className="hjaelp">{trin.note}</p>}
