@@ -43,6 +43,7 @@ import { Onboarding } from "./ui/Onboarding";
 import { Opstart } from "./ui/Opstart";
 import { Personkort } from "./ui/Personkort";
 import { SladeshOvertagelse } from "./ui/SladeshOvertagelse";
+import { Sladeshudfald } from "./ui/Sladeshudfald";
 import { Stilling } from "./ui/Stilling";
 import { Straffehjul } from "./ui/Straffehjul";
 import { VANER_ARGUMENTER } from "./ui/vaner";
@@ -300,7 +301,17 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const [valgtPerson, setValgtPerson] = useState<Id<"users"> | undefined>();
   // `logId` er valgfri: en logning kan fortrydes, en afgjort Sladesh kan ikke.
   const [kvittering, setKvittering] = useState<
-    { id: number; tekst: string; logId?: Id<"drinkLogs">; vaegt?: number } | undefined
+    | {
+        id: number;
+        tekst: string;
+        logId?: Id<"drinkLogs">;
+        vaegt?: number;
+        /** Fortryd uden om serveren: det, der står, er ikke sket endnu. */
+        onFortryd?: () => void;
+        /** Undervejs til serveren. Er nettet væk, skal det siges. */
+        undervejs?: boolean;
+      }
+    | undefined
   >();
   const kvitteringNummer = useRef(0);
   /**
@@ -311,6 +322,81 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
    * så den ene.
    */
   const [oplaasninger, setOplaasninger] = useState<string[]>([]);
+
+  /**
+   * En Sladesh, der er trykket afsted, men ikke sendt endnu.
+   *
+   * Ét tryk brugte den ene Sladesh, man har i en halv dag, og modtagerens
+   * telefon ringede med det samme. En sendt Sladesh kan ikke kaldes tilbage,
+   * så fortrydelsen ligger FØR afsendelsen: den venter, så længe kvitteringen
+   * står der.
+   *
+   * Den ligger i skallen og ikke på personkortet, som lukker på trykket. Kun
+   * Fortryd kan stoppe den. Mister man kvitteringen — fordi man logger en
+   * genstand eller lægger telefonen væk — går den afsted med det samme.
+   */
+  const sendSladesh = useMutation(api.sladesh.sendSladesh);
+  const ventendeSladesh = useRef<(() => void) | undefined>(undefined);
+  const sendVentende = () => ventendeSladesh.current?.();
+
+  useEffect(() => {
+    const naarSkjult = () => {
+      if (document.hidden) ventendeSladesh.current?.();
+    };
+    document.addEventListener("visibilitychange", naarSkjult);
+    return () => {
+      document.removeEventListener("visibilitychange", naarSkjult);
+      ventendeSladesh.current?.();
+    };
+  }, []);
+
+  const sendSladeshOmLidt = (
+    modtagerId: Id<"users">,
+    navn: string,
+    kanal: Id<"kanaler"> | undefined,
+  ) => {
+    if (ventendeSladesh.current !== undefined) return;
+    const nummer = ++kvitteringNummer.current;
+    const idempotencyKey = crypto.randomUUID();
+
+    const send = () => {
+      clearTimeout(timer);
+      ventendeSladesh.current = undefined;
+      setKvittering((forrige) =>
+        forrige === undefined || forrige.id === nummer
+          ? { id: nummer, tekst: `Sender til ${navn} …`, undervejs: true }
+          : forrige,
+      );
+      sendSladesh({ recipientId: modtagerId, channelId: kanal, idempotencyKey }).then(
+        () =>
+          setKvittering((forrige) =>
+            forrige === undefined || forrige.id === nummer
+              ? { id: nummer, tekst: `Sladesh sendt til ${navn} 🍺` }
+              : forrige,
+          ),
+        // En afvist Sladesh skal altid ses, også oven i en anden kvittering.
+        // Ellers tror man, den er sendt.
+        (fejl: unknown) =>
+          setKvittering({
+            id: ++kvitteringNummer.current,
+            tekst: `Sladesh ikke sendt: ${fejltekst(fejl)}`,
+          }),
+      );
+    };
+    // Lidt før kvitteringens eget ur, så den ikke når at blinke væk.
+    const timer = setTimeout(send, KVITTERING_MS - 100);
+    ventendeSladesh.current = send;
+
+    setKvittering({
+      id: nummer,
+      tekst: `Sender til ${navn} …`,
+      onFortryd: () => {
+        clearTimeout(timer);
+        ventendeSladesh.current = undefined;
+        setKvittering({ id: ++kvitteringNummer.current, tekst: "Ikke sendt" });
+      },
+    });
+  };
 
   /**
    * Tager imod en logning, FØR serveren har svaret.
@@ -328,6 +414,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     vaegt: number,
     svar: Promise<LogDrinkResultat>,
   ) => {
+    sendVentende();
     const nummer = ++kvitteringNummer.current;
     setKvittering({ id: nummer, tekst: `${navn} logget`, vaegt });
 
@@ -532,16 +619,11 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           </button>
         )}
 
-        {aktivSladesh !== undefined &&
-          aktivSladesh !== null &&
-          aktivSladesh.senderId === mig._id && (
-            <div className="venterbjaelke">
-              🍺 Venter på at {aktivSladesh.recipientName} gennemfører
-              <span className="ur">
-                <Ur deadlineAt={aktivSladesh.deadlineAt} />
-              </span>
-            </div>
-          )}
+        <Sladeshudfald
+          minUserId={mig._id}
+          aktiv={aktivSladesh}
+          onVaelgPerson={setValgtPerson}
+        />
 
         {fane === "kanal" ? (
           !harKanal || channelId === undefined ? (
@@ -636,9 +718,12 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
 
       {kvittering !== undefined && (
         <Kvittering
+          key={kvittering.id}
           tekst={kvittering.tekst}
           logId={kvittering.logId}
           vaegt={kvittering.vaegt}
+          undervejs={kvittering.undervejs}
+          onFortryd={kvittering.onFortryd}
           channelId={channelId}
           minUserId={mig._id}
           onFaerdig={() => setKvittering(undefined)}
@@ -674,8 +759,11 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         <Personkort
           userId={valgtPerson}
           minUserId={mig._id}
-          channelId={channelId}
           onLuk={() => setValgtPerson(undefined)}
+          onSendSladesh={(navn) => {
+            sendSladeshOmLidt(valgtPerson, navn, channelId);
+            setValgtPerson(undefined);
+          }}
         />
       )}
     </div>
@@ -704,6 +792,8 @@ function Kvittering({
   tekst,
   logId,
   vaegt,
+  undervejs,
+  onFortryd,
   channelId,
   minUserId,
   onFaerdig,
@@ -712,6 +802,9 @@ function Kvittering({
   logId?: Id<"drinkLogs">;
   /** Hvad logningen vejede i stillingen. Bruges til at trække den fra igen. */
   vaegt?: number;
+  undervejs?: boolean;
+  /** Står i stedet for at fjerne en logning. */
+  onFortryd?: () => void;
   channelId?: Id<"kanaler">;
   minUserId?: Id<"users">;
   onFaerdig: () => void;
@@ -748,6 +841,7 @@ function Kvittering({
   const [fejl, setFejl] = useState<string | undefined>();
 
   const fortryd = async () => {
+    if (onFortryd !== undefined) return onFortryd();
     if (logId === undefined) return;
     setArbejder(true);
     try {
@@ -763,7 +857,8 @@ function Kvittering({
   // bliver den liggende i Convex' kø — og så skal der ikke stå "logget",
   // som om alt var i orden, mens Fortryd mangler uden forklaring.
   const venterPaaNet =
-    vaegt !== undefined && logId === undefined && !forbindelse.isWebSocketConnected;
+    (undervejs === true || (vaegt !== undefined && logId === undefined)) &&
+    !forbindelse.isWebSocketConnected;
 
   return (
     <div className="kvittering glas" role="status">
@@ -773,7 +868,7 @@ function Kvittering({
           <span className="note">Sendes, når der er dækning igen</span>
         )}
       </span>
-      {fejl === undefined && logId !== undefined && (
+      {fejl === undefined && (logId !== undefined || onFortryd !== undefined) && (
         <button disabled={arbejder} onClick={() => void fortryd()}>
           Fortryd
         </button>
@@ -781,7 +876,7 @@ function Kvittering({
       {/* `key`: uret starter forfra i skallen, når Fortryd kommer frem, og når
           en fejl skifter teksten ud. Stregen skal følge med. */}
       <span
-        key={`${logId ?? "venter"}:${tekst}`}
+        key={`${logId ?? (undervejs ? "undervejs" : "venter")}:${tekst}`}
         className="tidslinje"
         aria-hidden="true"
       />
