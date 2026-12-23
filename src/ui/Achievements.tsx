@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { AchievementVisning } from "../../convex/achievements";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Ark } from "./Ark";
+import { Maerkebillede } from "./Maerkebillede";
 
 /**
  * Trofæhylden.
@@ -203,7 +204,7 @@ function Badgebillede({
 }) {
   return (
     <span className={lille ? "badgebillede lille" : "badgebillede"}>
-      <img src={achievement.image} alt="" loading="lazy" />
+      <Maerkebillede image={achievement.image} emoji={achievement.emoji} doven />
       {achievement.count > 1 && <span className="antal">×{achievement.count}</span>}
     </span>
   );
@@ -224,7 +225,7 @@ function Detalje({
             achievement.unlocked ? "badgebillede stor" : "badgebillede stor laast"
           }
         >
-          <img src={achievement.image} alt="" />
+          <Maerkebillede image={achievement.image} emoji={achievement.emoji} />
         </span>
         {achievement.unlocked ? (
           <span className="maerkat optjent">

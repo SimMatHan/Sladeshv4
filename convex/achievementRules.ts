@@ -1,5 +1,6 @@
 import type { Aggregat } from "./drinkRules";
 import { variantNoegle } from "./drinkRules";
+import { getDrinkDayStart } from "./constants";
 
 /**
  * Achievements: definitioner og oplåsningslogik.
@@ -50,7 +51,22 @@ export type AchievementType =
   | "streak"
   /** Klokkeslæt frem for mængde. Måles på runnets logninger. */
   | "time_specific"
+  /**
+   * De fire nedenfor hører til AFTENEN og ikke til runnet. Nulstillede man sit
+   * run, ville "nul genstande" ellers være sandt igen efter ti øl. Se
+   * `erDagbaseret`.
+   */
+  | "dag_alkoholfri"
+  | "sladesh_haevn"
+  | "sladesh_falderebet"
+  | "comeback"
   | "manual";
+
+/** "På falderebet": så lidt må der højst være tilbage af fristen. */
+export const FALDEREB_MS = 2 * 60 * 1000;
+
+/** "Comeback": så mange drikkedage skal der mindst være gået siden sidst. */
+export const COMEBACK_DAGE = 30;
 
 /**
  * Vinduet for "Sidste mand ud": fra og med kl. 04, til men ikke med kl. 06.
@@ -72,7 +88,11 @@ export type Achievement = {
   title: string;
   description: string;
   howToGet: string;
-  image: string;
+  /**
+   * Udeladt, indtil der findes et billede. Så vises `emoji` i stedet, og den
+   * skal derfor være sat. `npm run test:logic` holder øje med begge dele.
+   */
+  image?: string;
   emoji?: string;
   threshold?: number;
   /**
@@ -88,6 +108,8 @@ export type Achievement = {
   categoryId?: string;
   /** Variantnavn, fx "Cigaret". Bruges sammen med `categoryId`. */
   variation?: string;
+  /** Flere varianter, der tæller lige meget, fx vand og sodavand. */
+  variationer?: readonly string[];
   requiredCategories?: readonly string[];
   repeatable?: boolean;
 };
@@ -254,6 +276,69 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     // Stimen står allerede på Mig-fanen som ugestribe, så fremdriften er
     // synlig hele vejen.
   },
+
+  // ---------------------------------------------------------------------
+  // Fem om vand, venner og at være væk lidt. Ingen af dem bliver lettere at
+  // få af at drikke mere eller hurtigere.
+  //
+  // De har ikke billeder endnu og viser deres emoji. Kommer der et, lægges
+  // filen i public/assets/achievements/, og `image` sættes her.
+  // ---------------------------------------------------------------------
+
+  {
+    id: "vandmanden",
+    type: "run_specific_variation",
+    categoryId: "other",
+    variation: "Vand",
+    threshold: 5,
+    title: "Vandmanden",
+    description: "Fem vand på én aften. Dig i morgen siger tusind tak.",
+    howToGet: "Log 5 vand på én aften.",
+    emoji: "💧",
+    repeatable: true,
+  },
+  {
+    id: "chauffoeren",
+    type: "dag_alkoholfri",
+    categoryId: "other",
+    variationer: ["Vand", "Sodavand"],
+    threshold: 3,
+    title: "Chaufføren",
+    description: "Tre glas og nul genstande. Du er aftenens vigtigste person.",
+    howToGet: "Log 3 vand eller sodavand på en aften, hvor du ingen genstande har fået.",
+    emoji: "🚗",
+    repeatable: true,
+  },
+  {
+    id: "haevneren",
+    type: "sladesh_haevn",
+    threshold: 1,
+    title: "Hævneren",
+    description: "Du fik en Sladesh og sendte en retur. Så er I lige. Næsten.",
+    howToGet: "Send en Sladesh til en, der har sladeshet dig samme aften.",
+    emoji: "🗡️",
+    repeatable: true,
+  },
+  {
+    id: "falderebet",
+    type: "sladesh_falderebet",
+    threshold: 1,
+    title: "På falderebet",
+    description: "Under to minutter tilbage. Du havde styr på det. Vist nok.",
+    howToGet: "Gennemfør en Sladesh i de sidste to minutter, før tiden løber ud.",
+    emoji: "⏳",
+    repeatable: true,
+  },
+  {
+    id: "comeback",
+    type: "comeback",
+    threshold: 1,
+    title: "Comeback",
+    description: "En hel måned væk, og så stod du der igen. Du var savnet.",
+    howToGet: "Tag i byen igen efter mindst 30 dages pause.",
+    emoji: "🧟",
+    repeatable: true,
+  },
 ] as const;
 
 /**
@@ -320,12 +405,89 @@ export type Maalinger = {
    * mellem fire og seks" bruge uden at ændre noget her.
    */
   natteLogninger: number;
+
+  /** Starten på drikkedagen. Rykker sig IKKE ved en nulstilling. */
+  dagStart: number;
+  /** Alt fra drikkedagen, også det fra før en nulstilling. */
+  dag: Aggregat;
+  /** Sladesh sendt i dag til en, man selv havde fået en af. Se `taelHaevn`. */
+  haevn: number;
+  /** Sladesh gennemført i dag lige før fristen. Se `taelFalderebet`. */
+  falderebet: number;
+  /** 1, hvis i dag er første gang ude efter en lang pause. Ellers 0. */
+  comeback: number;
 };
+
+/** Den del af en Sladesh, reglerne nedenfor ser på. */
+export type SladeshLite = {
+  senderId: string;
+  recipientId: string;
+  createdAt: number;
+  deadlineAt: number;
+  completedAt?: number;
+};
+
+/**
+ * Hvor mange af de sendte gik til en, man selv havde fået en af?
+ *
+ * Kun hvis den kom FØRST. Sender man til en, der først senere sladesher
+ * tilbage, er det den anden, der har hævnet sig.
+ */
+export function taelHaevn(
+  sendte: readonly SladeshLite[],
+  modtagne: readonly SladeshLite[],
+  dagStart: number,
+): number {
+  return sendte.filter(
+    (sendt) =>
+      sendt.createdAt >= dagStart &&
+      modtagne.some(
+        (fik) =>
+          fik.senderId === sendt.recipientId &&
+          fik.createdAt >= dagStart &&
+          fik.createdAt < sendt.createdAt,
+      ),
+  ).length;
+}
+
+/**
+ * Hvor mange blev gennemført med højst `FALDEREB_MS` tilbage?
+ *
+ * Målt på, hvornår den blev AFSLUTTET, ikke sendt: en Sladesh fra kl. 9.45 kan
+ * gennemføres kl. 10.10, og så hører den til den nye drikkedag.
+ */
+export function taelFalderebet(
+  modtagne: readonly SladeshLite[],
+  dagStart: number,
+): number {
+  return modtagne.filter(({ completedAt, deadlineAt }) => {
+    if (completedAt === undefined || completedAt < dagStart) return false;
+    const tilbage = deadlineAt - completedAt;
+    return tilbage >= 0 && tilbage <= FALDEREB_MS;
+  }).length;
+}
+
+/**
+ * Er i dag et comeback?
+ *
+ * Målt i drikkedage og ikke i timer: 30 dage er 30 dage, uanset om man gik
+ * hjem kl. 02 dengang og startede kl. 21 nu. Afrundet, fordi der er 23 eller 25
+ * timer i døgnet, når uret stilles.
+ *
+ * Uden en tidligere genstand er det ikke et comeback, men en debut.
+ */
+export function erComeback(dagStart: number, forrigeGenstand?: number): boolean {
+  if (forrigeGenstand === undefined) return false;
+  const dage = Math.round((dagStart - getDrinkDayStart(forrigeGenstand)) / DOEGN_MS);
+  return dage >= COMEBACK_DAGE;
+}
+
+const DOEGN_MS = 24 * 60 * 60 * 1000;
 
 /** Den tilstand der allerede står i `achievements`-tabellen. */
 export type EksisterendeRaekke = {
   count: number;
-  /** Runnet der udløste den seneste oplåsning. Kun for run-baserede. */
+  /** Runnet eller aftenen, der udløste den seneste oplåsning. */
   lastRunStart?: number;
 };
 
@@ -342,6 +504,31 @@ export function erRunbaseret(def: Achievement): boolean {
     // aften er en ny chance — præcis som Obeerma.
     def.type === "time_specific"
   );
+}
+
+/**
+ * Achievements der hører til én AFTEN. De kan opnås igen i morgen, men ikke ved
+ * at nulstille.
+ */
+export function erDagbaseret(def: Achievement): boolean {
+  return (
+    def.type === "dag_alkoholfri" ||
+    def.type === "sladesh_haevn" ||
+    def.type === "sladesh_falderebet" ||
+    def.type === "comeback"
+  );
+}
+
+/**
+ * Hvornår begyndte det vindue, achievementet måles i?
+ *
+ * `undefined` er livstiden. For de andre afgør starten, om man kan få den igen:
+ * kun hvis vinduet er nyere end det, der udløste den sidst.
+ */
+function vindueStart(def: Achievement, maal: Maalinger): number | undefined {
+  if (erRunbaseret(def)) return maal.runStart;
+  if (erDagbaseret(def)) return maal.dagStart;
+  return undefined;
 }
 
 /** Den værdi der måles mod tærsklen. */
@@ -393,6 +580,26 @@ export function maalFor(def: Achievement, maal: Maalinger): number {
     case "time_specific":
       return maal.natteLogninger;
 
+    // Én genstand, og tallet er nul. Den kan ikke tages tilbage, når den først
+    // er givet, men man kan ikke nå den efter den første øl.
+    case "dag_alkoholfri":
+      if (maal.dag.genstande > 0) return 0;
+      return (def.variationer ?? []).reduce(
+        (sum, variation) =>
+          sum +
+          (maal.dag.perVariant[variantNoegle(def.categoryId ?? "", variation)] ?? 0),
+        0,
+      );
+
+    case "sladesh_haevn":
+      return maal.haevn;
+
+    case "sladesh_falderebet":
+      return maal.falderebet;
+
+    case "comeback":
+      return maal.comeback;
+
     case "manual":
       return 0;
   }
@@ -418,7 +625,7 @@ export type Oplaasning = {
   achievementId: string;
   /** Den nye værdi for `count` på rækken. */
   nyCount: number;
-  /** Sættes kun for run-baserede achievements. */
+  /** Starten på runnet eller aftenen. Mangler for dem, der måles på livstiden. */
   lastRunStart?: number;
 };
 
@@ -443,6 +650,7 @@ export type Oplaasning = {
  *   nulstille, kom den ikke igen, selvom det var to forskellige runs. Her
  *   sammenlignes runnets STARTTIDSPUNKT, som flytter sig både ved en
  *   nulstilling og ved drikkedagens skift kl. 10:00.
+ * - **Dagbaserede**: som de run-baserede, men kun ved drikkedagens skift.
  */
 export function beregnOplaasninger(
   maal: Maalinger,
@@ -456,7 +664,7 @@ export function beregnOplaasninger(
     const vaerdi = maalFor(def, maal);
     if (!erOpnaaet(def, vaerdi)) continue;
 
-    const runbaseret = erRunbaseret(def);
+    const start = vindueStart(def, maal);
     const raekke = eksisterende[def.id];
 
     if (raekke === undefined) {
@@ -472,26 +680,26 @@ export function beregnOplaasninger(
       // Et run tæller altid som ÉN oplåsning, uanset hvor langt over
       // tærsklen man kom — og en ikke-gentagelig kan pr. definition kun
       // stå på 1.
-      const kumulativ = !runbaseret && def.repeatable === true;
+      const kumulativ = start === undefined && def.repeatable === true;
       oplaasninger.push({
         achievementId: def.id,
         nyCount: kumulativ ? Math.floor(vaerdi / taerskelFor(def)) : 1,
-        ...(runbaseret ? { lastRunStart: maal.runStart } : {}),
+        ...(start !== undefined ? { lastRunStart: start } : {}),
       });
       continue;
     }
 
     if (def.repeatable !== true) continue;
 
-    if (runbaseret) {
+    if (start !== undefined) {
       // Et nyt run — altså et der starter senere end det der sidst udløste
       // oplåsningen. `undefined` betyder en række fra før denne fase (eller
       // fra migreringen), og så tæller det som nyt.
-      if ((raekke.lastRunStart ?? -1) >= maal.runStart) continue;
+      if ((raekke.lastRunStart ?? -1) >= start) continue;
       oplaasninger.push({
         achievementId: def.id,
         nyCount: raekke.count + 1,
-        lastRunStart: maal.runStart,
+        lastRunStart: start,
       });
       continue;
     }
@@ -547,7 +755,8 @@ function fremdriftMod(
   threshold: number,
   count: number,
 ): number {
-  const kumulativ = !erRunbaseret(def) && def.repeatable === true;
+  const kumulativ =
+    !erRunbaseret(def) && !erDagbaseret(def) && def.repeatable === true;
   const rest = kumulativ ? raa - count * threshold : raa;
   return Math.min(Math.max(rest, 0), threshold);
 }

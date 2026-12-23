@@ -135,12 +135,16 @@ import {
   beregnFremdrift,
   beregnOplaasninger,
   erOpnaaet,
+  erComeback,
+  erDagbaseret,
   erRunbaseret,
   findAchievement,
   maalFor,
   naesteMilepael,
   taerskelFor,
   type Maalinger,
+  taelFalderebet,
+  taelHaevn,
 } from "../convex/achievementRules.ts";
 import cronsModul from "../convex/crons.ts";
 import {
@@ -2051,11 +2055,21 @@ console.log("\n[Logic] achievements");
     checkIns: 0,
     aktuelStime: 0,
     natteLogninger: 0,
+    dagStart: runStart,
+    dag: tomtAggregat,
+    haevn: 0,
+    falderebet: 0,
+    comeback: 0,
     ...over,
   });
 
   // Definitionerne selv.
-  check("alle tolv achievements er med", ACHIEVEMENTS.length, 12);
+  check("alle sytten achievements er med", ACHIEVEMENTS.length, 17);
+  check(
+    "intet id bruges to gange",
+    new Set(ACHIEVEMENTS.map((a) => a.id)).size,
+    ACHIEVEMENTS.length,
+  );
   check("Top Donor er manuel", findAchievement("top_donor")?.type, "manual");
   check(
     "Mr. Worldwides tærskel er antallet af kategorier",
@@ -2457,6 +2471,121 @@ console.log("\n[Logic] levende stime");
   );
 }
 
+console.log("\n[Logic] fem achievements om vand, venner og pauser");
+{
+  const dagStart = cest("2026-08-16T10:00:00");
+  const tomt = { genstande: 0, perKategori: {}, perVariant: {} };
+  const maal = (over: Partial<Maalinger>): Maalinger => ({
+    totalRunResets: 0,
+    runStart: dagStart,
+    run: tomt,
+    livstid: tomt,
+    sladeshFejlet: 0,
+    checkIns: 0,
+    aktuelStime: 0,
+    natteLogninger: 0,
+    dagStart,
+    dag: tomt,
+    haevn: 0,
+    falderebet: 0,
+    comeback: 0,
+    ...over,
+  });
+  const ids = (m: Maalinger, har = {}) => beregnOplaasninger(m, har).map((o) => o.achievementId);
+  const log = (categoryId: string, variationName: string, sizeMultiplier?: number) => ({
+    categoryId,
+    variationName,
+    sizeMultiplier,
+    timestamp: dagStart,
+  });
+  const vand = log("other", "Vand");
+  const sodavand = log("other", "Sodavand");
+  const oel = log("beer", "Tuborg");
+
+  // Vandmanden.
+  check("fire vand er ikke nok", ids(maal({ run: byggAggregat([vand, vand, vand, vand]) })), []);
+  check("fem vand giver Vandmanden", ids(maal({ run: byggAggregat([vand, vand, vand, vand, vand]) })), ["vandmanden"]);
+
+  // Chaufføren.
+  check("vand og sodavand tæller sammen", ids(maal({ dag: byggAggregat([vand, sodavand, vand]) })), ["chauffoeren"]);
+  check("to er ikke nok", ids(maal({ dag: byggAggregat([vand, sodavand]) })), []);
+  check("én øl, og man er ikke chauffør", ids(maal({ dag: byggAggregat([vand, sodavand, vand, oel]) })), []);
+  check(
+    "en fortrudt øl er en øl, man ikke fik",
+    ids(maal({ dag: byggAggregat([vand, oel, log("beer", "Tuborg", -1), vand, vand]) })),
+    ["chauffoeren"],
+  );
+  // Runnet er tomt efter en nulstilling. Aftenen er ikke.
+  check(
+    "en nulstilling gør ingen til chauffør",
+    ids(maal({ run: byggAggregat([vand, vand, vand]), dag: byggAggregat([oel, vand, vand, vand]) })),
+    [],
+  );
+
+  // Aftenbaseret: igen i morgen, men ikke efter en nulstilling.
+  const chauffoer = findAchievement("chauffoeren")!;
+  const vandAften = { dag: byggAggregat([vand, vand, vand]) };
+  check("Chaufføren er dagbaseret", [erDagbaseret(chauffoer), erRunbaseret(chauffoer)], [true, false]);
+  check(
+    "samme aften, nyt run: ikke igen",
+    ids(maal({ ...vandAften, runStart: dagStart + 3_600_000 }), { chauffoeren: { count: 1, lastRunStart: dagStart } }),
+    [],
+  );
+  check(
+    "næste aften: nummer to",
+    beregnOplaasninger(maal({ ...vandAften, dagStart: dagStart + 86_400_000 }), {
+      chauffoeren: { count: 1, lastRunStart: dagStart },
+    }),
+    [{ achievementId: "chauffoeren", nyCount: 2, lastRunStart: dagStart + 86_400_000 }],
+  );
+  check(
+    "fremdriften trækker ikke gamle aftener fra",
+    beregnFremdrift(maal({ dag: byggAggregat([vand, vand]) }), { chauffoeren: { count: 4 } }).find(
+      (f) => f.achievementId === "chauffoeren",
+    )?.current,
+    2,
+  );
+
+  // Hævneren.
+  const min = 60_000;
+  const sladesh = (senderId: string, recipientId: string, efter: number, afsluttet?: number) => ({
+    senderId,
+    recipientId,
+    createdAt: dagStart + efter * min,
+    deadlineAt: dagStart + (efter + 30) * min,
+    completedAt: afsluttet === undefined ? undefined : dagStart + afsluttet * min,
+  });
+  const fikAfBo = sladesh("bo", "mig", 60);
+  check("svar til Bo er hævn", taelHaevn([sladesh("mig", "bo", 100)], [fikAfBo], dagStart), 1);
+  check("en til Ida er ikke", taelHaevn([sladesh("mig", "ida", 100)], [fikAfBo], dagStart), 0);
+  check("den, der sendte først, hævner sig ikke", taelHaevn([sladesh("mig", "bo", 30)], [fikAfBo], dagStart), 0);
+  check("gårsdagens er glemt", taelHaevn([sladesh("mig", "bo", 100)], [sladesh("bo", "mig", -60)], dagStart), 0);
+  check("Hævneren låses op", ids(maal({ haevn: 1 })), ["haevneren"]);
+
+  // På falderebet. Fristen er 30 minutter efter afsendelsen.
+  const fald = (efter: number, afsluttet?: number) =>
+    taelFalderebet([sladesh("bo", "mig", efter, afsluttet)], dagStart);
+  check("1 minut tilbage tæller", fald(60, 89), 1);
+  check("præcis 2 minutter tæller", fald(60, 88), 1);
+  check("3 minutter tilbage gør ikke", fald(60, 87), 0);
+  check("en, der aldrig blev gennemført, gør ikke", fald(60), 0);
+  check("sendt før kl. 10, klaret efter: tæller i dag", fald(-20, 9), 1);
+  check("klaret før kl. 10: hører til i går", fald(-40, -11), 0);
+  check("På falderebet låses op", ids(maal({ falderebet: 1 })), ["falderebet"]);
+
+  // Comeback.
+  check("30 dage er et comeback", erComeback(dagStart, cest("2026-07-17T23:00:00")), true);
+  check("29 dage er ikke", erComeback(dagStart, cest("2026-07-18T23:00:00")), false);
+  check("kl. 03 hører til aftenen før", erComeback(dagStart, cest("2026-07-18T03:00:00")), true);
+  check("ingen tidligere genstand er en debut", erComeback(dagStart, undefined), false);
+  check(
+    "30 dage hen over vintertid",
+    erComeback(cet("2026-11-10T10:00:00"), cest("2026-10-11T22:00:00")),
+    true,
+  );
+  check("Comeback låses op", ids(maal({ comeback: 1 })), ["comeback"]);
+}
+
 console.log("\n[Logic] achievement-billeder");
 {
   /*
@@ -2472,6 +2601,11 @@ console.log("\n[Logic] achievement-billeder");
    * Det her er den billigste måde at binde de to sammen.
    */
   for (const def of ACHIEVEMENTS) {
+    // Uden billede viser appen emojien. Mangler begge, er mærket tomt.
+    if (def.image === undefined) {
+      check(`${def.id}: har en emoji, mens billedet mangler`, def.emoji !== undefined, true);
+      continue;
+    }
     const sti = `public${def.image}`;
     check(`${def.id}: ${def.image} findes`, existsSync(sti), true);
   }
@@ -2501,6 +2635,7 @@ console.log("\n[Logic] achievement-billeder");
   ];
 
   for (const def of ACHIEVEMENTS) {
+    if (def.image === undefined) continue;
     const sti = `public${def.image}`;
     if (!existsSync(sti)) continue;
 

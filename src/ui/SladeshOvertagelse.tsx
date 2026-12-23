@@ -44,8 +44,8 @@ export function SladeshOvertagelse({
    * — og man ville stå tilbage uden at vide, om det gik godt.
    */
   onAfgjort: (besked: string) => void;
-  /** Gennemført. Skallen viser de to billeder med stempel. */
-  onKlaret: () => void;
+  /** Gennemført, og hvad det låste op. Skallen viser de to billeder med stempel. */
+  onKlaret: (nyeAchievements: string[]) => void;
 }) {
   const genererUploadUrl = useMutation(api.sladesh.genererUploadUrl);
   const registrerBevis = useMutation(api.sladesh.registrerBevis);
@@ -147,8 +147,8 @@ export function SladeshOvertagelse({
         return tagBillede("empty_captured");
       case "empty_captured":
         return void koer(async () => {
-          await afslut({ challengeId: udfordring._id });
-          onKlaret();
+          const { nyeAchievements } = await afslut({ challengeId: udfordring._id });
+          onKlaret(nyeAchievements);
         });
     }
   };

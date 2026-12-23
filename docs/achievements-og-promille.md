@@ -76,6 +76,11 @@ runnet, eller en kumulativ, der havde en pukkel til gode.
 | Sidste mand ud | Logninger kl. 04–06 | Runnet | Ét pr. run |
 | Stamgæst | `checkInCount` minus nulpunkt | Siden nulpunktet | Nej |
 | Ingen hviledag | `currentDayStreak` | Den aktuelle stime | Nej |
+| Vandmanden | Varianten `other::Vand` | Runnet | Ét pr. run |
+| Chaufføren | `Vand` + `Sodavand`, og nul genstande | **Aftenen** | Ét pr. aften |
+| Hævneren | Sladesh sendt til en, man fik en af | **Aftenen** | Ét pr. aften |
+| På falderebet | Sladesh gennemført med højst 2 min. tilbage | **Aftenen** | Ét pr. aften |
+| Comeback | Drikkedage siden forrige genstand (30) | **Aftenen** | Ét pr. aften |
 | Top Donor | — | — | Kun i hånden |
 
 De livstids-baserede er dem, der kan overraske: de måler på ALT hvad brugeren
@@ -94,6 +99,32 @@ kl. 04–06) læses med `localWallClock`, samme funktion som drikkedagens
 grænse — Convex kører i UTC, og kl. 04 dansk tid er kl. 02 eller 03 UTC alt
 efter årstid. Den er run-baseret, så tællingen sker kun på aftenens egne
 logninger og ikke på hele historikken.
+
+### Aftenen er ikke runnet
+
+Fire af mærkerne måles på **drikkedagen** og ikke på runnet (`erDagbaseret`).
+Et run starter forfra ved en nulstilling. Var Chaufføren run-baseret, kunne man
+drikke ti øl, nulstille og få den for tre vand. Starten på drikkedagen gemmes i
+samme felt som runnets, `lastRunStart`, og afgør, om mærket kan fås igen.
+
+**Hævneren** og **På falderebet** afgøres i `sendSladesh` og `afslutSladesh`, som
+derfor også returnerer `nyeAchievements`. Hævn kræver, at den anden sendte
+FØRST. Opgav eller missede man selv den Sladesh, tæller hævnen stadig.
+
+**Comeback** finder den forrige genstand i `drinkLogs`. `users.lastDrinkAt` er
+allerede flyttet til nu, når motoren kører. Vand, cigaretter og fortrudte
+genstande tæller ikke som at have været ude.
+
+Vandmanden og Chaufføren kender `Vand` og `Sodavand` på NAVNET, ligesom
+Puffminister kender `Cigaret`. Omdøbes de i kataloget, holder mærkerne op med at
+tælle.
+
+### Billeder
+
+Et mærke uden `image` viser sin `emoji` i en farvet ramme. For at give det et
+billede lægges filen i `public/assets/achievements/`, og `image` sættes i
+`convex/achievementRules.ts`. `npm run test:logic` tjekker, at filen findes, og at
+endelsen passer til indholdet.
 
 ### Nulpunktet: mærker der ikke må deles ud af historikken
 

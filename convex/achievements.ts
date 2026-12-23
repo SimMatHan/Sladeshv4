@@ -6,15 +6,19 @@ import {
   ACHIEVEMENTS,
   beregnFremdrift,
   beregnOplaasninger,
+  erComeback,
   findAchievement,
   naesteMilepael,
   NATTETIMER,
+  taelFalderebet,
+  taelHaevn,
   type EksisterendeRaekke,
   type Fremdrift,
   type Maalinger,
 } from "./achievementRules";
-import { getDrinkDayStart, localWallClock } from "./constants";
+import { getDrinkDayStart, isDrinkCategory, localWallClock } from "./constants";
 import { beregnRunStart, byggAggregat, type LogLite } from "./drinkRules";
+import { SLADESH_TIME_LIMIT_MS } from "./sladeshRules";
 import { levendeStime } from "./streaks";
 import { requireAdmin, requireCanViewUser, requireCurrentUser } from "./identity";
 
@@ -58,11 +62,51 @@ const KRAEVER_FULD_LIVSTID = ACHIEVEMENTS.some(
     def.categoryId === undefined,
 );
 
+/** Så langt tilbage i logningerne leder `forrigeGenstand` højst. */
+const FORRIGE_LOFT = 200;
+
+/**
+ * Hvornår fik brugeren sidst en genstand FØR i dag?
+ *
+ * `users.lastDrinkAt` kan ikke bruges: `logDrink` har allerede flyttet den til
+ * nu, når motoren kører.
+ *
+ * Læses bagfra og standser ved den første, så det er som regel én række. Vand og
+ * cigaretter springes over, og det samme gør en fortrudt genstand: modposten
+ * kommer først, når man læser bagfra, og peger på den, der ikke tæller. Loftet
+ * er for den, der har logget vand i årevis. Så findes der ikke noget svar, og så
+ * er det ikke et comeback.
+ */
+async function forrigeGenstand(
+  ctx: QueryCtx | MutationCtx,
+  userId: Id<"users">,
+  dayStart: number,
+): Promise<number | undefined> {
+  const fortrudte = new Set<Id<"drinkLogs">>();
+  let laest = 0;
+
+  for await (const log of ctx.db
+    .query("drinkLogs")
+    .withIndex("by_user_and_timestamp", (q) =>
+      q.eq("userId", userId).lt("timestamp", dayStart),
+    )
+    .order("desc")) {
+    if (++laest > FORRIGE_LOFT) return undefined;
+    if (log.removesLogId !== undefined) fortrudte.add(log.removesLogId);
+    if (log.isReset === true || !isDrinkCategory(log.categoryId)) continue;
+    // Modposter fra den gamle app mangler `removesLogId` og kendes på vægten.
+    if ((log.sizeMultiplier ?? 1) <= 0 || fortrudte.has(log._id)) continue;
+    return log.timestamp;
+  }
+  return undefined;
+}
+
 /**
  * Henter alt motoren skal måle på.
  *
- * To indekserede opslag: runnets logninger via `by_user_and_timestamp`, og
- * livstidstallene via `by_user_and_category` for de få kategorier der bruges.
+ * Indekserede opslag: dagens logninger via `by_user_and_timestamp`,
+ * livstidstallene via `by_user_and_category` for de få kategorier der bruges, og
+ * dagens Sladesh begge veje. Der er højst en håndfuld af dem på en aften.
  */
 export async function hentMaalinger(
   ctx: QueryCtx | MutationCtx,
@@ -119,9 +163,39 @@ export async function hentMaalinger(
     return time >= NATTETIMER.fra && time < NATTETIMER.til;
   }).length;
 
+  const dag = byggAggregat(dagensLogs);
+
+  const sendte = await ctx.db
+    .query("sladeshChallenges")
+    .withIndex("by_sender_and_created_at", (q) =>
+      q.eq("senderId", user._id).gte("createdAt", dayStart),
+    )
+    .collect();
+  // En hel frist længere tilbage: en Sladesh fra lige før kl. 10 kan være
+  // gennemført i dag.
+  const modtagne = await ctx.db
+    .query("sladeshChallenges")
+    .withIndex("by_recipient_and_created_at", (q) =>
+      q
+        .eq("recipientId", user._id)
+        .gte("createdAt", dayStart - SLADESH_TIME_LIMIT_MS),
+    )
+    .collect();
+
+  // Uden en genstand i dag er man ikke kommet tilbage endnu, og så er der ingen
+  // grund til at slå den forrige op.
+  const comeback =
+    dag.genstande > 0 &&
+    erComeback(dayStart, await forrigeGenstand(ctx, user._id, dayStart));
+
   return {
     totalRunResets: user.totalRunResets ?? 0,
     runStart,
+    dagStart: dayStart,
+    dag,
+    haevn: taelHaevn(sendte, modtagne, dayStart),
+    falderebet: taelFalderebet(modtagne, dayStart),
+    comeback: comeback ? 1 : 0,
     run: byggAggregat(runLogs),
     livstid: byggAggregat(livstidsLogs),
     sladeshFejlet: user.sladeshFailedCount ?? 0,
@@ -178,7 +252,7 @@ async function hentEksisterende(
 /**
  * Evaluerer og skriver nye oplåsninger for én bruger.
  *
- * Kaldes fra `logDrink` og `resetRun` i samme transaktion, så en oplåsning
+ * Kaldes fra `logDrink`, `resetRun` og Sladesh i samme transaktion, så en oplåsning
  * enten lander sammen med den handling der udløste den, eller slet ikke.
  *
  * Returnerer id'erne på det der blev låst op — så klienten kan vise en
@@ -248,7 +322,8 @@ export type AchievementVisning = {
   title: string;
   description: string;
   howToGet: string;
-  image: string;
+  /** Mangler, indtil der findes et billede. Vis `emoji` i stedet. */
+  image?: string;
   emoji?: string;
   repeatable: boolean;
   /** Manuelle achievements har ingen automatisk fremdrift. */

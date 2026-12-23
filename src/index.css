@@ -5181,16 +5181,28 @@ p.dagliste {
   font-size: var(--tekst-xl);
 }
 
-.badgebillede img {
+.badgebillede img,
+.maerkeemoji {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
+/* Et mærke uden billede. Tonet af appens farve, så det ligner et valg og ikke et
+   hul. */
+.maerkeemoji {
+  background: color-mix(in srgb, var(--accent) 40%, var(--flade-brik));
+}
+
+.maerkeemoji text {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 /* Låst: stadig synlig, men tydeligt ikke optjent endnu. */
-.badgeraekke .badgebillede img,
-.badgebillede.laast img {
+.badgeraekke .badgebillede > :first-child,
+.badgebillede.laast > :first-child {
   filter: grayscale(1);
   opacity: 0.45;
 }
