@@ -21,6 +21,8 @@ import { useRef, type KeyboardEvent } from "react";
 export type Fanevalg<T extends string> = {
   id: T;
   etiket: string;
+  /** Står over etiketten. Har én fane et, skal de alle have det. */
+  emoji?: string;
   /**
    * Den lille prik der siger "der er sket noget her".
    *
@@ -69,7 +71,9 @@ export function Faner<T extends string>({
   return (
     <div
       ref={striben}
-      className="segmenter"
+      className={
+        valg[0]?.emoji === undefined ? "segmenter" : "segmenter medemoji"
+      }
       role="tablist"
       aria-label={navn}
       onKeyDown={paaTast}
@@ -84,6 +88,11 @@ export function Faner<T extends string>({
           tabIndex={aktiv === fane.id ? 0 : -1}
           onClick={() => onVaelg(fane.id)}
         >
+          {fane.emoji !== undefined && (
+            <span className="segmentemoji" aria-hidden="true">
+              {fane.emoji}
+            </span>
+          )}
           {fane.etiket}
           {fane.prik === true && (
             <span className="prik">

@@ -1559,26 +1559,86 @@ input {
   font-size: var(--tekst-m);
 }
 
-/*
- * FYLDT chip — "dine sædvanlige" i logarket.
- *
- * De fire genveje er ikke fire muligheder blandt firs. De er dét, arket
- * åbner for at gøre, og de skal kunne rammes uden at læses. Mockuppen
- * fylder dem med accentfarven, mens katalogets chips står som omrids
- * (design/LogArk.dc.html: `#1B4D3E` mod `.chip`s `#F2EEE4`) — forskellen
- * på "det du plejer" og "alt det andet".
- */
-.chip.fyldt {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-tekst);
-  font-weight: var(--vaegt-medium);
+/* ---------------------------------------------------------- log-arket */
+
+/* Kataloget har altid samme mindstehøjde. Ellers rykker fanerne sig under
+   fingeren, når man går fra Øl med ni til Cider med tre. */
+.katalog {
+  align-content: flex-start;
+  min-height: calc((var(--tekst-m) * 1.45 + var(--luft-3) * 2 + 2px) * 4 + var(--luft-2) * 3);
 }
 
 /*
- * Søgefeltet i logarket. Står før alt andet, så det er dét, tommelfingeren
- * finder, hvis genvejene ikke rammer.
+ * Hylden. Klæber til bunden af det, der ruller, og er derfor massiv: den
+ * ligger oven på chips og inde i arkets glas.
  */
+.loghylde {
+  position: sticky;
+  bottom: calc(-1 * var(--luft-5));
+  display: grid;
+  gap: var(--luft-3);
+  margin: var(--luft-4) calc(-1 * var(--luft-3)) calc(-1 * var(--luft-5));
+  padding: var(--luft-3);
+  background: var(--flade);
+  border-top: 1px solid var(--kant);
+}
+
+/*
+ * "Samme igen". Appens hyppigste tryk, og derfor dens største knap: bred
+ * som arket og høj nok til at blive ramt uden at kigge.
+ */
+.igen {
+  display: flex;
+  align-items: center;
+  gap: var(--luft-4);
+  width: 100%;
+  min-height: calc(var(--tryk) + var(--luft-6));
+  padding: var(--luft-2) var(--luft-5);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-tekst);
+  text-align: left;
+  transition: transform var(--fart-hurtig) ease;
+}
+
+.igen:active {
+  transform: scale(0.98);
+}
+
+.igen .midt {
+  flex: 1;
+  min-width: 0;
+}
+
+.igenemoji {
+  font-size: var(--tekst-xxl);
+  line-height: 1;
+}
+
+.igentitel,
+.igennavn {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.igentitel {
+  font-weight: var(--vaegt-fed);
+}
+
+.igennavn {
+  font-size: var(--tekst-s);
+}
+
+.igen svg {
+  flex: 0 0 auto;
+  width: var(--ikon-stor);
+  height: var(--ikon-stor);
+}
+
+/* Søgefeltet i logarket. Øverst og ikke ved tommelen: det kræver alligevel
+   tastaturet, og så skal det og træfferne være over det. */
 .soegelinje {
   display: flex;
   align-items: center;
@@ -5457,6 +5517,39 @@ p.dagliste {
   /* Fladen bærer nu valget. En skygge oveni ville løfte en pille, der
      ikke ligger på noget. */
   box-shadow: none;
+}
+
+/*
+ * Faner med emoji: log-arkets seks kategorier. Et gitter og ikke en rulning,
+ * så alle seks kan ses på én gang. Emojien er det, man rammer efter; ordet
+ * er der til at være sikker.
+ */
+.ark .segmenter.medemoji {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--luft-1);
+  margin: 0 0 var(--luft-3);
+}
+
+.ark .medemoji .segment {
+  display: grid;
+  justify-items: center;
+  gap: var(--luft-1);
+  padding: var(--luft-2) 0;
+  border-radius: var(--radius);
+  background: none;
+  font-size: var(--tekst-xs);
+}
+
+.ark .medemoji .segment[aria-selected="true"] {
+  background: var(--flade-brik);
+  color: var(--tekst);
+}
+
+.segmentemoji {
+  font-size: var(--tekst-xl);
+  line-height: 1;
 }
 
 .ark .segmenter::-webkit-scrollbar {

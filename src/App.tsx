@@ -45,6 +45,7 @@ import { Personkort } from "./ui/Personkort";
 import { SladeshOvertagelse } from "./ui/SladeshOvertagelse";
 import { Stilling } from "./ui/Stilling";
 import { Straffehjul } from "./ui/Straffehjul";
+import { VANER_ARGUMENTER } from "./ui/vaner";
 
 /**
  * Kortet hentes dovent.
@@ -358,6 +359,11 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   // Ulæst-prikken på Chat-segmentet. Ét kald for alle ens Kanaler, så den
   // også kan bruges på kanalvælgeren, den dag den skal vise det.
   const ulaeste = useQuery(api.messages.getUlaeste, {});
+
+  // Svaret bruges ikke her. Opslaget holdes åbent, så "Samme igen" og de
+  // sædvanlige står der, når log-arket åbner, og ikke et sekund senere på
+  // et dårligt net. Arket kalder det samme; Convex henter kun én gang.
+  useQuery(api.drinkLogs.getDrinkLogsForUser, VANER_ARGUMENTER);
 
   // En NY udfordring skal altid tage skærmen, også selvom man minimerede den
   // forrige. Nøglen er udfordringens id, ikke om der er en.

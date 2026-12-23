@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -8,9 +8,12 @@ import { useCachetQuery } from "../lib/oejebliksbillede";
 import { vaegtForGenstand } from "../lib/optimistisk";
 import { useLogDrink } from "../lib/optimistiskeKald";
 import { Ark } from "./Ark";
+import { Faner } from "./Faner";
 import { tik } from "./haptik";
+import { PlusIkon } from "./Ikoner";
 import { Tilfaeldig } from "./Tilfaeldig";
 import { hentPosition, kendtPosition } from "./position";
+import { siden, udledVaner, VANER_ARGUMENTER, type Vane } from "./vaner";
 
 /**
  * Log en genstand.
@@ -31,21 +34,26 @@ import { hentPosition, kendtPosition } from "./position";
  * kunne bladres, betød "jeg vil logge en Fernet", at man scrollede forbi fem
  * kategorier for at finde den. Nu skriver man "fer".
  *
- * Øverst står "dine sædvanlige": de fire, du oftest logger. Det almindelige
- * tilfælde er dermed ÉT tryk.
+ * ## Det hyppigste ligger ved tommelen
+ *
+ * Arket begyndte med søgefeltet og havde genvejene midt på skærmen og
+ * kataloget i en lang rulning nedenunder. Rækkefølgen er vendt: den genstand,
+ * du lige har drukket, er den store knap NEDERST, hvor ( + ) netop var, og de
+ * næsthyppigste står lige over den. De ruller ikke med.
+ *
+ * Kataloget er én kategori ad gangen. Seks kategorier under hinanden var
+ * tre skærme, og Shots lå altid på den sidste.
  */
 
-/** Hvor mange logninger tilbage vi udleder vanerne af. */
-const HISTORIK_DYBDE = 120;
+/**
+ * Så længe efter åbningen tæller et tryk ikke.
+ *
+ * "Samme igen" dukker op dér, hvor fingeren lige har ramt ( + ). Uden
+ * pausen logger et dobbelttryk en genstand, man ikke har bedt om.
+ */
+const DOBBELTTRYK_MS = 350;
 
-/** Antal genveje øverst. Fire fylder to rækker på en telefon. */
-const ANTAL_SAEDVANLIGE = 4;
-
-type Saedvanlig = {
-  categoryId: string;
-  variationName: string;
-  antal: number;
-};
+type Kategori = (typeof DRINK_CATEGORIES)[number]["id"];
 
 export function LogArk({
   channelId,
@@ -72,16 +80,18 @@ export function LogArk({
     api.drinkVariations.getDrinkVariations,
     {},
   );
-  const mineLogs = useQuery(api.drinkLogs.getDrinkLogsForUser, {
-    limit: HISTORIK_DYBDE,
-  });
+  const mineLogs = useQuery(api.drinkLogs.getDrinkLogsForUser, VANER_ARGUMENTER);
   const logDrink = useLogDrink();
   const opdaterPosition = useMutation(api.users.opdaterPosition);
 
   const [soegning, setSoegning] = useState("");
   const [hjulAabent, setHjulAabent] = useState(false);
 
-  const saedvanlige = useMemo(() => udledSaedvanlige(mineLogs), [mineLogs]);
+  const [valgt, setValgt] = useState<Kategori | undefined>();
+  const [aabnet] = useState(() => performance.now());
+  const harLogget = useRef(false);
+
+  const vaner = useMemo(() => udledVaner(mineLogs), [mineLogs]);
 
   const efterKategori = useMemo(() => {
     const kort = new Map<string, string[]>();
@@ -100,6 +110,13 @@ export function LogArk({
       sammenlignbar(variant.name).includes(noegle),
     );
   }, [katalog, soegning]);
+
+  const kategorier = DRINK_CATEGORIES.filter(
+    (kategori) => (efterKategori.get(kategori.id)?.length ?? 0) > 0,
+  );
+  // Den første og ikke den, man oftest vælger: så ligger fanerne altid ens,
+  // og arket hopper ikke, når vanerne lander et øjeblik senere.
+  const aktivKategori = valgt ?? kategorier[0]?.id;
 
   /**
    * Sender positionen med — eller bagefter, hvis vi ikke har den endnu.
@@ -142,6 +159,9 @@ export function LogArk({
    * den, når der er hul igennem. Den optimistiske +1 bliver stående så længe.
    */
   const log = (categoryId: string, variationName: string) => {
+    if (harLogget.current || performance.now() - aabnet < DOBBELTTRYK_MS) return;
+    harLogget.current = true;
+
     // Telefonen kvitterer, INDEN serveren gør. Arket lukker på trykket, og
     // et lille stød er den eneste bekræftelse, man får med telefonen løftet
     // halvvejs ned i lommen igen. Kun Android — se haptik.ts.
@@ -206,22 +226,20 @@ export function LogArk({
         />
       )}
 
-      <Ark
-        titel="Log en genstand"
-        onLuk={onLuk}
-      >
-
+      <Ark titel="Log en genstand" onLuk={onLuk}>
         <div className="soegelinje">
-        <input
-          className="felt soegefelt"
-          type="search"
-          value={soegning}
-          placeholder="Søg …"
-          // Ingen autofokus. Tastaturet ville springe op og dække de genveje,
-          // der dækker det almindelige tilfælde med ét tryk.
-          aria-label="Søg i kataloget"
-          onChange={(event) => setSoegning(event.target.value)}
-        />
+          <input
+            className="felt soegefelt"
+            type="search"
+            value={soegning}
+            placeholder="Søg …"
+            // Ingen autofokus. Tastaturet ville springe op og dække de genveje,
+            // der dækker det almindelige tilfælde med ét tryk.
+            aria-label="Søg i kataloget"
+            onChange={(event) => setSoegning(event.target.value)}
+          />
+          {/* En pille med ord på. Terningen alene lignede pynt, og en
+              funktion, ingen opdager, er ikke en funktion. */}
           <button
             className="hjulknap"
             disabled={(katalog ?? []).length === 0}
@@ -267,53 +285,38 @@ export function LogArk({
           )
         ) : (
           <>
-            {saedvanlige.length > 0 && (
-              <div className="arkgruppe">
-                <h3>Dine sædvanlige</h3>
-                <div className="chips">
-                  {saedvanlige.map((vane) => (
-                    <button
-                      key={`${vane.categoryId}::${vane.variationName}`}
-                      className="chip stor fyldt"
-                      onClick={() => log(vane.categoryId, vane.variationName)}
-                    >
-                      <span className="emoji">{emojiFor(vane.categoryId)}</span>
-                      {vane.variationName}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {katalog === undefined ? (
               // `.midtstillet`, ikke `.tom`: det ene er appens hentetilstand — se
               // Achievements.tsx for samme mønster i et andet ark — det andet er
               // reserveret til et ÆGTE tomt resultat, som kataloget nedenfor.
               <p className="midtstillet">Henter kataloget …</p>
             ) : (
-              DRINK_CATEGORIES.map((kategori) => {
-                const varianter = efterKategori.get(kategori.id) ?? [];
-                if (varianter.length === 0) return null;
-
-                return (
-                  <div className="arkgruppe" key={kategori.id}>
-                    <h3>
-                      {kategori.emoji} {kategori.label}
-                    </h3>
-                    <div className="chips">
-                      {varianter.map((navn) => (
-                        <button
-                          key={navn}
-                          className="chip"
-                          onClick={() => log(kategori.id, navn)}
-                        >
-                          {navn}
-                        </button>
-                      ))}
-                    </div>
+              aktivKategori !== undefined && (
+                <>
+                  <Faner
+                    valg={kategorier.map((kategori) => ({
+                      id: kategori.id,
+                      etiket: kategori.label,
+                      emoji: kategori.emoji,
+                    }))}
+                    aktiv={aktivKategori}
+                    onVaelg={setValgt}
+                    navn="Kategorier"
+                    panel="logkatalog"
+                  />
+                  <div className="chips katalog" id="logkatalog" role="tabpanel">
+                    {(efterKategori.get(aktivKategori) ?? []).map((navn) => (
+                      <button
+                        key={navn}
+                        className="chip stor"
+                        onClick={() => log(aktivKategori, navn)}
+                      >
+                        {navn}
+                      </button>
+                    ))}
                   </div>
-                );
-              })
+                </>
+              )
             )}
 
             {katalog !== undefined && katalog.length === 0 && (
@@ -323,6 +326,14 @@ export function LogArk({
                   En admin skal tilføje drikkevarer, før der er noget at vælge.
                 </p>
               </div>
+            )}
+
+            {vaner.sidste !== undefined && (
+              <Samme
+                sidste={vaner.sidste}
+                saedvanlige={vaner.saedvanlige}
+                onLog={log}
+              />
             )}
           </>
         )}
@@ -348,51 +359,57 @@ function sammenlignbar(tekst: string): string {
 }
 
 /**
- * Udleder vanerne af egen historik.
+ * Hylden nederst: den store "Samme igen" og de næsthyppigste over den.
  *
- * Ingen ny backend: "dine sædvanlige" er bare de hyppigste (kategori, variant)
- * i de seneste logninger. Fortrydelser og nulstillinger tæller ikke med — en
- * genstand man fortrød, er ikke en vane.
- *
- * Størrelsen fulgte før med, så genvejen gav en stor, hvis man plejede at
- * tage en stor. Der er ikke længere en størrelse at følge.
+ * Den klæber til arkets bund, så den ikke ruller væk. Vises kun, når der ER
+ * en sidste genstand — for en ny bruger er kataloget hele arket.
  */
-function udledSaedvanlige(
-  logs:
-    | Array<{
-        categoryId: string;
-        variationName: string;
-        isReset?: boolean;
-        action?: string;
-      }>
-    | undefined,
-): Saedvanlig[] {
-  if (logs === undefined) return [];
+function Samme({
+  sidste,
+  saedvanlige,
+  onLog,
+}: {
+  sidste: Vane & { timestamp: number };
+  saedvanlige: readonly Vane[];
+  onLog: (categoryId: string, variationName: string) => void;
+}) {
+  const hvornaar = siden(sidste.timestamp);
 
-  const talt = new Map<string, Saedvanlig>();
+  return (
+    <div className="loghylde">
+      {saedvanlige.length > 0 && (
+        <div className="chips" role="group" aria-label="Dine sædvanlige">
+          {saedvanlige.map((vane) => (
+            <button
+              key={`${vane.categoryId}::${vane.variationName}`}
+              className="chip"
+              onClick={() => onLog(vane.categoryId, vane.variationName)}
+            >
+              <span className="emoji">{emojiFor(vane.categoryId)}</span>
+              {vane.variationName}
+            </button>
+          ))}
+        </div>
+      )}
 
-  for (const log of logs) {
-    if (log.isReset === true) continue;
-    if (log.action === "remove") continue;
-
-    const noegle = `${log.categoryId}::${log.variationName}`;
-
-    const kendt = talt.get(noegle);
-    if (kendt === undefined) {
-      talt.set(noegle, {
-        categoryId: log.categoryId,
-        variationName: log.variationName,
-        antal: 1,
-      });
-      continue;
-    }
-
-    kendt.antal++;
-  }
-
-  return [...talt.values()]
-    .sort((a, b) => b.antal - a.antal)
-    .slice(0, ANTAL_SAEDVANLIGE);
+      <button
+        className="igen"
+        onClick={() => onLog(sidste.categoryId, sidste.variationName)}
+      >
+        <span className="igenemoji" aria-hidden="true">
+          {emojiFor(sidste.categoryId)}
+        </span>
+        <span className="midt">
+          <span className="igentitel">Samme igen</span>
+          <span className="igennavn">
+            {sidste.variationName}
+            {hvornaar !== undefined && ` · ${hvornaar}`}
+          </span>
+        </span>
+        <PlusIkon />
+      </button>
+    </div>
+  );
 }
 
 function emojiFor(categoryId: string): string {
