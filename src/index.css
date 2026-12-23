@@ -404,8 +404,12 @@
    */
   --glas-daekning: 76%;
   --glas-overkant: color-mix(in srgb, var(--tekst) 14%, transparent);
-  /* Genskæret i den modsatte kant. Svagere end lyset, der skaber det. */
-  --glas-underkant: color-mix(in srgb, var(--tekst) 8%, transparent);
+  /* Navigationens glas: lyset i kanten, genskæret i den modsatte kant og
+     skinnet over fladen. I lys tema er teksten mørk, og så ville et skin af den
+     være en skygge. Derfor er det slukket dér. */
+  --glas-kantlys: color-mix(in srgb, var(--tekst) 30%, transparent);
+  --glas-underkant: color-mix(in srgb, var(--tekst) 14%, transparent);
+  --glas-skin: color-mix(in srgb, var(--tekst) 9%, transparent);
   /* Dæmpet tekst PÅ glas. `--tekst-svag` må ikke stå dér. */
   --glas-daempet: color-mix(in srgb, var(--tekst-daempet) 55%, var(--tekst));
   /* En knap eller et valgt segment i glasset. Massivt i sig selv kan det
@@ -579,6 +583,9 @@
      * sort skygge på creme bliver grå og ser snavset ud; den skal have
      * samme varme som fladen, den falder på.
      */
+    --glas-kantlys: var(--glas-overkant);
+    --glas-underkant: color-mix(in srgb, var(--tekst) 8%, transparent);
+    --glas-skin: transparent;
     --skygge-lav: 0 1px 2px rgb(26 28 25 / 0.06);
     --skygge-svaev: 0 8px 24px rgb(26 28 25 / 0.1);
     --skygge-hoej: 0 16px 48px rgb(26 28 25 / 0.16);
@@ -1416,11 +1423,20 @@ input {
 }
 
 .navpille.glas {
-  backdrop-filter: blur(14px) saturate(170%) brightness(0.32);
+  /*
+   * `contrast()` FØR `brightness()`: det trækker det sorte op og det hvide ned.
+   * Med `brightness()` alene blev sort ved med at være sort, og på de mørke
+   * temaer, hvor næsten alt bagved er mørkt, kunne man ikke se, at der var glas.
+   */
+  backdrop-filter: blur(14px) contrast(0.42) brightness(0.5) saturate(230%);
+  /* Genskinnet øverst. Det er dét, der får fladen til at bue. */
+  background:
+    linear-gradient(to bottom, var(--glas-skin), transparent 55%),
+    color-mix(in srgb, var(--glas-bund) var(--glas-daekning), transparent);
   /* Lyset fanges øverst til venstre og nederst til højre, som i en kant af
      rigtigt glas. En ramme hele vejen rundt ville ligne en streg. */
   box-shadow:
-    inset 1px 1px 0 var(--glas-overkant),
+    inset 1px 1px 0 var(--glas-kantlys),
     inset -1px -1px 0 var(--glas-underkant),
     var(--skygge-svaev);
 }
@@ -1434,7 +1450,16 @@ input {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .navpille.glas,
   :root:not([data-tema]) .navpille.glas {
+    background: var(--glas-bund);
     backdrop-filter: none;
+  }
+}
+
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .navpille.glas {
+    background: var(--glas-bund);
   }
 }
 
@@ -1457,7 +1482,7 @@ input {
   right: 50%;
   border-radius: var(--radius-rund);
   background: var(--glas-knap);
-  box-shadow: inset 0 1px 0 var(--glas-overkant);
+  box-shadow: inset 0 1px 0 var(--glas-kantlys);
   transition:
     left var(--fart-boble) var(--kurve),
     right var(--fart-boble-bag) var(--kurve);
@@ -1547,7 +1572,7 @@ input {
   background: var(--accent);
   color: var(--accent-tekst);
   box-shadow:
-    inset 1px 1px 0 var(--glas-overkant),
+    inset 1px 1px 0 var(--glas-kantlys),
     inset -1px -1px 0 var(--glas-underkant),
     var(--skygge-svaev);
   transition: transform var(--fart-hurtig) ease;
