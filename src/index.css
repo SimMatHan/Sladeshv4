@@ -206,7 +206,7 @@
 
   /*
    * Accentens lyse familie. Navnet er fra den kugle, der før stod på Mig;
-   * farverne bruges nu af væsken i det lyse tema og af felterne på hjulet.
+   * farverne bruges nu af rækkerne i det lyse tema og af felterne på hjulet.
    *
    * `npm run revision` måler `--orb-tekst` mod dem i hvert tema og kræver
    * 4,5:1. Et nyt tema skal have alle otte.
@@ -228,17 +228,20 @@
   /* ----------------------------------------------------------- væsken */
 
   /*
-   * Glassets indhold. Se Vaeske.tsx.
+   * Hvor der er skum, er der øl. Se Vaeske.tsx.
    *
-   * I de mørke temaer er det appens accent, så væsken er flaskegrøn, rød
-   * eller turkis med temaet. I lys er den accentens lyse familie: en mørk
-   * flaskegrøn ville sluge halvdelen af en cremefarvet skærm.
+   * Øl er ravgul i alle fire temaer, også i festivaltemaerne: det er et
+   * billede af en ting, ikke en flade i appen. Accenten har stadig knapper,
+   * faner og alt andet, man trykker på.
    *
    * `--vaeske-tekst` er det eneste, der må stå direkte på den.
    */
-  --vaeske: var(--accent);
-  --vaeske-dyb: var(--accent-mork);
-  --vaeske-tekst: var(--accent-tekst);
+  --vaeske: var(--oel);
+  --vaeske-dyb: var(--oel-mork);
+  --vaeske-tekst: var(--ansigt);
+  /* Rækkerne i Stilling. Uden skum og derfor i appens egen farve. */
+  --fyld: var(--accent);
+  --fyld-tekst: var(--accent-tekst);
   /* Tallet på Mig, og hvor langt overfladen kan flytte sig under det. */
   --talhoejde: clamp(132px, 25dvh, 212px);
   --stigning: clamp(28px, 9dvh, 80px);
@@ -555,9 +558,10 @@
     --orb-f: #bef264;
     --orb-tekst: #061a15;
 
-    --vaeske: var(--orb-a);
-    --vaeske-dyb: var(--orb-b);
-    --vaeske-tekst: var(--orb-tekst);
+    /* Den lyse familie: en mørk flaskegrøn række ville dominere en
+       cremefarvet skærm. */
+    --fyld: var(--orb-a);
+    --fyld-tekst: var(--orb-tekst);
 
     /*
      * Medaljerne er PATINERET metal her, ikke neon. Det er ikke en
@@ -2800,7 +2804,7 @@ p.midtstillet::before {
   inset: 0;
   z-index: -1;
   transform: translateX(calc((var(--andel, 0) - 1) * 100%));
-  background: color-mix(in srgb, var(--vaeske) 18%, var(--flade));
+  background: color-mix(in srgb, var(--fyld) 18%, var(--flade));
   transition: transform var(--fart-rul) var(--kurve);
 }
 
@@ -2817,8 +2821,8 @@ p.midtstillet::before {
 /* Egen række skal kunne findes med et blik, sent på en aften i en bar. */
 /* Ens egen række er fyldt helt op, så den er til at finde i farten. */
 .raekke.mig {
-  color: var(--vaeske-tekst);
-  background: var(--vaeske);
+  color: var(--fyld-tekst);
+  background: var(--fyld);
 }
 
 .raekke.mig::before {
@@ -2827,7 +2831,7 @@ p.midtstillet::before {
 
 .raekke.mig .plads,
 .raekke.mig .under {
-  color: var(--vaeske-tekst);
+  color: var(--fyld-tekst);
 }
 
 .plads {
@@ -3213,7 +3217,7 @@ p.midtstillet::before {
   width: var(--maal);
   height: var(--maal);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--vaeske-tekst) 30%, transparent);
+  background: color-mix(in srgb, var(--skum) 50%, transparent);
   opacity: 0;
   animation: boble-op 6s linear var(--ventetid) infinite;
 }
@@ -4425,7 +4429,7 @@ p.midtstillet::before {
   border-radius: var(--radius-lille);
   /* Et glas med skum. */
   border-top: var(--luft-1) solid var(--skum);
-  background: color-mix(in srgb, var(--accent) 45%, var(--flade));
+  background: color-mix(in srgb, var(--vaeske) 60%, var(--flade));
   transition: background var(--fart) ease;
 }
 
@@ -4439,7 +4443,7 @@ p.midtstillet::before {
 
 .soejle.valgt,
 .soejle.idag {
-  background: var(--accent);
+  background: var(--vaeske);
 }
 
 /*
@@ -5461,9 +5465,8 @@ p.dagliste {
   --orb-e: #fb923c;
   --orb-f: #f0abfc;
   --orb-tekst: #240606;
-  --vaeske: var(--accent);
-  --vaeske-dyb: var(--accent-mork);
-  --vaeske-tekst: var(--accent-tekst);
+  --fyld: var(--accent);
+  --fyld-tekst: var(--accent-tekst);
 }
 
 /* O Days — næsten sort med cremehvid tekst og logoets turkis. */
@@ -5496,9 +5499,8 @@ p.dagliste {
   --orb-e: #7dd3fc;
   --orb-f: #86efac;
   --orb-tekst: #041c20;
-  --vaeske: var(--accent);
-  --vaeske-dyb: var(--accent-mork);
-  --vaeske-tekst: var(--accent-tekst);
+  --fyld: var(--accent);
+  --fyld-tekst: var(--accent-tekst);
 }
 
 /* -------------------------------------------------------- broadcastbjælke */
