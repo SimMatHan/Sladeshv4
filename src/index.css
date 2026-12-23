@@ -4403,10 +4403,16 @@ input {
   color: var(--accent-tekst);
 }
 
+/* Én flade med streger, som stillingen — ikke et kort per dag. */
 .dage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--luft-2);
+  overflow: hidden;
+  background: var(--flade);
+  border: 1px solid var(--kant);
+  border-radius: var(--radius-stor);
+}
+
+.dage > * + * {
+  border-top: 1px solid var(--kant);
 }
 
 .dagraekke {
@@ -4416,15 +4422,10 @@ input {
   width: 100%;
   padding: var(--luft-3) var(--luft-4);
   text-align: left;
-  background: var(--flade);
-  border: 1px solid var(--kant);
-  border-radius: var(--radius);
 }
 
-.dagraekke[aria-expanded="true"] {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--kant));
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
+.dagraekke:focus-visible {
+  outline-offset: -2px;
 }
 
 /*
@@ -4432,16 +4433,10 @@ input {
  *
  * Kun datobrikken var markeret; selve rækken lignede alle de andre. I en
  * liste, hvor hver anden dag er tom, er "hvor er jeg henne" det første, man
- * spørger om. Blød accentflade og accentkant, som mockuppens øverste
- * `.dagraekke`.
- *
- * Skrevet FØR `[aria-expanded="true"]`-reglen ville lade udfoldningen
- * vinde over den; her står den efter, så en udfoldet dag i dag beholder
- * begge dele — fladen herfra og de flade hjørner derfra.
+ * spørger om. Blød accentflade, som egen række i stillingen.
  */
 .dagraekke.idag {
   background: color-mix(in srgb, var(--accent) 12%, var(--flade));
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--kant));
 }
 
 .dagraekke.idag .tal {
@@ -4456,8 +4451,12 @@ input {
 .dagraekke .navn {
   display: block;
   font-weight: var(--vaegt-fed);
-  /* Ugedag og maaned skrives med lille i dansk — men ikke naar de indleder. */
-  text-transform: capitalize;
+}
+
+/* Ugedag og måned skrives med lille på dansk, men ikke, når de indleder.
+   `capitalize` ramte hvert ord: "I Dag", "Onsdag 12. August". */
+.dagraekke .navn::first-letter {
+  text-transform: uppercase;
 }
 
 .dagraekke .under {
@@ -4466,41 +4465,26 @@ input {
   color: var(--tekst-daempet);
 }
 
-.dagraekke .talblok {
-  flex: 0 0 auto;
-  /* Højrestillet som stillingens talblok — etiketten under tallet skal
-     flugte med det, ikke hænge til venstre. */
-  text-align: right;
-}
-
 /*
  * Listen af logninger.
  *
  * Formen herunder er den UDFOLDEDE: den hænger under en `.dagraekke` i
- * Historikken, så den har ingen overkant og kun runde hjørner forneden —
- * de to skal læses som ét felt.
+ * Historikken og deler flade og ramme med den.
  */
 .dagliste {
   display: flex;
   flex-direction: column;
   padding: var(--luft-1) 0;
   background: var(--bund);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--kant));
-  border-top: none;
-  border-bottom-left-radius: var(--radius);
-  border-bottom-right-radius: var(--radius);
+  border-top: 1px solid var(--kant);
 }
 
 /*
  * Samme liste, men FRITSTÅENDE — "I aften" på personkortet hænger ikke
- * under noget. Uden dette ville den stå med en åben overkant og to skarpe
- * hjørner op mod ingenting, hvilket ligner en fejl frem for en liste.
- * Kanten er samtidig neutral her: accentkanten i Historikken hører til
- * udfoldningen, ikke til listen.
+ * under noget og må selv bære sin ramme.
  */
 .dagliste.fritstaaende {
-  border-top: 1px solid var(--kant);
-  border-color: var(--kant);
+  border: 1px solid var(--kant);
   border-radius: var(--radius);
 }
 
@@ -4511,6 +4495,7 @@ p.dagliste {
 }
 
 .logning {
+  min-height: var(--tryk);
   display: flex;
   align-items: center;
   gap: var(--luft-3);
@@ -4542,14 +4527,14 @@ p.dagliste {
 
 .logning .tid {
   font-size: var(--tekst-xs);
-  color: var(--tekst-svag);
+  color: var(--tekst-daempet);
   font-variant-numeric: tabular-nums;
 }
 
 /* En fortrydelse staar med, men daempet og streget — historikken skjuler
    ikke, at nogen fortroed noget. */
 .logning.fortrudt {
-  opacity: 0.5;
+  color: var(--tekst-daempet);
 }
 
 .logning.fortrudt .navn,
