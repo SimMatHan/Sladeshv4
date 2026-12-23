@@ -2128,18 +2128,91 @@ input {
 /* ------------------------------------------------------------- stilling */
 
 /*
- * Stillingen, redesignet efter docs/redesign-oplaeg.md, afsnit 2:
- * "Navnet og tallet bærer rækken, alt andet dæmpes."
+ * Stillingen: ÉN tavle, ikke et kort per person.
  *
- * Tallet og etiketten under det er ikke bespoke regler her — de ER
- * systemets `.tal`- og `.etiket`-utilities, genbrugt direkte på spans i
- * Stilling.tsx. Det er selve pointen med "én af hver ting": rækkens
- * hovedtal skal se ud som ALLE andre store tal i appen, ikke som sit eget.
+ * Rammerne var det, der fyldte. Tolv kort med luft imellem gav fire rækker
+ * på en almindelig telefon; som én flade med en streg imellem er der plads
+ * til otte. Tallet er stadig systemets `.tal`, som alle andre store tal.
  */
 .raekker {
+  overflow: hidden;
+  background: var(--flade);
+  border: 1px solid var(--kant);
+  border-radius: var(--radius-stor);
+}
+
+/*
+ * Ens egen placering, øverst. Skærmens ene store tal — det er det, man
+ * åbner stillingen for at se.
+ */
+.placering {
   display: flex;
-  flex-direction: column;
-  gap: var(--luft-2);
+  align-items: center;
+  gap: var(--luft-4);
+  padding: var(--luft-3) var(--luft-4) var(--luft-4) var(--luft-1);
+}
+
+.placeringstal {
+  flex: 0 0 auto;
+  font-size: var(--tekst-xxl);
+  font-weight: var(--vaegt-fed);
+  letter-spacing: var(--spor-tal);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.placering .midt,
+.minplads .midt {
+  flex: 1;
+  min-width: 0;
+}
+
+.placering .midt > *,
+.minplads .midt {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placering .titel {
+  font-weight: var(--vaegt-fed);
+}
+
+.placering .talblok {
+  display: grid;
+  justify-items: end;
+}
+
+/* Samme oplysning på glas, når både den og ens række er rullet væk. */
+.minplads {
+  position: fixed;
+  left: var(--luft-4);
+  right: var(--luft-4);
+  bottom: calc(
+    var(--navplads) + var(--bund-sikker) + var(--luft-2) - var(--bundskaev)
+  );
+  z-index: var(--lag-skriver);
+  display: flex;
+  align-items: center;
+  gap: var(--luft-3);
+  max-width: calc(var(--bredde) - var(--luft-4) * 2);
+  margin: 0 auto;
+  min-height: calc(var(--tryk) + var(--luft-2));
+  padding: 0 var(--luft-5);
+  border-radius: var(--radius-rund);
+  text-align: left;
+  animation: ton-ind var(--fart) var(--kurve);
+}
+
+.minplads .midt {
+  font-size: var(--tekst-s);
+  color: var(--glas-daempet);
+}
+
+/* Kvitteringen har pladsen, mens den er der. Glas ligger ikke på glas. */
+.skal:has(.kvittering) .minplads {
+  visibility: hidden;
 }
 
 /* ---------------------------------------------------------- live sladesh */
@@ -2246,27 +2319,60 @@ input {
 }
 
 .raekke {
+  position: relative;
+  /* Egen stak, så søjlen kan ligge bag indholdet, men foran fladen. */
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--luft-3);
   width: 100%;
-  padding: var(--luft-3) var(--luft-4);
+  min-height: calc(var(--avatar) + var(--luft-2) * 2);
+  padding: var(--luft-2) var(--luft-4) var(--luft-2) var(--luft-2);
   text-align: left;
   background: var(--flade);
-  border: 1px solid var(--kant);
-  border-radius: var(--radius);
-  transition: transform var(--fart-hurtig) ease;
+}
+
+.raekke + .raekke {
+  border-top: 1px solid var(--kant);
+}
+
+/*
+ * Søjlen: `--andel` er antallet delt med førerens. Neutral og ikke
+ * accentfarvet, så accenten bliver ved med at betyde "dig".
+ */
+.raekke::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: scaleX(var(--andel, 0));
+  transform-origin: left;
+  background: color-mix(in srgb, var(--tekst) 5%, transparent);
+  transition: transform var(--fart-lang) var(--kurve);
 }
 
 .raekke:active {
-  transform: scale(0.99);
+  background: var(--flade-brik);
 }
 
-/* Egen række skal kunne findes med et blik, sent på en aften i en bar —
-   derfor både kant OG en meget svag baggrundstone, ikke kun det ene. */
+/* Listen klipper sine hjørner, og en ramme uden for rækken ville blive
+   klippet med. */
+.raekke:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Egen række skal kunne findes med et blik, sent på en aften i en bar. */
 .raekke.mig {
-  background: color-mix(in srgb, var(--accent) 6%, var(--flade));
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--kant));
+  background: color-mix(in srgb, var(--accent) 14%, var(--flade));
+}
+
+.raekke.mig::before {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.raekke.mig .plads,
+.raekke.mig .under {
+  color: var(--tekst);
 }
 
 .plads {
@@ -2276,7 +2382,7 @@ input {
   font-variant-numeric: tabular-nums;
   font-weight: var(--vaegt-fed);
   font-size: var(--tekst-s);
-  color: var(--tekst-svag);
+  color: var(--tekst-daempet);
 }
 
 .plads.p1 { color: var(--guld); }
@@ -2291,6 +2397,7 @@ input {
 /* Navnet bærer rækken sammen med tallet — derfor systemets fedeste vægt,
    ikke en mellemting. */
 .raekke .navn {
+  display: block;
   font-weight: var(--vaegt-fed);
   white-space: nowrap;
   overflow: hidden;
@@ -2299,12 +2406,9 @@ input {
 
 .raekke .under {
   display: flex;
-  gap: var(--luft-2);
-}
-
-.raekke .talblok {
-  flex: 0 0 auto;
-  text-align: right;
+  gap: var(--luft-3);
+  white-space: nowrap;
+  color: var(--tekst-daempet);
 }
 
 /*
@@ -2361,27 +2465,6 @@ input {
   min-width: 4ch;
   text-align: right;
 }
-
-/* TOG — en præstation. Grøn, som alt andet der gik godt i appen. */
-.sladeshmaerke.tog {
-  background: color-mix(in srgb, var(--medgang) 14%, var(--flade));
-  border: 1px solid color-mix(in srgb, var(--medgang) 40%, var(--kant));
-  color: var(--tekst);
-}
-
-/*
- * BRUGT — hverken godt eller skidt, bare en tilstand.
- *
- * Derfor ingen farve: den skal kunne ses, hvis man leder efter den, og
- * forsvinde, hvis man ikke gør. En rød "opbrugt" ville læse som en fejl,
- * og det er det modsatte af, hvad der er sket — personen har brugt sin
- * Sladesh, hvilket var meningen med den.
- */
-.sladeshmaerke.brugt {
-  padding-left: 0;
-  color: var(--tekst-svag);
-}
-
 
 /* ------------------------------------------------------------------- mig */
 

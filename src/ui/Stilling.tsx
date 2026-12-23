@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useCachetQuery } from "../lib/oejebliksbillede";
@@ -7,6 +7,7 @@ import type { StillingSladesh } from "../../convex/sladeshRules";
 import { Avatar } from "./Avatar";
 import { useFlip } from "./flip";
 import { Livesladesh } from "./Livesladesh";
+import { minPlacering, type Placering } from "./placering";
 import { Ur } from "./Ur";
 
 /**
@@ -33,6 +34,17 @@ import { Ur } from "./Ur";
  * Nu bærer rækken det, fordi stillingen er der, hvor man i forvejen kigger
  * efter, hvordan aftenen står. Se `Sladeshmaerke` nederst for hvorfor der er
  * netop fire tilstande og ikke flere.
+ *
+ * ## Én tavle, og ens egen plads først
+ *
+ * Rækkerne var tolv kort med hver sin ramme og hver sin etiket "genstande".
+ * På en almindelig telefon kunne man se fire af dem, og lå man femte, lå
+ * man bag navigationen. Nu er de én flade, enheden står én gang, og ens egen
+ * placering er det første på skærmen. Er den rullet væk, og er rækken det
+ * også, står den på glas over navigationen — se `Minplads`.
+ *
+ * Søjlen bag rækken er antallet, målt mod den, der fører. Afstanden mellem
+ * nummer fire og fem kan ses, uden at man skal trække fra.
  */
 export function Stilling({
   channelId,
@@ -62,6 +74,14 @@ export function Stilling({
   );
   const listen = useFlip(noegler);
 
+  const placering = useMemo(
+    () => minPlacering(raekker ?? [], minUserId),
+    [raekker, minUserId],
+  );
+  const hovedet = useRef<HTMLDivElement>(null);
+  const minRaekke = useRef<HTMLButtonElement>(null);
+  const plads = useUdeAfSyne(hovedet, minRaekke, placering?.nummer);
+
   if (raekker === undefined) {
     return <p className="midtstillet">Henter stillingen …</p>;
   }
@@ -81,45 +101,146 @@ export function Stilling({
     );
   }
 
+  // Søjlernes mål. Mindst 1: har alle nul, skal der ikke deles med nul.
+  const flest = Math.max(1, ...raekker.map((raekke) => raekke.drinksToday));
+
   return (
     <>
+      {placering !== undefined && (
+        <div className="placering" ref={hovedet}>
+          <span className="placeringstal">
+            <span className="kun-oplaest">Du er nummer </span>
+            {placering.nummer}.
+          </span>
+          <span className="midt">
+            <span className="titel">{placering.linje}</span>
+            {placering.note !== undefined && (
+              <span className="hjaelp">{placering.note}</span>
+            )}
+          </span>
+          <span className="talblok">
+            <span className="tal">{genstande(placering.antal)}</span>
+            <span className="etiket">genstande</span>
+          </span>
+        </div>
+      )}
+
       <Livesladesh channelId={channelId} />
+
       <div className="raekker skaerm-ind" ref={listen}>
-        {raekker.map((raekke, plads) => (
-          <button
-            key={raekke.userId}
-            className={raekke.userId === minUserId ? "raekke mig" : "raekke"}
-            onClick={() => onVaelgPerson(raekke.userId)}
-          >
-            <span className={`plads p${plads + 1}`}>{plads + 1}</span>
+        {raekker.map((raekke, plads) => {
+          const erMig = raekke.userId === minUserId;
+          return (
+            <button
+              key={raekke.userId}
+              ref={erMig ? minRaekke : undefined}
+              className={erMig ? "raekke mig" : "raekke"}
+              style={{ "--andel": raekke.drinksToday / flest } as CSSProperties}
+              onClick={() => onVaelgPerson(raekke.userId)}
+            >
+              <span className={`plads p${plads + 1}`}>{plads + 1}</span>
 
-            <Avatar emoji={raekke.avatar} navn={raekke.name} farve={raekke.color} />
+              <Avatar emoji={raekke.avatar} navn={raekke.name} farve={raekke.color} />
 
-            <span className="midt">
-              <span className="navn">{raekke.name}</span>
-              <span className="under hjaelp">
-                {raekke.streak > 0 && <span>🔥 {raekke.streak}</span>}
-                {/* Promillen er kun med for dem der selv har slået den til og
-                    udfyldt vægt og køn. Resten får ingen kolonne — et opdigtet
-                    tal ved siden af et rigtigt er værre end et tomt felt. */}
-                {raekke.promille !== undefined && (
-                  <span>{promille(raekke.promille)}</span>
-                )}
+              <span className="midt">
+                <span className="navn">{raekke.name}</span>
+                <span className="under hjaelp">
+                  {raekke.streak > 0 && <span>🔥 {raekke.streak}</span>}
+                  {/* Promillen er kun med for dem der selv har slået den til og
+                      udfyldt vægt og køn. Resten får ingen kolonne — et opdigtet
+                      tal ved siden af et rigtigt er værre end et tomt felt. */}
+                  {raekke.promille !== undefined && (
+                    <span>{promille(raekke.promille)}</span>
+                  )}
+                  <Sladeshnote sladesh={raekke.sladesh} />
+                </span>
+
+                <Sladeshmaerke sladesh={raekke.sladesh} />
               </span>
 
-              <Sladeshmaerke sladesh={raekke.sladesh} />
-            </span>
-
-            <span className="talblok">
-              <span className="tal">{genstande(raekke.drinksToday)}</span>
-              <br />
-              <span className="etiket">genstande</span>
-            </span>
-          </button>
-        ))}
+              <span className="tal">
+                {genstande(raekke.drinksToday)}
+                <span className="kun-oplaest"> genstande</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
+
+      {placering !== undefined && plads && (
+        <Minplads
+          placering={placering}
+          onVis={() =>
+            minRaekke.current?.scrollIntoView({ block: "center", behavior: "smooth" })
+          }
+        />
+      )}
     </>
   );
+}
+
+/**
+ * Ens egen placering på glas, når den ellers ikke kan ses.
+ *
+ * En knap, fordi det næste, man vil, er at se, hvem man ligger imellem.
+ */
+function Minplads({
+  placering,
+  onVis,
+}: {
+  placering: Placering;
+  onVis: () => void;
+}) {
+  return (
+    <button className="minplads glas" onClick={onVis}>
+      <span className="titel">Nr. {placering.nummer}</span>
+      <span className="midt">{placering.linje}</span>
+      <span className="tal">{genstande(placering.antal)}</span>
+      <span className="kun-oplaest"> genstande. Vis min række</span>
+    </button>
+  );
+}
+
+/**
+ * Sandt, når hverken overskriften eller ens egen række kan ses.
+ *
+ * `rootMargin` trækker toppen og navigationen fra: en række bag glasset er
+ * ikke synlig, selvom browseren mener, den er på skærmen. Tallene er
+ * runde med vilje — det er en grænse for, hvornår man har mistet overblikket,
+ * ikke en måling.
+ *
+ * `nummer` er med, fordi rækken flytter sig, når man bliver overhalet, og
+ * observatøren kun melder, når noget krydser grænsen.
+ */
+function useUdeAfSyne(
+  hovedet: RefObject<HTMLElement | null>,
+  raekken: RefObject<HTMLElement | null>,
+  nummer: number | undefined,
+): boolean {
+  const [ude, setUde] = useState(false);
+
+  useEffect(() => {
+    const elementer = [hovedet.current, raekken.current].filter(
+      (element) => element !== null,
+    );
+    if (nummer === undefined || elementer.length === 0) return;
+
+    const synlige = new Set<Element>();
+    const observatoer = new IntersectionObserver(
+      (aendringer) => {
+        for (const { target, isIntersecting } of aendringer) {
+          if (isIntersecting) synlige.add(target);
+          else synlige.delete(target);
+        }
+        setUde(synlige.size === 0);
+      },
+      { rootMargin: "-120px 0px -90px 0px", threshold: 0.5 },
+    );
+    for (const element of elementer) observatoer.observe(element);
+    return () => observatoer.disconnect();
+  }, [hovedet, raekken, nummer]);
+
+  return ude;
 }
 
 /**
@@ -166,17 +287,27 @@ function Sladeshmaerke({ sladesh }: { sladesh: StillingSladesh | undefined }) {
     );
   }
 
+  return null;
+}
+
+/**
+ * De to rolige tilstande, på linje med stimen og promillen.
+ *
+ * De havde hver sin linje, og "tog" oven i købet en pille. Det gjorde hver
+ * anden række højere for at sige noget, der allerede er overstået. Kun den
+ * udfordring, der er i GANG, får sin egen linje — se `Sladeshmaerke`.
+ */
+function Sladeshnote({ sladesh }: { sladesh: StillingSladesh | undefined }) {
+  if (sladesh === undefined || sladesh.aktiv !== undefined) return null;
+
   if (sladesh.tog > 0) {
     return (
-      <span className="sladeshmaerke tog">
-        🍻 Tog {sladesh.tog === 1 ? "en Sladesh" : `${sladesh.tog} Sladesh`}
+      <span>
+        🍻 Tog {sladesh.tog === 1 ? "en" : sladesh.tog}
+        <span className="kun-oplaest"> Sladesh</span>
       </span>
     );
   }
-
-  if (sladesh.brugt) {
-    return <span className="sladeshmaerke brugt">Sladesh brugt</span>;
-  }
-
+  if (sladesh.brugt) return <span>Sladesh brugt</span>;
   return null;
 }
