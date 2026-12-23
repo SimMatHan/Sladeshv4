@@ -11,6 +11,7 @@ import { Achievements } from "./Achievements";
 import { Admin } from "./Admin";
 import { Ark } from "./Ark";
 import { Avatar } from "./Avatar";
+import { Donorer } from "./Donorer";
 import { Faner, type Fanevalg } from "./Faner";
 import { TandhjulIkon, VinkelIkon } from "./Ikoner";
 import { Hjaelp } from "./Hjaelp";
@@ -71,13 +72,14 @@ export function Mig({
   const [spoerger, setSpoerger] = useState(false);
   const [indstillingerAabne, setIndstillingerAabne] = useState(false);
   const [hyldeAaben, setHyldeAaben] = useState(false);
+  const [stoetAaben, setStoetAaben] = useState(false);
   const [adminAabent, setAdminAabent] = useState(false);
   const [hjaelpAaben, setHjaelpAaben] = useState(false);
   const [arbejder, setArbejder] = useState(false);
   const [fejl, setFejl] = useState<string | undefined>();
 
   if (mig === undefined) return <p className="midtstillet">Henter …</p>;
-  if (mig === null) return <p className="midtstillet">Ingen profil.</p>;
+  if (mig === null) return <p className="tom">Ingen profil.</p>;
 
   const titel = aftentitel(
     stilling?.find((raekke) => raekke.userId === mig._id)?.drinksToday,
@@ -225,6 +227,21 @@ export function Mig({
         onAaben={() => setHyldeAaben(true)}
       />
 
+      {/* Et kort som mærkernes og ikke endnu en knap i rækken nedenfor: det er
+          noget, man åbner for at se på. */}
+      <button className="kort taettest" onClick={() => setStoetAaben(true)}>
+        <span className="badgebillede lille alt-oplaast" aria-hidden="true">
+          🫶
+        </span>
+        <div className="taettestmidt">
+          <span className="etiket">Støt appen</span>
+          <div className="titel">Se, hvem der har støttet</div>
+        </div>
+        <span className="taettestvinkel" aria-hidden="true">
+          <VinkelIkon />
+        </span>
+      </button>
+
       <div className="knapraekke">
         {/* FØRST i rækken, og før Admin.
             
@@ -260,6 +277,12 @@ export function Mig({
       )}
 
       {hyldeAaben && <Achievements onLuk={() => setHyldeAaben(false)} />}
+
+      {stoetAaben && (
+        <Ark titel="Støt appen" onLuk={() => setStoetAaben(false)}>
+          <Donorer />
+        </Ark>
+      )}
 
       {/*
         NULSTIL SPØRGER I ET ARK, ikke i et kort på siden.
@@ -738,12 +761,11 @@ function AchievementRaekke({
   achievements: AchievementListe | undefined;
   onAaben: () => void;
 }) {
-  if (achievements === undefined) {
-    return <p className="midtstillet">Henter achievements …</p>;
-  }
-
-  const oplaaste = achievements.filter((a) => a.unlocked).length;
-  const alle = oplaaste === achievements.length;
+  // Kortet står der, også mens tallet hentes. Før stod den fulde hentetilstand
+  // her, midt på siden, og knapperne under den hoppede en halv skærm op, når
+  // svaret kom.
+  const oplaaste = achievements?.filter((a) => a.unlocked).length;
+  const alle = achievements !== undefined && oplaaste === achievements.length;
 
   return (
     <button className="kort taettest" onClick={onAaben}>
@@ -754,9 +776,11 @@ function AchievementRaekke({
       <div className="taettestmidt">
         <span className="etiket">Mærker</span>
         <div className="titel">
-          {alle
-            ? "Alle låst op"
-            : `${oplaaste} af ${achievements.length} låst op`}
+          {achievements === undefined
+            ? "Henter …"
+            : alle
+              ? "Alle låst op"
+              : `${oplaaste} af ${achievements.length} låst op`}
         </div>
       </div>
 

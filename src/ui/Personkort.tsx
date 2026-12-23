@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DRINK_CATEGORIES, getDrinkDayStart } from "../../convex/constants";
 import { genstande, klokken } from "../lib/visning";
+import { Polaroider } from "./Polaroider";
 import { aftentitel } from "./aftentitel";
 import { Ark } from "./Ark";
 import { Avatar } from "./Avatar";
@@ -367,18 +368,11 @@ function Sladeshhistorik({ userId, navn }: { userId: Id<"users">; navn: string }
               </button>
 
               {udfoldet && (
-                <div className="beviser">
-                  {beviser.map((url, nummer) => (
-                    <figure key={url}>
-                      {/* `loading="lazy"`: billederne hentes først, når
-                          rækken er foldet ud og figuren er i syne. */}
-                      <img src={url} alt="" loading="lazy" />
-                      <figcaption className="etiket">
-                        {nummer === 0 ? "Fyldt" : "Tom"}
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
+                <Polaroider
+                  foer={raekke.foerBillede}
+                  efter={raekke.efterBillede}
+                  godkendt={raekke.status === "completed"}
+                />
               )}
             </div>
           );

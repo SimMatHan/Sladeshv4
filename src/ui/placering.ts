@@ -21,6 +21,24 @@ export function kort(navn: string): string {
     : `${fornavn} ${efternavn.charAt(0).toLocaleUpperCase("da-DK")}.`;
 }
 
+/** Så langt et navn kan være på den smalleste telefon, før det bliver klippet. */
+const LANGT_NAVN = 16;
+
+/**
+ * Navnene i en liste: korte står, som de er, lange bliver til "Christoffer B."
+ *
+ * Ville to komme til at hedde det samme, beholder begge deres fulde navn. Et
+ * klippet navn er grimt, men to ens er forkert.
+ */
+export function listenavne(navne: readonly string[]): string[] {
+  const korte = navne.map((navn) =>
+    navn.trim().length > LANGT_NAVN ? kort(navn) : navn,
+  );
+  return korte.map((navn, i) =>
+    korte.some((andet, j) => j !== i && andet === navn) ? navne[i] : navn,
+  );
+}
+
 type Raekke = { userId: string; name: string; drinksToday: number };
 
 export type Placering = {

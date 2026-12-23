@@ -15,19 +15,13 @@ import { samlDonorer } from "./donorliste";
  * admin nogensinde saa den. Folk donerede, fik deres maerke, og listen, de
  * stod paa, kunne de ikke se.
  *
- * Nu er den sin EGEN side, som femte segment i Kanal-fanen ved siden af
- * Historik.
+ * Den har sit eget kort paa Mig og aabner i et ark.
  *
- * Den laa foerst nederst paa Mig. Det var den rigtige placering paa papiret
- * — docs/brugerrejser.md kortlaegger `/support` til "Mig → Stoet appen" —
- * men i praksis kunne den ikke findes: Mig er en lang skaerm, og et afsnit
- * under livstidstallene og over knapperne er ikke et sted, nogen leder.
- * En side, man kan trykke sig hen til, kan den.
- *
- * Donationer er ikke kanal-specifikke, og det siger undertitlen ("Gaelder
- * hele appen, ikke kun denne Kanal"), saa ingen tror, tallene hoerer til
- * Kanalen. Segmentstriben er til gengaeld det ene sted i appen, hvor
- * sideordnede visninger bor — se docs/redesign-kontrakt.md afsnit 4.
+ * Foerst laa listen som et afsnit nederst paa Mig, og dér ledte ingen. Saa
+ * blev den femte segment i Kanal-fanen, og dér gjorde den striben traengere
+ * for de fire, man bruger hele aftenen — og maatte undskylde sig med, at den
+ * ikke handlede om Kanalen. Kortet er til at faa oeje paa, og stedet er det
+ * rigtige: donationer gaelder appen.
  *
  * Admins liste bliver staaende. Den er et VAERKTOEJ — hver raekke har en
  * slet-knap og summen er til afstemning — og det er en anden opgave end at
@@ -47,15 +41,6 @@ import { samlDonorer } from "./donorliste";
  * nogen.
  */
 
-/**
- * Loftet er vaek.
- *
- * Det fandtes, fordi listen laa paa Mig og kunne skubbe "Log ud" vilkaarligt
- * langt ned. En side har ingen anden, der skal naas nedenunder — den maa
- * gerne rulle — og at skjule den ellevte donor paa DERES egen side ville
- * vaere at gemme netop det, siden findes for.
- */
-
 export function Donorer() {
   const svar = useQuery(api.donations.getDonorer, {});
 
@@ -70,18 +55,10 @@ export function Donorer() {
     return <p className="midtstillet">Henter …</p>;
   }
 
-  /*
-   * TOM TILSTAND, og den er ikke valgfri.
-   *
-   * Som afsnit paa Mig returnerede den `null`, naar ingen havde doneret —
-   * rigtigt dér, hvor en tom overskrift bare ville vaere stoej midt i en
-   * skaerm om noget andet. Som SIDE er det forkert: trykker man paa "Stoet"
-   * og faar en blank flade, ser appen i stykker ud, og man leder videre
-   * efter en side, man lige har staaet paa.
-   */
+  // Et tomt ark ligner en fejl. Det skal sige, at listen er tom.
   if (donorer.length === 0) {
     return (
-      <div className="tom skaerm-ind">
+      <div className="tom">
         <div className="stort">🫶</div>
         <p>Ingen har støttet endnu.</p>
         <p className="hjaelp">
@@ -92,8 +69,8 @@ export function Donorer() {
   }
 
   return (
-    <div className="donorside skaerm-ind">
-      <div className="donorliste">
+    <div className="donorside">
+      <div className="raekker">
         {donorer.map((donor) => (
           <div key={donor.userId} className="donor">
             <Avatar emoji={donor.avatar} navn={donor.name} farve={donor.color} />

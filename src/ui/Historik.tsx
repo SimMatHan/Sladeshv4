@@ -29,9 +29,11 @@ const DAGE = 14;
 export function Historik({
   channelId,
   onVaelgPerson,
+  onLog,
 }: {
   channelId: Id<"kanaler">;
   onVaelgPerson: (userId: Id<"users">) => void;
+  onLog: () => void;
 }) {
   // Cachet, ikke rå `useQuery`. Historikken er en FANE, man skifter til og
   // fra hele aftenen, og hvert skift afmelder queryen og starter den forfra
@@ -56,7 +58,10 @@ export function Historik({
       <div className="tom">
         <div className="stort">📈</div>
         <p>Ingen aktivitet de seneste {DAGE} dage.</p>
-        <p className="hjaelp">Log en genstand, så begynder kurven.</p>
+        <p className="hjaelp">Kurven begynder med den første genstand.</p>
+        <button className="knap primaer" onClick={onLog}>
+          Log en genstand
+        </button>
       </div>
     );
   }

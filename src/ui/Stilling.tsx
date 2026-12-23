@@ -8,7 +8,7 @@ import { Avatar } from "./Avatar";
 import { useFlip } from "./flip";
 import { Livesladesh } from "./Livesladesh";
 import { Rulletal } from "./Rulletal";
-import { minPlacering, type Placering } from "./placering";
+import { listenavne, minPlacering, type Placering } from "./placering";
 import { Ur } from "./Ur";
 
 /**
@@ -51,10 +51,12 @@ export function Stilling({
   channelId,
   minUserId,
   onVaelgPerson,
+  onLog,
 }: {
   channelId: Id<"kanaler">;
   minUserId: Id<"users"> | undefined;
   onVaelgPerson: (userId: Id<"users">) => void;
+  onLog: () => void;
 }) {
   // Reaktiv af sig selv: logger en anden en genstand, flytter rækken sig her
   // uden at nogen skal hente noget igen.
@@ -95,12 +97,17 @@ export function Stilling({
           <div className="stort">🍺</div>
           <p>Ingen er ude endnu.</p>
           <p className="hjaelp">
-            Log en genstand med <strong>+</strong>, så kommer du på listen.
+            Den første på listen fører, til der kommer en mere.
           </p>
+          <button className="knap primaer" onClick={onLog}>
+            Log en genstand
+          </button>
         </div>
       </>
     );
   }
+
+  const navne = listenavne(raekker.map((raekke) => raekke.name));
 
   // Søjlernes mål. Mindst 1: har alle nul, skal der ikke deles med nul.
   const flest = Math.max(1, ...raekker.map((raekke) => raekke.drinksToday));
@@ -146,7 +153,7 @@ export function Stilling({
               <Avatar emoji={raekke.avatar} navn={raekke.name} farve={raekke.color} />
 
               <span className="midt">
-                <span className="navn">{raekke.name}</span>
+                <span className="navn">{navne[plads]}</span>
                 <span className="under hjaelp">
                   {raekke.streak > 0 && <span>🔥 {raekke.streak}</span>}
                   {/* Promillen er kun med for dem der selv har slået den til og
