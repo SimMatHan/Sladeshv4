@@ -166,6 +166,8 @@
      overtagelsen. De havde 64px og 52px for SAMME klasse `.stortikon` —
      to størrelser af én ting, uden at nogen af dem var begrundet. */
   --ikon-hero: 64px;
+  /* Forsidebilledet i Aftenens avis. */
+  --ikon-forside: 112px;
 
   /*
    * Tekst oven på en farvet flade — avatarens forbogstav på sin gradient,
@@ -173,6 +175,15 @@
    * og ikke skifter med temaet.
    */
   --paa-farve: #ffffff;
+
+  /*
+   * AVISEN er papir i alle fire temaer. Tryksværte på avispapir er ikke en
+   * flade i appen, det er et billede af en ting.
+   */
+  --avis-papir: #f1ead9;
+  --avis-blaek: #1c1a17;
+  --avis-raster: #c9bfa8;
+  --avis-skrift: Georgia, "Times New Roman", serif;
 
   /* ------------------------------------------------------------ kuglen */
 
@@ -746,6 +757,117 @@ input {
   white-space: pre;
   transform: translateY(calc(var(--ciffer) * -10%));
   transition: transform var(--fart-rul) var(--kurve);
+}
+
+/* ---------------------------------------------------------- aftenens avis */
+
+/* Klipper hjørnerne af, mens avisen drejer ind, så arket ikke får rulleskakt. */
+.avisbord {
+  overflow: clip;
+  margin-bottom: var(--luft-4);
+}
+
+.avis {
+  padding: var(--luft-5) var(--luft-4);
+  background: var(--avis-papir);
+  color: var(--avis-blaek);
+  font-family: var(--avis-skrift);
+  /* Den snurrende forside fra gamle film. */
+  animation: avis-ind 900ms var(--kurve) 120ms backwards;
+}
+
+.avis p,
+.avis h3,
+.avis h4,
+.avis figure {
+  margin: 0;
+}
+
+.avis .avishoved {
+  margin-bottom: var(--luft-2);
+  font-size: var(--tekst-xl);
+  font-weight: var(--vaegt-fed);
+  letter-spacing: var(--spor-titel);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.avislinje {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--luft-3);
+  padding: var(--luft-1) 0;
+  border-top: 4px double var(--avis-blaek);
+  border-bottom: 1px solid var(--avis-blaek);
+  font-size: var(--tekst-s);
+}
+
+.avis .avisoverskrift {
+  margin: var(--luft-4) 0 var(--luft-2);
+  font-size: var(--tekst-xxl);
+  font-weight: var(--vaegt-fed);
+  letter-spacing: var(--spor-tal);
+  line-height: 1;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.avismanchet {
+  font-size: var(--tekst-m);
+}
+
+.avis .avisfoto {
+  margin: var(--luft-4) 0;
+}
+
+/* Punktrasteret er et avisfoto set tæt på. */
+.avisfoto > span {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  font-size: var(--ikon-forside);
+  line-height: 1;
+  background: radial-gradient(
+      circle,
+      var(--avis-raster) 32%,
+      transparent 36%
+    )
+    0 0 / 6px 6px;
+  filter: grayscale(1) contrast(1.15);
+}
+
+.avisfoto figcaption {
+  padding-top: var(--luft-1);
+  font-size: var(--tekst-s);
+  font-style: italic;
+}
+
+.avisspalter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--luft-4);
+  font-size: var(--tekst-s);
+}
+
+.avisspalter h4 {
+  font-size: var(--tekst-m);
+  line-height: 1.15;
+}
+
+.avisbund {
+  margin-top: var(--luft-4);
+  padding-top: var(--luft-3);
+  border-top: 1px solid var(--avis-blaek);
+}
+
+@keyframes avis-ind {
+  from {
+    opacity: 0;
+    scale: 0.1;
+    rotate: -720deg;
+  }
 }
 
 /* ------------------------------------------------------------ overhaling */
