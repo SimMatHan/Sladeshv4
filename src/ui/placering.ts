@@ -13,7 +13,7 @@ import { genstande } from "../lib/visning";
  * Kun i sætningen. Et afkortet "Lige med Christoffer Bang-An…" siger mindre
  * end et navn, der er skrevet kort med vilje.
  */
-function kort(navn: string): string {
+export function kort(navn: string): string {
   const [fornavn, ...resten] = navn.trim().split(/\s+/);
   const efternavn = resten[resten.length - 1];
   return efternavn === undefined

@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DRINK_CATEGORIES, getDrinkDayStart } from "../../convex/constants";
 import { genstande, klokken } from "../lib/visning";
+import { aftentitel } from "./aftentitel";
 import { Ark } from "./Ark";
 import { Avatar } from "./Avatar";
 
@@ -40,11 +41,13 @@ const SLADESH_GRAENSE = 10;
 export function Personkort({
   userId,
   minUserId,
+  channelId,
   onLuk,
   onSendSladesh,
 }: {
   userId: Id<"users">;
   minUserId: Id<"users"> | undefined;
+  channelId: Id<"kanaler"> | undefined;
   onLuk: () => void;
   /** Skallen sender den. Den skal kunne fortrydes, efter at kortet er lukket. */
   onSendSladesh: (navn: string) => void;
@@ -53,6 +56,14 @@ export function Personkort({
   const achievements = useQuery(api.achievements.getAchievementsForUser, {
     userId,
   });
+  // Samme abonnement som stillingen, så opslaget er gratis.
+  const stilling = useQuery(
+    api.scoreboard.getScoreboard,
+    channelId === undefined ? "skip" : { channelId },
+  );
+  const titel = aftentitel(
+    stilling?.find((raekke) => raekke.userId === userId)?.drinksToday,
+  );
 
   if (bruger === undefined) {
     return (
@@ -84,6 +95,7 @@ export function Personkort({
         <div>
           {/* Kaldenavnet er arkets titel. Her står det fulde, hvis det findes. */}
           <div className="navn">{bruger.fullName ?? bruger.displayName}</div>
+          {titel !== undefined && <span className="aftentitel">{titel}</span>}
         </div>
       </div>
 

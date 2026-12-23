@@ -6,6 +6,7 @@ import { findAchievement, taerskelFor } from "../../convex/achievementRules";
 import { getDrinkDayStart } from "../../convex/constants";
 import { useAuth } from "../contexts/AuthContext";
 import { fejltekst, genstande, promille } from "../lib/visning";
+import { aftentitel } from "./aftentitel";
 import { Achievements } from "./Achievements";
 import { Admin } from "./Admin";
 import { Ark } from "./Ark";
@@ -78,6 +79,10 @@ export function Mig({
   if (mig === undefined) return <p className="midtstillet">Henter …</p>;
   if (mig === null) return <p className="midtstillet">Ingen profil.</p>;
 
+  const titel = aftentitel(
+    stilling?.find((raekke) => raekke.userId === mig._id)?.drinksToday,
+  );
+
   const nulstil = async () => {
     setArbejder(true);
     setFejl(undefined);
@@ -108,6 +113,7 @@ export function Mig({
             channelId={channelId}
             plads={stilling?.findIndex((raekke) => raekke.userId === mig._id)}
           />
+          {titel !== undefined && <span className="aftentitel">{titel}</span>}
         </div>
         <button
           className="profilhandling"

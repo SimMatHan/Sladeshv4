@@ -1,3 +1,5 @@
+import { Rulletal } from "./Rulletal";
+
 /**
  * Orben — Mig-fanens ene store tal, tegnet som en levende kugle.
  *
@@ -110,7 +112,9 @@ export function Orb({
         </div>
 
         <div className="orbindhold">
-          <span className="orbtal">{tal}</span>
+          <span className="orbtal">
+            <Rulletal tekst={tal} />
+          </span>
           <span className="orbetiket">{etiket}</span>
           {undertekst !== undefined &&
             (onUndertekst === undefined ? (
