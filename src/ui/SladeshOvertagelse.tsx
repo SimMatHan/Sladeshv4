@@ -3,22 +3,20 @@ import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { SLADESH_TIME_LIMIT_MS } from "../../convex/sladeshRules";
-
-/** Fristen i hele minutter, til teksterne. Se `SLADESH_TIME_LIMIT_MS`. */
-const SLADESH_MINUTTER = Math.round(SLADESH_TIME_LIMIT_MS / 60000);
 import { fejltekst, formatUr } from "../lib/visning";
 import { Fremdriftsring } from "./Fremdriftsring";
 import { slag } from "./haptik";
+import { VinkelIkon } from "./Ikoner";
 
 /**
  * Urets mål.
  *
- * 132px er stort nok til, at ringen kan ses som en ring på tværs af et
- * bord, og lille nok til at der er plads til en knap under den på den
- * korteste telefon. Tykkelsen er sat, så den tomme del stadig er en
- * synlig bane, ikke en streg.
+ * Skærmens midtpunkt: det skal kunne ses som en ring på tværs af et bord, og
+ * der skal stadig være plads til trinnet og to knapper på den korteste
+ * telefon. Tykkelsen er sat, så den tomme del er en synlig bane, ikke en
+ * streg.
  */
-const UR_STOERRELSE = 132;
+const UR_STOERRELSE = 184;
 const UR_TYKKELSE = 10;
 
 /**
@@ -65,6 +63,7 @@ export function SladeshOvertagelse({
   const [fejl, setFejl] = useState<string | undefined>();
   const [spoergerOmOpgiv, setSpoergerOmOpgiv] = useState(false);
   const filInput = useRef<HTMLInputElement>(null);
+  const skaermen = useRef<HTMLDivElement>(null);
   const ventetFase = useRef<"filled_captured" | "empty_captured">(
     "filled_captured",
   );
@@ -79,6 +78,8 @@ export function SladeshOvertagelse({
    */
   useEffect(() => {
     slag();
+    // Fokus med over. Ellers står en skærmlæser stadig på det, der er dækket.
+    skaermen.current?.focus();
   }, []);
 
   const koer = async (handling: () => Promise<unknown>) => {
@@ -136,9 +137,39 @@ export function SladeshOvertagelse({
    */
   const andelTilbage = Math.min(Math.max(tilbage / SLADESH_TIME_LIMIT_MS, 0), 1);
 
+  const trin = TRIN[udfordring.phase];
+
+  /** Handlingen bag trinnets ene knap. */
+  const videre = () => {
+    switch (udfordring.phase) {
+      case "intro":
+        return meld("awaiting_filled");
+      case "awaiting_filled":
+        return tagBillede("filled_captured");
+      case "filled_captured":
+        return meld("awaiting_empty");
+      case "awaiting_empty":
+        return tagBillede("empty_captured");
+      case "empty_captured":
+        return void koer(async () => {
+          await afslut({ challengeId: udfordring._id });
+          onAfgjort("Sladesh gennemført 🍺");
+        });
+    }
+  };
+
+  const meld = (phase: "awaiting_filled" | "awaiting_empty") =>
+    void koer(() => registrerBevis({ challengeId: udfordring._id, phase }));
 
   return (
-    <div className="overtagelse">
+    <div
+      className="overtagelse"
+      ref={skaermen}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="overtagelsestitel"
+      tabIndex={-1}
+    >
       <input
         ref={filInput}
         type="file"
@@ -152,10 +183,11 @@ export function SladeshOvertagelse({
         }}
       />
 
-      <div className="overtagelsestop">
-        <button className="minimer" onClick={onMinimer} aria-label="Minimér">
-          ▾
-        </button>
+      <button className="minimer" onClick={onMinimer} aria-label="Minimér">
+        <VinkelIkon />
+      </button>
+
+      <div className="overtagelsesindhold">
         {/* Uret som en RING, der tømmes. Et tal, der tæller ned, læses;
             en ring, der løber tom, mærkes — og det er dét, fristen skal
             føles som. Tallet står stadig inde i den: man skal kunne se, at
@@ -171,50 +203,51 @@ export function SladeshOvertagelse({
             <span className="ringtal">{formatUr(tilbage)}</span>
           </Fremdriftsring>
         </div>
-      </div>
 
-      <div className="overtagelsesindhold">
-        <div className="stortikon">🍺</div>
-        <h1>{udfordring.senderName} har sladeshet dig</h1>
+        <h1 id="overtagelsestitel">{udfordring.senderName} har sladeshet dig</h1>
 
         {udloebet ? (
-          <p className="under">
-            Tiden er løbet ud. Den er talt som fejlet.
-          </p>
+          <p className="under">Tiden er løbet ud. Den er talt som fejlet.</p>
+        ) : trin === undefined ? (
+          // completed / failed. Serveren har afgjort den; queryen holder op
+          // med at returnere den, og overtagelsen forsvinder af sig selv.
+          <p className="under">Afgjort.</p>
         ) : (
-          <Trin
-            fase={udfordring.phase}
-            arbejder={arbejder}
-            onKlar={() =>
-              void koer(() =>
-                registrerBevis({
-                  challengeId: udfordring._id,
-                  phase: "awaiting_filled",
-                }),
-              )
-            }
-            onFyldt={() => tagBillede("filled_captured")}
-            onDrukket={() =>
-              void koer(() =>
-                registrerBevis({
-                  challengeId: udfordring._id,
-                  phase: "awaiting_empty",
-                }),
-              )
-            }
-            onTom={() => tagBillede("empty_captured")}
-            onGennemfoer={() =>
-              void koer(async () => {
-                await afslut({ challengeId: udfordring._id });
-                onAfgjort("Sladesh gennemført 🍺");
-              })
-            }
-          />
+          <>
+            <div className="trinbjaelke" aria-hidden="true">
+              {FASER.map((fase, nummer) => (
+                <span
+                  key={fase}
+                  className={
+                    nummer <= FASER.indexOf(udfordring.phase)
+                      ? "trinfelt naaet"
+                      : "trinfelt"
+                  }
+                />
+              ))}
+            </div>
+            <div role="status">
+              <p className="etiket">
+                Trin {FASER.indexOf(udfordring.phase) + 1} af {FASER.length}
+              </p>
+              <p className="trintekst">{trin.tekst}</p>
+            </div>
+            {trin.note !== undefined && <p className="hjaelp">{trin.note}</p>}
+          </>
         )}
 
-        {fejl !== undefined && <p className="fejl">{fejl}</p>}
+        {fejl !== undefined && (
+          <p className="fejl" role="alert">
+            {fejl}
+          </p>
+        )}
       </div>
 
+      {/*
+        Hovedhandlingen ligger ved tommelen og "Giv op" under den, uden flade.
+        Det var omvendt: den ene knap, man ikke kan fortryde, lå nederst og
+        var bredest, og den, man skulle bruge, stod midt på skærmen.
+      */}
       <div className="overtagelsesbund">
         {udloebet ? (
           <button className="knap" onClick={onMinimer}>
@@ -225,6 +258,12 @@ export function SladeshOvertagelse({
             <p className="hjaelp">
               Den tæller som fejlet, og det kan ikke fortrydes.
             </p>
+            <button
+              className="knap primaer"
+              onClick={() => setSpoergerOmOpgiv(false)}
+            >
+              Nej, jeg fortsætter
+            </button>
             <button
               className="knap fare"
               disabled={arbejder}
@@ -237,122 +276,64 @@ export function SladeshOvertagelse({
             >
               Ja, jeg giver op
             </button>
-            <button className="knap" onClick={() => setSpoergerOmOpgiv(false)}>
-              Nej, jeg fortsætter
-            </button>
           </>
         ) : (
-          <button className="knap" onClick={() => setSpoergerOmOpgiv(true)}>
-            Giv op
-          </button>
+          <>
+            {trin !== undefined && (
+              <button
+                className="knap primaer"
+                disabled={arbejder}
+                onClick={videre}
+              >
+                {arbejder ? "Sender …" : trin.knap}
+              </button>
+            )}
+            <button className="givop" onClick={() => setSpoergerOmOpgiv(true)}>
+              Giv op
+            </button>
+          </>
         )}
       </div>
     </div>
   );
 }
 
+type Fase = Doc<"sladeshChallenges">["phase"];
+
+/** De faser, der kræver noget af modtageren, i rækkefølge. */
+const FASER: readonly Fase[] = [
+  "intro",
+  "awaiting_filled",
+  "filled_captured",
+  "awaiting_empty",
+  "empty_captured",
+];
+
 /**
- * Ét skridt ad gangen.
+ * Ét skridt ad gangen, og altid præcis én knap.
  *
- * Der står altid præcis én knap. Det er med vilje: man læser den her skærm
- * med en genstand i hånden og et ur, der tæller ned.
+ * Det er med vilje: man læser den her skærm med en genstand i hånden og et
+ * ur, der tæller ned. Introen siger ikke længere et minuttal. Den lovede hele
+ * fristen, også når man åbnede den ni minutter inde, lige under et ur, der
+ * sagde noget andet. Uret er svaret.
+ *
+ * Noten om billederne står ved KAMERAET og ikke bagefter: man fotograferer
+ * til et andet publikum end afsenderen alene, se `maaSeBeviser` i
+ * convex/sladeshRules.ts. Den siger resten af aftenen, fordi det er sandt —
+ * en besked, der lover mindre, end der sker, er værre end ingen.
  */
-function Trin({
-  fase,
-  arbejder,
-  onKlar,
-  onFyldt,
-  onDrukket,
-  onTom,
-  onGennemfoer,
-}: {
-  fase: Doc<"sladeshChallenges">["phase"];
-  arbejder: boolean;
-  onKlar: () => void;
-  onFyldt: () => void;
-  onDrukket: () => void;
-  onTom: () => void;
-  onGennemfoer: () => void;
-}) {
-  switch (fase) {
-    case "intro":
-      return (
-        <>
-          {/* Minuttallet REGNES, det skrives ikke. Fristen gik fra 10 til
-              30, og en haardkodet tekst her ville have lovet noget andet
-              end uret lige over den. Samme regel som `sladeshVarsling` i
-              convex/sladeshRules.ts foelger. */}
-          <p className="under">
-            Find en genstand. Du har {SLADESH_MINUTTER} minutter.
-          </p>
-          <button className="knap primaer" disabled={arbejder} onClick={onKlar}>
-            Jeg er klar
-          </button>
-        </>
-      );
-
-    case "awaiting_filled":
-      return (
-        <>
-          <p className="under">Tag et billede af den fyldte genstand.</p>
-          {/* Kanalen kan se billederne — se `maaSeBeviser` i
-              convex/sladeshRules.ts. Det skal stå HER og ikke bagefter: man
-              fotograferer til et andet publikum end afsenderen alene, og
-              det skal man vide, INDEN man trykker på kameraet.
-
-              Teksten siger nu RESTEN AF AFTENEN og ikke "mens den kører".
-              Grænsen blev flyttet, da livekortet viste sig at forsvinde i
-              samme sekund, man gennemførte — og en besked, der lover
-              mindre, end der sker, er værre end ingen besked. */}
-          <p className="hjaelp">
-            Billederne kan ses af Kanalen resten af aftenen.
-          </p>
-          <button className="knap primaer" disabled={arbejder} onClick={onFyldt}>
-            📷 Fyldt
-          </button>
-        </>
-      );
-
-    case "filled_captured":
-      return (
-        <>
-          <p className="under">Så drikker du.</p>
-          <button className="knap primaer" disabled={arbejder} onClick={onDrukket}>
-            Jeg har drukket
-          </button>
-        </>
-      );
-
-    case "awaiting_empty":
-      return (
-        <>
-          <p className="under">Tag et billede af den tomme.</p>
-          <button className="knap primaer" disabled={arbejder} onClick={onTom}>
-            📷 Tom
-          </button>
-        </>
-      );
-
-    case "empty_captured":
-      return (
-        <>
-          <p className="under">Begge beviser er der.</p>
-          <button
-            className="knap primaer"
-            disabled={arbejder}
-            onClick={onGennemfoer}
-          >
-            Gennemfør
-          </button>
-        </>
-      );
-
-    default:
-      // completed / failed. Serveren har afgjort den; queryen holder op med
-      // at returnere den, og overtagelsen forsvinder af sig selv.
-      return <p className="under">Afgjort.</p>;
-  }
-}
+const TRIN: Partial<Record<Fase, { tekst: string; note?: string; knap: string }>> =
+  {
+    intro: { tekst: "Find en genstand", knap: "Jeg er klar" },
+    awaiting_filled: {
+      tekst: "Tag et billede af den fyldte",
+      note: "Billederne kan ses af Kanalen resten af aftenen.",
+      knap: "📷 Fyldt",
+    },
+    filled_captured: { tekst: "Så drikker du", knap: "Jeg har drukket" },
+    awaiting_empty: { tekst: "Tag et billede af den tomme", knap: "📷 Tom" },
+    empty_captured: { tekst: "Begge beviser er der", knap: "Gennemfør" },
+  };
 
 /**
  * Millisekunder tilbage, opdateret hvert sekund.

@@ -3703,21 +3703,28 @@ input {
   animation: op 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.overtagelsestop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--luft-3) 0;
+.overtagelse:focus {
+  outline: none;
 }
 
 .minimer {
-  width: 40px;
-  height: 40px;
+  position: absolute;
+  top: calc(var(--top-sikker) + var(--luft-3));
+  left: var(--luft-4);
+  display: grid;
+  place-items: center;
+  width: var(--tryk);
+  height: var(--tryk);
   border-radius: 50%;
   background: var(--flade);
   border: 1px solid var(--kant);
-  /* Glyf, ikke tekst — derfor ikonskalaen. */
-  font-size: var(--ikon);
+}
+
+.minimer svg {
+  width: var(--ikon);
+  height: var(--ikon);
+  /* Appens højrevinkel, vendt nedad. */
+  transform: rotate(90deg);
 }
 
 /*
@@ -3757,7 +3764,7 @@ input {
 }
 
 .urring .ringtal {
-  font-size: var(--tekst-xl);
+  font-size: var(--tekst-xxl);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--spor-tal);
 }
@@ -3777,25 +3784,46 @@ input {
 }
 
 .overtagelsesindhold h1 {
-  margin: 0;
+  margin: var(--luft-5) 0 0;
   font-size: var(--tekst-xl);
   letter-spacing: var(--spor-tal);
   line-height: 1.2;
 }
 
-.overtagelsesindhold .under {
-  margin: var(--luft-1) 0 var(--luft-5);
+.overtagelsesindhold .under,
+.overtagelsesindhold .hjaelp {
+  margin: var(--luft-1) 0 0;
   color: var(--tekst-daempet);
 }
 
-.overtagelsesindhold .knap {
-  max-width: 320px;
+.overtagelsesindhold .etiket {
+  margin: 0 0 var(--luft-1);
+  color: var(--tekst-daempet);
 }
 
-.stortikon {
-  font-size: var(--ikon-hero);
-  line-height: 1;
-  margin-bottom: var(--luft-3);
+/* Hvor langt man er, uden at skulle læse det. */
+.trinbjaelke {
+  display: flex;
+  gap: var(--luft-1);
+  width: 100%;
+  max-width: 240px;
+  margin: var(--luft-5) 0 var(--luft-2);
+}
+
+.trinfelt {
+  flex: 1;
+  height: var(--luft-1);
+  border-radius: var(--radius-rund);
+  background: var(--flade-brik);
+}
+
+.trinfelt.naaet {
+  background: var(--accent-forgrund);
+}
+
+.trintekst {
+  margin: 0;
+  font-weight: var(--vaegt-fed);
 }
 
 /*
@@ -3832,6 +3860,20 @@ input {
 
 .overtagelsesbund {
   padding-top: var(--luft-3);
+}
+
+.overtagelsesbund .knap.primaer {
+  min-height: calc(var(--tryk) + var(--luft-4));
+}
+
+/* Skal kunne findes, men ikke rammes ved en fejl. */
+.givop {
+  display: block;
+  width: 100%;
+  min-height: var(--tryk);
+  margin-top: var(--luft-3);
+  font-size: var(--tekst-s);
+  color: var(--tekst-daempet);
 }
 
 .overtagelsesbund .hjaelp {
