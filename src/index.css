@@ -4041,6 +4041,7 @@ input {
 }
 
 .afsender {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--luft-2);
@@ -4049,6 +4050,14 @@ input {
   font-size: var(--tekst-s);
   font-weight: var(--vaegt-fed);
   color: var(--tekst-daempet);
+}
+
+/* Trykfladen er 44px, linjen er 26. Højden lægges uden på, så navnet ikke
+   skubber boblen ned. */
+.afsender::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - var(--tryk)) / 2) calc(-1 * var(--luft-2));
 }
 
 .afsender .avatar {
@@ -4126,7 +4135,7 @@ input {
 .boble .tid {
   margin-left: var(--luft-2);
   font-size: var(--tekst-xs);
-  color: var(--tekst-svag);
+  color: var(--tekst-daempet);
   /* Klokkeslaettet flyder med i sidste linje, saa korte beskeder ikke faar
      en tom raekke under sig. */
   float: right;
@@ -4135,7 +4144,7 @@ input {
 }
 
 .besked.min .boble .tid {
-  color: color-mix(in srgb, var(--accent-tekst) 62%, transparent);
+  color: color-mix(in srgb, var(--accent-tekst) 88%, transparent);
 }
 
 /*
@@ -4152,9 +4161,8 @@ input {
  * der `--luft-2` mellem dem, og skriveren er trukket ind fra siderne, så
  * de to læses som to ting, der ligger oven på siden.
  *
- * Fladen er stadig UGENNEMSIGTIG. Sløringen hører til toppen, som ligger
- * oven på indhold, der ruller forbi; her ender tråden lige over, og en
- * halvgennemsigtig flade gav en stribe halvt synlig tekst bag feltet.
+ * Rammen er GLAS, så man kan se, at tråden fortsætter under den. Feltet i den
+ * er massivt: det, man skriver, skal aldrig læses mod en andens besked.
  */
 .skriver {
   position: fixed;
@@ -4179,10 +4187,8 @@ input {
   max-width: var(--bredde);
   margin: 0 auto;
   padding: var(--luft-2);
-  background: var(--flade);
-  border: 1px solid var(--kant);
+  border: 1px solid transparent;
   border-radius: var(--radius-rund);
-  box-shadow: var(--skygge-svaev);
 }
 
 /*

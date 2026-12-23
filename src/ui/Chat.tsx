@@ -211,7 +211,7 @@ export function Chat({
         efter iOS' egen rulning.
       */}
       <form
-        className="skriver"
+        className="skriver glas"
         style={{ "--tastatur": `${tastatur}px` } as CSSProperties}
         onSubmit={(event) => void send(event)}
       >
@@ -219,6 +219,7 @@ export function Chat({
           className="felt"
           value={tekst}
           placeholder="Skriv en besked"
+          aria-label="Skriv en besked"
           maxLength={BESKED_MAX_LAENGDE}
           enterKeyHint="send"
           onChange={(event) => setTekst(event.target.value)}
@@ -233,7 +234,7 @@ export function Chat({
         </button>
       </form>
 
-      {fejl !== undefined && <p className="fejl">{fejl}</p>}
+      {fejl !== undefined && <p className="fejl" role="alert">{fejl}</p>}
     </div>
   );
 }
