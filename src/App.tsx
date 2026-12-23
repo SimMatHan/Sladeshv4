@@ -719,17 +719,31 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
       {/* MIG står til venstre, Kanal til højre. Rækkefølgen følger nu
           startskærmen: den fane, man lander på, er den første, man læser.
           Stod Kanal først, ville appen åbne på sin anden knap. */}
-      <nav className="nav glas" aria-label="Hovedmenu">
-        <button
-          className="navknap"
-          aria-current={fane === "mig" ? "page" : undefined}
-          onClick={() => skiftFane("mig")}
-        >
-          <span className="ikon">
-            <MigIkon />
-          </span>
-          Mig
-        </button>
+      <nav className="nav" aria-label="Hovedmenu">
+        {/* `data-fane` flytter boblen bag den valgte fane. Se `.navpille`. */}
+        <div className="navpille glas" data-fane={fane}>
+          <button
+            className="navknap"
+            aria-current={fane === "mig" ? "page" : undefined}
+            onClick={() => skiftFane("mig")}
+          >
+            <span className="ikon">
+              <MigIkon />
+            </span>
+            Mig
+          </button>
+
+          <button
+            className="navknap"
+            aria-current={fane === "kanal" ? "page" : undefined}
+            onClick={() => skiftFane("kanal")}
+          >
+            <span className="ikon">
+              <KanalIkon />
+            </span>
+            Kanal
+          </button>
+        </div>
 
         <button
           className="logknap"
@@ -737,17 +751,6 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           onClick={() => setLogAabent(true)}
         >
           <PlusIkon />
-        </button>
-
-        <button
-          className="navknap"
-          aria-current={fane === "kanal" ? "page" : undefined}
-          onClick={() => skiftFane("kanal")}
-        >
-          <span className="ikon">
-            <KanalIkon />
-          </span>
-          Kanal
         </button>
       </nav>
 
