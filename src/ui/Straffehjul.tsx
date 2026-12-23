@@ -5,7 +5,7 @@ import type { HjulFelt } from "../../convex/straffehjul";
 import { MIN_AKTIVE_FELTER } from "../../convex/straffehjulRules";
 import { Ark } from "./Ark";
 import { dunk, slag, tik } from "./haptik";
-import { farveindeks, forkort, slutvinkel, vaelgPlads } from "./straffehjulValg";
+import { farveindeks, linjer, slutvinkel, vaelgPlads } from "./straffehjulValg";
 
 /**
  * Straffehjulet — drej, og gør hvad det siger.
@@ -33,14 +33,17 @@ import { farveindeks, forkort, slutvinkel, vaelgPlads } from "./straffehjulValg"
 /** Så længe drejer hjulet. Skal passe med `.straffehjulskive` i CSS'en. */
 const DREJETID_MS = 4200;
 
-/** Over så mange felter er der kun plads til emojien på hjulet. */
+/** Over så mange felter er de for smalle til tekst, og emojien står alene. */
 const KUN_EMOJI_OVER = 12;
 
 /**
- * Felternes farver. Accentens lyse palet, fordi den allerede er afstemt til både
- * mørkt og lyst tema og bærer `--orb-tekst` ovenpå.
+ * Felternes farver: appens egen i to toner og en creme. Tre er det mindste, der
+ * kan gå rundt om et hjul uden to ens side om side. Se `farveindeks`.
  */
-const PALET = ["--orb-a", "--orb-e", "--orb-f", "--orb-c", "--orb-b"];
+const PALET = ["creme", "accent", "dyb"];
+
+/** Så korte straffe kan stå i den største skrift på to linjer. */
+const KORT_STRAF = 24;
 
 type Felt = HjulFelt;
 
@@ -53,7 +56,9 @@ export function Straffehjul({ onLuk }: { onLuk: () => void }) {
   const felter = useQuery(api.straffehjul.getFelter, {});
 
   const [tilstand, setTilstand] = useState<Tilstand>({ slags: "klar" });
-  const [vinkel, setVinkel] = useState(0);
+  // Før første drej står første felt midt under viseren. Vinklen afhænger af, hvor
+  // mange felter der er, og dem kender vi ikke endnu.
+  const [vinkel, setVinkel] = useState<number | undefined>();
 
   /*
    * Hjulet tegnes af et FROSSET sæt felter fra det øjeblik, det drejer.
@@ -96,7 +101,9 @@ export function Straffehjul({ onLuk }: { onLuk: () => void }) {
     const roligt = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Uden animation er der ingen grund til at snurre fem gange rundt —
     // hjulet stilles bare, så viseren peger det rigtige sted.
-    setVinkel((nu) => slutvinkel(nu, plads, felter.length, roligt ? 0 : 5));
+    setVinkel((nu) =>
+      slutvinkel(nu ?? startvinkel(felter.length), plads, felter.length, roligt ? 0 : 5),
+    );
 
     if (roligt) {
       land();
@@ -126,8 +133,19 @@ export function Straffehjul({ onLuk }: { onLuk: () => void }) {
         <div className="straffehjul">
           <div className="straffehjulramme">
             {/* Viseren står stille; det er skiven under den, der drejer. */}
-            <div className="straffehjulviser" aria-hidden="true" />
-            <Skive felter={vist} vinkel={vinkel} />
+            <div
+              className={
+                tilstand.slags === "drejer"
+                  ? "straffehjulviser drejer"
+                  : "straffehjulviser"
+              }
+              aria-hidden="true"
+            />
+            <Skive
+              felter={vist}
+              vinkel={vinkel ?? startvinkel(vist.length)}
+              landet={tilstand.slags === "landet" ? tilstand.vinder._id : undefined}
+            />
           </div>
 
           {/* `role="status"`: resultatet annonceres, når det står der.
@@ -135,15 +153,15 @@ export function Straffehjul({ onLuk }: { onLuk: () => void }) {
               straffen, ikke en beskrivelse af en tegning. */}
           <div className="straffehjulresultat" role="status">
             {tilstand.slags === "landet" ? (
-              <>
-                <span className="etiket">Hjulet har talt</span>
-                <div className="straffehjulstraf">
-                  {tilstand.vinder.emoji !== undefined && (
-                    <span className="hjulemoji">{tilstand.vinder.emoji}</span>
-                  )}
-                  {tilstand.vinder.tekst}
-                </div>
-              </>
+              <div
+                className={
+                  tilstand.vinder.tekst.length <= KORT_STRAF
+                    ? "straffehjulstraf kort-straf"
+                    : "straffehjulstraf"
+                }
+              >
+                {tilstand.vinder.tekst}
+              </div>
             ) : tilstand.slags === "drejer" ? (
               <span className="etiket">Hjulet drejer …</span>
             ) : (
@@ -162,55 +180,92 @@ export function Straffehjul({ onLuk }: { onLuk: () => void }) {
   );
 }
 
-/** Radius i viewBox-enheder. ViewBoxen er 200×200 med (0,0) i midten. */
-const R = 96;
+/*
+ * Skivens mål i px. ViewBoxen er lige så stor, så én enhed er én pixel.
+ *
+ * Skiven er med vilje BREDERE end telefonen, og kun toppen ses. Et helt hjul,
+ * der skal være på en skærm, giver felter på et par centimeter, og så er der kun
+ * plads til "Bund din dri…". Feltet under viseren er det, man skal kunne læse.
+ */
+const R = 280;
 
-/** Navets radius — den tomme plet i midten, som teksten starter udenfor. */
-const NAV = 14;
+/** Emojiens midte og den første linje tekst, målt fra navet. */
+const EMOJI_RADIUS = 238;
+const TEKST_RADIUS = 206;
+const LINJEHOEJDE = 17;
+const MAX_LINJER = 5;
 
-function Skive({ felter, vinkel }: { felter: readonly Felt[]; vinkel: number }) {
+/** Et bogstavs bredde i skriften på skiven, rundet op. */
+const TEGNBREDDE = 7.6;
+/** Bredere linjer end det ligner ikke længere en etiket på et felt. */
+const MAX_TEGN = 17;
+
+function Skive({
+  felter,
+  vinkel,
+  landet,
+}: {
+  felter: readonly Felt[];
+  vinkel: number;
+  /** Feltet, hjulet er stoppet på. De andre træder tilbage. */
+  landet: Felt["_id"] | undefined;
+}) {
   const antal = felter.length;
   const bredde = 360 / antal;
-  const kunEmoji = antal > KUN_EMOJI_OVER;
-  // Smallere felter, mindre tekst. Grænserne er prøvet af på en 375 px bred skærm.
-  const skrift = antal <= 6 ? 9.5 : antal <= 10 ? 7.5 : 7;
+  const pladser = Array.from({ length: MAX_LINJER }, (_, nr) =>
+    tegnplads(TEKST_RADIUS - nr * LINJEHOEJDE, bredde),
+  );
 
   return (
     <svg
       className="straffehjulskive"
-      viewBox="-100 -100 200 200"
+      viewBox={`${-R} ${-R} ${R * 2} ${R * 2}`}
       aria-hidden="true"
       style={{ transform: `rotate(${vinkel}deg)` }}
     >
       {felter.map((felt, i) => {
         const fra = i * bredde;
-        const midt = fra + bredde / 2;
         const farve = PALET[farveindeks(i, antal, PALET.length)];
-        const tekst = kunEmoji
-          ? (felt.emoji ?? forkort(felt.tekst, 3))
-          : `${felt.emoji ?? ""} ${forkort(felt.tekst, 13)}`.trim();
+        const taendt = landet === undefined || landet === felt._id;
+        // Uden emoji rykker teksten ud på dens plads, også på et tæt hjul.
+        const skriver = felt.emoji === undefined || antal <= KUN_EMOJI_OVER;
 
         return (
-          <g key={felt._id}>
-            <path d={stykke(fra, fra + bredde)} style={{ fill: `var(${farve})` }} />
-            {/* Teksten løber langs radius, fra navet og ud mod kanten, med
-                emojien inderst. `rotate(midt - 90)` lægger +x-aksen ud
-                gennem feltets midte. */}
-            <text
-              className="straffehjultekst"
-              transform={`rotate(${midt - 90})`}
-              x={NAV + 5}
-              y={0}
-              fontSize={kunEmoji ? 11 : skrift}
-            >
-              {tekst}
-            </text>
+          <g
+            key={felt._id}
+            className={taendt ? `hjulfelt ${farve}` : `hjulfelt ${farve} slukket`}
+          >
+            <path d={stykke(fra, fra + bredde)} />
+            {/* Vandret, når feltet står under viseren. */}
+            <g transform={`rotate(${fra + bredde / 2})`}>
+              {felt.emoji !== undefined && (
+                <text className="hjulfeltemoji" y={-EMOJI_RADIUS}>
+                  {felt.emoji}
+                </text>
+              )}
+              {skriver &&
+                linjer(felt.tekst, pladser).map((linje, nr) => (
+                  <text key={nr} className="hjulfelttekst" y={nr * LINJEHOEJDE - TEKST_RADIUS}>
+                    {linje}
+                  </text>
+                ))}
+            </g>
           </g>
         );
       })}
-      <circle className="straffehjulnav" r={NAV} />
     </svg>
   );
+}
+
+function startvinkel(antal: number): number {
+  return -180 / antal;
+}
+
+/** Så mange tegn er der plads til tværs over et felt, `radius` fra navet. */
+function tegnplads(radius: number, bredde: number): number {
+  const halv = Math.min(bredde / 2, 80) * (Math.PI / 180);
+  const px = 2 * radius * Math.tan(halv) - 12;
+  return Math.max(3, Math.min(MAX_TEGN, Math.floor(px / TEGNBREDDE)));
 }
 
 /** SVG-stien for et lagkagestykke fra `fra` til `til` grader. */

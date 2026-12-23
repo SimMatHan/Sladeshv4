@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { AchievementVisning } from "../../convex/achievements";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Ark } from "./Ark";
-import { Fremdriftsring } from "./Fremdriftsring";
+import { Maerkebillede } from "./Maerkebillede";
 
 /**
  * Trofæhylden.
@@ -66,8 +66,8 @@ export function Achievements({
     );
   }
 
-  const oplaaste = achievements.filter((a) => a.unlocked).length;
-  const andel = achievements.length === 0 ? 0 : oplaaste / achievements.length;
+  const optjente = achievements.filter((a) => a.unlocked);
+  const manglende = achievements.filter((a) => !a.unlocked);
 
   /**
    * Den låste achievement man er tættest på — målt i ANDEL af tærsklen, ikke
@@ -96,27 +96,19 @@ export function Achievements({
 
   return (
     <Ark titel="Achievements" onLuk={onLuk}>
-      <p className="hjaelp hyldeintro">
-        Hver badge har sin egen udfordring — og flere af dem kan optjenes igen.
-      </p>
-
-      <div className="kort hylde">
-        <Fremdriftsring andel={andel}>
-          <span className="ringtal ringtal--kompakt">
-            {oplaaste}/{achievements.length}
-          </span>
-        </Fremdriftsring>
-        <div>
-          <div className="titel">
-            {oplaaste === 0
+      {/* Samme opstilling som placeringen i Stilling: ét stort tal, og hvad det
+          er et tal for. */}
+      <div className="placering">
+        <span className="placeringstal">{optjente.length}</span>
+        <div className="midt">
+          <span className="titel">
+            {optjente.length === 0
               ? "Kom i gang!"
-              : oplaaste === achievements.length
+              : manglende.length === 0
                 ? "Alle låst op! 🎉"
-                : "Godt på vej"}
-          </div>
-          <div className="hjaelp">
-            {Math.round(andel * 100)} % af trofæhylden er fyldt.
-          </div>
+                : `af ${achievements.length} låst op`}
+          </span>
+          <span className="hjaelp">Flere af dem kan optjenes igen.</span>
         </div>
       </div>
 
@@ -125,7 +117,7 @@ export function Achievements({
           className="kort taettest"
           onClick={() => setValgt(taettestPaa.achievementId)}
         >
-          <Badgebillede achievement={taettestPaa} lille />
+          <Badgebillede achievement={taettestPaa} />
           <div className="taettestmidt">
             <span className="etiket">Tættest på</span>
             <div className="titel">{taettestPaa.title}</div>
@@ -142,31 +134,47 @@ export function Achievements({
         </button>
       )}
 
-      {/* Hele hylden på én gang. Den gamle side viste seks og gemte resten bag
-          "Se alle achievements" i en modal oven på modalen — en ekstra skærm,
-          der kun fandtes fordi gitteret var afkortet. Med otte badges er der
-          ikke noget at afkorte. */}
-      <div className="badgegitter">
-        {achievements.map((achievement) => (
-          <button
-            key={achievement.achievementId}
-            className={achievement.unlocked ? "badge" : "badge laast"}
-            onClick={() => setValgt(achievement.achievementId)}
-          >
-            <Badgebillede achievement={achievement} />
-            <span className="titel">{achievement.title}</span>
-            {achievement.unlocked ? (
-              <span className="maerkat optjent">Optjent</span>
-            ) : achievement.manual ? (
-              <span className="maerkat">Tildeles</span>
-            ) : (
-              <span className="maerkat">
-                {achievement.current}/{achievement.threshold}
+      {/* Hele hylden på én gang, delt i to: det, man har, er store billeder, og
+          det, man mangler, er en stille liste med, hvor langt man er. Før var
+          alle ens kasser, og forskellen var et lille mærkat. */}
+      {optjente.length > 0 && (
+        <div className="arkgruppe">
+          <h3>Låst op</h3>
+          <div className="badgegitter">
+            {optjente.map((achievement) => (
+              <button
+                key={achievement.achievementId}
+                className="badge"
+                onClick={() => setValgt(achievement.achievementId)}
+              >
+                <Badgebillede achievement={achievement} />
+                <span className="titel">{achievement.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {manglende.length > 0 && (
+        <div className="arkgruppe">
+          <h3>Mangler</h3>
+          {manglende.map((achievement) => (
+            <button
+              key={achievement.achievementId}
+              className="badgeraekke"
+              onClick={() => setValgt(achievement.achievementId)}
+            >
+              <Badgebillede achievement={achievement} lille />
+              <span className="titel">{achievement.title}</span>
+              <span className="hjaelp taettesttal">
+                {achievement.manual
+                  ? "Tildeles"
+                  : `${achievement.current}/${achievement.threshold}`}
               </span>
-            )}
-          </button>
-        ))}
-      </div>
+            </button>
+          ))}
+        </div>
+      )}
     </Ark>
   );
 }
@@ -196,7 +204,7 @@ function Badgebillede({
 }) {
   return (
     <span className={lille ? "badgebillede lille" : "badgebillede"}>
-      <img src={achievement.image} alt="" loading="lazy" />
+      <Maerkebillede image={achievement.image} emoji={achievement.emoji} doven />
       {achievement.count > 1 && <span className="antal">×{achievement.count}</span>}
     </span>
   );
@@ -217,7 +225,7 @@ function Detalje({
             achievement.unlocked ? "badgebillede stor" : "badgebillede stor laast"
           }
         >
-          <img src={achievement.image} alt="" />
+          <Maerkebillede image={achievement.image} emoji={achievement.emoji} />
         </span>
         {achievement.unlocked ? (
           <span className="maerkat optjent">

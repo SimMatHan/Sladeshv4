@@ -319,6 +319,9 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
    * så den ene.
    */
   const [oplaasninger, setOplaasninger] = useState<string[]>([]);
+  const fejr = (nye: string[]) => {
+    if (nye.length > 0) setOplaasninger((koe) => [...koe, ...nye]);
+  };
 
   /**
    * En Sladesh, der er trykket afsted, men ikke sendt endnu.
@@ -365,12 +368,14 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           : forrige,
       );
       sendSladesh({ recipientId: modtagerId, channelId: kanal, idempotencyKey }).then(
-        () =>
+        (resultat) => {
           setKvittering((forrige) =>
             forrige === undefined || forrige.id === nummer
               ? { id: nummer, tekst: `Sladesh sendt til ${navn} 🍺` }
               : forrige,
-          ),
+          );
+          fejr(resultat.nyeAchievements);
+        },
         // En afvist Sladesh skal altid ses, også oven i en anden kvittering.
         // Ellers tror man, den er sendt.
         (fejl: unknown) =>
@@ -421,9 +426,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           forrige?.id === nummer ? { ...forrige, logId: resultat.logId } : forrige,
         );
         // Serveren siger selv hvad denne logning låste op — vi gætter ikke.
-        if (resultat.nyeAchievements.length > 0) {
-          setOplaasninger((koe) => [...koe, ...resultat.nyeAchievements]);
-        }
+        fejr(resultat.nyeAchievements);
       },
       (fejl: unknown) =>
         // Uden logId kommer Fortryd ikke frem — og der er heller ikke noget at
@@ -512,9 +515,10 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           onAfgjort={(tekst) =>
             setKvittering({ id: ++kvitteringNummer.current, tekst })
           }
-          onKlaret={() =>
-            setDuel({ challengeId: aktivSladesh._id, modtagerId: mig._id })
-          }
+          onKlaret={(nye) => {
+            setDuel({ challengeId: aktivSladesh._id, modtagerId: mig._id });
+            fejr(nye);
+          }}
         />
       </>
     );
@@ -773,7 +777,9 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           til. Tegner intet selv — se docs/kanaltemaer.md. */}
       <Kanaltema channelId={channelId} />
 
-      {oplaasninger.length > 0 && (
+      {/* Venter, til duellens resultat er lukket. Ellers ligger fejringen under
+          det og er væk igen, før man har set den. */}
+      {oplaasninger.length > 0 && duel === undefined && (
         <AchievementOplaasning
           achievementId={oplaasninger[0]}
           onLuk={() => setOplaasninger((koe) => koe.slice(1))}

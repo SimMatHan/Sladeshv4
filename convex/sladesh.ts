@@ -302,6 +302,12 @@ async function udloebHvisForaeldet(
   return true;
 }
 
+/** Svaret på en afsendelse: udfordringen, og hvad den eventuelt låste op. */
+export type SendSladeshResultat = {
+  challengeId: Id<"sladeshChallenges">;
+  nyeAchievements: string[];
+};
+
 export const sendSladesh = mutation({
   args: {
     recipientId: v.id("users"),
@@ -322,7 +328,7 @@ export const sendSladesh = mutation({
     /** Overstyrer "nu" — kun til test. */
     now: v.optional(v.number()),
   },
-  handler: async (ctx, args): Promise<Id<"sladeshChallenges">> => {
+  handler: async (ctx, args): Promise<SendSladeshResultat> => {
     const afsender = await requireCurrentUser(ctx);
     const now = args.now ?? Date.now();
 
@@ -352,7 +358,9 @@ export const sendSladesh = mutation({
       console.log("[Sladesh] idempotent genkald — samme udfordring", {
         challengeId: eksisterende._id,
       });
-      return eksisterende._id;
+      // Tom med vilje. Det første kald låste op, og fejringen skal ikke komme to
+      // gange, fordi nettet hakkede.
+      return { challengeId: eksisterende._id, nyeAchievements: [] };
     }
 
     const modtager = await ctx.db.get(args.recipientId);
@@ -488,6 +496,11 @@ export const sendSladesh = mutation({
     const indsat = await ctx.db.get(challengeId);
     if (indsat !== null) await varslKanalen(ctx, indsat, "sendt");
 
+    // "Hævneren" afgøres her og ikke ved næste genstand. Se `udloebHvisForaeldet`.
+    const opdateret = await ctx.db.get(afsender._id);
+    const nyeAchievements =
+      opdateret === null ? [] : await evaluerAchievements(ctx, opdateret, now);
+
     console.log("[Sladesh] sendt", {
       challengeId,
       senderId: afsender._id,
@@ -495,7 +508,7 @@ export const sendSladesh = mutation({
       frist: new Date(deadlineAt).toISOString(),
     });
 
-    return challengeId;
+    return { challengeId, nyeAchievements };
   },
 });
 
@@ -782,7 +795,7 @@ export const afslutSladesh = mutation({
     challengeId: v.id("sladeshChallenges"),
     now: v.optional(v.number()),
   },
-  handler: async (ctx, args): Promise<void> => {
+  handler: async (ctx, args): Promise<{ nyeAchievements: string[] }> => {
     const now = args.now ?? Date.now();
     const { udfordring, bruger } = await hentSomModtager(ctx, args.challengeId);
 
@@ -817,7 +830,13 @@ export const afslutSladesh = mutation({
 
     await varslAfsender(ctx, udfordring, "completed");
 
+    // "På falderebet". Tælleren og `completedAt` er skrevet ovenfor.
+    const opdateret = await ctx.db.get(bruger._id);
+    const nyeAchievements =
+      opdateret === null ? [] : await evaluerAchievements(ctx, opdateret, now);
+
     console.log("[Sladesh] gennemført", { challengeId: args.challengeId });
+    return { nyeAchievements };
   },
 });
 

@@ -486,7 +486,7 @@ async function main(): Promise<void> {
 
     const noegle = crypto.randomUUID();
     const userIdB = (await klientB.query(api.users.getMe, {}))!._id;
-    const challengeId = await klientA.mutation(api.sladesh.sendSladesh, {
+    const { challengeId } = await klientA.mutation(api.sladesh.sendSladesh, {
       recipientId: userIdB,
       channelId,
       idempotencyKey: noegle,
@@ -495,7 +495,7 @@ async function main(): Promise<void> {
     console.log(`  udfordring: ${challengeId}`);
 
     // Samme nøgle igen må ikke lave en dublet — det var fejlen i det gamle repo.
-    const igenSamme = await klientA.mutation(api.sladesh.sendSladesh, {
+    const { challengeId: igenSamme } = await klientA.mutation(api.sladesh.sendSladesh, {
       recipientId: userIdB,
       channelId,
       idempotencyKey: noegle,
@@ -617,7 +617,7 @@ async function main(): Promise<void> {
     const foerSend = await klientA.query(api.users.getMe, {});
     const fejledeFoer = foerSend?.sladeshFailedCount ?? 0;
 
-    const udloebetId = await klientB.mutation(api.sladesh.sendSladesh, {
+    const { challengeId: udloebetId } = await klientB.mutation(api.sladesh.sendSladesh, {
       recipientId: userIdA,
       channelId,
       idempotencyKey: crypto.randomUUID(),

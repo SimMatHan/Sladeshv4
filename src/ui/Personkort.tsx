@@ -6,6 +6,7 @@ import { DRINK_CATEGORIES, getDrinkDayStart } from "../../convex/constants";
 import { genstande, klokken } from "../lib/visning";
 import { Polaroider } from "./Polaroider";
 import { aftentitel } from "./aftentitel";
+import { Maerkebillede } from "./Maerkebillede";
 import { Ark } from "./Ark";
 import { Avatar } from "./Avatar";
 
@@ -169,7 +170,11 @@ export function Personkort({
               {oplaaste.map((achievement) => (
                 <span key={achievement.achievementId} className="maerkebrik">
                   <span className="badgebillede lille">
-                    <img src={achievement.image} alt="" loading="lazy" />
+                    <Maerkebillede
+                      image={achievement.image}
+                      emoji={achievement.emoji}
+                      doven
+                    />
                     {achievement.count > 1 && (
                       <span className="antal">×{achievement.count}</span>
                     )}

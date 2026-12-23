@@ -574,6 +574,29 @@ function Hero({
   const henter = stilling === undefined && channelId !== undefined;
   const mangler = Math.max(AFTENLOFT - drukketIDag, 0);
 
+  /*
+   * Der skænkes, når tallet STIGER, mens man ser på det. Ikke når det hentes
+   * første gang, og ikke når man skifter Kanal: så er det ikke en ny genstand,
+   * men et tal, vi ikke kendte. Fortryd skænker heller ikke.
+   *
+   * Sat under tegningen og ikke i en effekt, så strålen og det nye tal
+   * kommer i samme billede.
+   */
+  const kendt = stilling === undefined ? undefined : drukketIDag;
+  const [sidst, setSidst] = useState({ channelId, kendt });
+  const [skaenk, setSkaenk] = useState(0);
+  if (sidst.channelId !== channelId || sidst.kendt !== kendt) {
+    setSidst({ channelId, kendt });
+    if (
+      sidst.channelId === channelId &&
+      sidst.kendt !== undefined &&
+      kendt !== undefined &&
+      kendt > sidst.kendt
+    ) {
+      setSkaenk((nr) => nr + 1);
+    }
+  }
+
   const kanPromille =
     minPromille !== undefined &&
     minPromille.konfigureret &&
@@ -663,6 +686,7 @@ function Hero({
         etiket={aktiv.etiket}
         undertekst={aktiv.under}
         niveau={aktiv.niveau}
+        skaenk={skaenk}
         // Promillen uden vægt og køn er den ene undertekst, der fører et
         // sted hen. Den stod før som en fjerde knap i vælgeren; nu er
         // linjen selv vejen, så genvejen overlever uden et ekstra element.

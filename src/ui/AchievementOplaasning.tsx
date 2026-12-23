@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { findAchievement } from "../../convex/achievementRules";
+import { Maerkebillede } from "./Maerkebillede";
 
 /**
  * "Du har låst en achievement op."
@@ -66,7 +67,7 @@ export function AchievementOplaasning({
         <span className="etiket oplaasningsetiket">Låst op</span>
 
         <span className="badgebillede stor">
-          <img src={def.image} alt="" />
+          <Maerkebillede image={def.image} emoji={def.emoji} />
         </span>
 
         <h2 className="oplaasningstitel">{def.title}</h2>
