@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DRINK_CATEGORIES, getDrinkDayStart } from "../../convex/constants";
-import { fejltekst, genstande, klokken } from "../lib/visning";
+import { genstande, klokken } from "../lib/visning";
 import { Ark } from "./Ark";
 import { Avatar } from "./Avatar";
 
@@ -40,13 +40,14 @@ const SLADESH_GRAENSE = 10;
 export function Personkort({
   userId,
   minUserId,
-  channelId,
   onLuk,
+  onSendSladesh,
 }: {
   userId: Id<"users">;
   minUserId: Id<"users"> | undefined;
-  channelId: Id<"kanaler"> | undefined;
   onLuk: () => void;
+  /** Skallen sender den. Den skal kunne fortrydes, efter at kortet er lukket. */
+  onSendSladesh: (navn: string) => void;
 }) {
   const bruger = useQuery(api.users.getUser, { userId });
   const achievements = useQuery(api.achievements.getAchievementsForUser, {
@@ -86,6 +87,16 @@ export function Personkort({
         </div>
       </div>
 
+      {/* Før tallene. Det er den ene ting, man kan GØRE på kortet, og den lå
+          under seks statistikker. */}
+      {userId !== minUserId && (
+        <SendSladesh
+          modtagerId={userId}
+          modtagerNavn={bruger.displayName}
+          onSend={() => onSendSladesh(bruger.displayName)}
+        />
+      )}
+
       <div className="talgitter">
         <div className="talkort">
           <div className="vaerdi">{genstande(bruger.totalPoints ?? 0)}</div>
@@ -119,14 +130,6 @@ export function Personkort({
           </div>
         </div>
       </div>
-
-      {userId !== minUserId && (
-        <SendSladesh
-          modtagerId={userId}
-          modtagerNavn={bruger.displayName}
-          channelId={channelId}
-        />
-      )}
 
       <IAften userId={userId} navn={bruger.displayName} />
 
@@ -295,7 +298,7 @@ function Sladeshhistorik({ userId, navn }: { userId: Id<"users">; navn: string }
   if (historik === undefined) {
     return (
       <div className="arkgruppe">
-        <h3>Sladesh</h3>
+        <h3>Seneste Sladesh</h3>
         <p className="hjaelp">Henter …</p>
       </div>
     );
@@ -304,7 +307,7 @@ function Sladeshhistorik({ userId, navn }: { userId: Id<"users">; navn: string }
   if (historik.length === 0) {
     return (
       <div className="arkgruppe">
-        <h3>Sladesh</h3>
+        <h3>Seneste Sladesh</h3>
         <p className="hjaelp">{navn} har ingen afgjorte Sladesh endnu.</p>
       </div>
     );
@@ -312,7 +315,7 @@ function Sladeshhistorik({ userId, navn }: { userId: Id<"users">; navn: string }
 
   return (
     <div className="arkgruppe">
-      <h3>Sladesh</h3>
+      <h3>Seneste Sladesh</h3>
       <div className="adminliste">
         {historik.map((raekke) => {
           const beviser = [raekke.foerBillede, raekke.efterBillede].filter(
@@ -415,27 +418,17 @@ function emojiFor(categoryId: string): string {
 function SendSladesh({
   modtagerId,
   modtagerNavn,
-  channelId,
+  onSend,
 }: {
   modtagerId: Id<"users">;
   modtagerNavn: string;
-  channelId: Id<"kanaler"> | undefined;
+  onSend: () => void;
 }) {
   const cooldown = useQuery(api.sladesh.getCooldown, {});
   const jegErOptaget = useQuery(api.sladesh.hasActiveSladesh, {});
   const modtagerErOptaget = useQuery(api.sladesh.hasActiveSladesh, {
     userId: modtagerId,
   });
-  const sendSladesh = useMutation(api.sladesh.sendSladesh);
-
-  // Nøglen dannes ÉN gang per kort og genbruges ved forsøg nummer to.
-  // `sendSladesh` kræver den, netop så et gentaget kald ikke bliver til to
-  // udfordringer — se kommentaren i convex/sladesh.ts.
-  const [noegle] = useState(() => crypto.randomUUID());
-  const [arbejder, setArbejder] = useState(false);
-  const [sendt, setSendt] = useState(false);
-  const [fejl, setFejl] = useState<string | undefined>();
-
   const henter =
     cooldown === undefined ||
     jegErOptaget === undefined ||
@@ -448,47 +441,21 @@ function SendSladesh({
       : modtagerErOptaget === true
         ? `${modtagerNavn} har allerede en aktiv Sladesh`
         : cooldown !== undefined && !cooldown.canSend
-          ? `Du har sendt en i denne blok. Næste om ${varighed(cooldown.msTilNaesteBlok)}`
+          ? `Du har brugt din Sladesh. Den næste får du om ${varighed(cooldown.msTilNaesteBlok)}`
           : undefined;
 
-  const send = async () => {
-    setArbejder(true);
-    setFejl(undefined);
-    try {
-      await sendSladesh({
-        recipientId: modtagerId,
-        channelId,
-        idempotencyKey: noegle,
-      });
-      setSendt(true);
-    } catch (error) {
-      setFejl(fejltekst(error));
-    } finally {
-      setArbejder(false);
-    }
-  };
-
-  if (sendt) {
-    return (
-      <div className="arkgruppe">
-        <p className="kvitteret" role="status">
-          Sladesh sendt til {modtagerNavn} 🍺
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="arkgruppe">
+    <div className="sendsladesh">
       <button
         className="knap primaer"
-        disabled={arbejder || henter || spaerre !== undefined}
-        onClick={() => void send()}
+        disabled={spaerre !== undefined}
+        onClick={onSend}
       >
-        Send Sladesh
+        🍺 Send Sladesh
       </button>
-      {spaerre !== undefined && <p className="hjaelp">{spaerre}</p>}
-      {fejl !== undefined && <p className="fejl">{fejl}</p>}
+      <p className="hjaelp">
+        {spaerre ?? "Du har én. Du kan fortryde i seks sekunder."}
+      </p>
     </div>
   );
 }

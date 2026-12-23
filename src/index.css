@@ -1915,29 +1915,6 @@ input {
   transform: scale(0.99);
 }
 
-/*
- * Kvitteringen, der træder i stedet for en knap, når handlingen er sket.
- *
- * Den fylder præcis det samme som knappen, den afløser, så arket ikke
- * hopper i det øjeblik, Sladeshen er sendt — men den er hverken en knap
- * eller ser ud som en. Den stod som `<p className="knap">` med farven sat
- * direkte i JSX, altså en pille med trykaffordans, man ikke kan trykke på.
- *
- * Ingen kant og ingen hvælvet flade: det er den samme plads, ikke den samme
- * ting.
- */
-.kvitteret {
-  display: block;
-  width: 100%;
-  min-height: var(--tryk);
-  margin: 0;
-  padding: var(--luft-3) var(--luft-4);
-  font-size: var(--tekst-m);
-  font-weight: var(--vaegt-medium);
-  text-align: center;
-  color: var(--medgang);
-}
-
 .knap.primaer {
   background: var(--accent);
   border-color: var(--accent);
@@ -3979,13 +3956,76 @@ input {
   display: flex;
   align-items: center;
   gap: var(--luft-3);
-  margin: var(--luft-3) 0 var(--luft-1);
+  margin: var(--luft-3) 0;
   padding: var(--luft-3) var(--luft-4);
   background: var(--flade);
   border: 1px solid var(--kant);
   border-radius: var(--radius);
   font-size: var(--tekst-s);
   color: var(--tekst-daempet);
+}
+
+/*
+ * Udfaldet, samme sted som ventebjælken stod. Massiv: den ligger i indholdet
+ * og svæver ikke over det.
+ */
+.udfaldsbjaelke {
+  display: flex;
+  align-items: center;
+  margin: var(--luft-3) 0;
+  background: var(--flade);
+  border: 1px solid var(--kant);
+  border-radius: var(--radius-stor);
+  animation: ton-ind var(--fart) var(--kurve);
+}
+
+/* Kant og ikke flade: lige under ligger ens egen placering i samme tone. */
+.udfaldsbjaelke.klaret {
+  border-color: var(--accent-forgrund);
+}
+
+.udfaldstekst {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--luft-3);
+  min-height: calc(var(--tryk) + var(--luft-3));
+  padding: var(--luft-2) 0 var(--luft-2) var(--luft-4);
+  text-align: left;
+}
+
+.udfaldstekst .hjaelp {
+  display: block;
+  color: var(--glas-daempet);
+}
+
+.udfaldsemoji {
+  font-size: var(--tekst-xl);
+  line-height: 1;
+}
+
+.udfaldluk {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--tryk);
+  height: var(--tryk);
+  margin-right: var(--luft-1);
+}
+
+.udfaldluk svg {
+  width: var(--ikon);
+  height: var(--ikon);
+}
+
+.sendsladesh {
+  margin: var(--luft-4) 0;
+}
+
+.sendsladesh .hjaelp {
+  margin: var(--luft-2) 0 0;
+  text-align: center;
 }
 
 .venterbjaelke .ur {
