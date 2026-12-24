@@ -241,16 +241,26 @@ i `ACHIEVEMENTS`.
 
 ## 3. Promille
 
-Formlen var **allerede rigtig** i det gamle repo
-(`src/services/promilleService.ts`, Widmark med kategori-specifikke
-gramtal). Det var kun *scoreboardet* der brugte pladsholderen
+Formlen kommer fra det gamle repo (`src/services/promilleService.ts`, Widmark
+med kategori-specifikke gramtal). Det var kun *scoreboardet* der brugte
+pladsholderen
 `genstande × 0,18` fra `useLeaderboard.ts` — samme tal for alle, uanset vægt
 og køn.
 
 ```
-promille (‰) = alkoholgram / (vægt_kg × r) − (0,15 × timer siden første genstand)
+én genstand lægger   alkoholgram / (vægt_kg × r)   oven i
+hver time trækker    0,15                          fra, men aldrig under 0
 r = 0,68 (mand) / 0,55 (kvinde)
 ```
+
+**Genstand for genstand.** Det gamle repo trak forbrænding fra for hver time
+siden dagens første genstand. Én øl til frokost og fem om aftenen gav derfor
+0,00 ‰. En fortrudt genstand tæller heller ikke med som den første længere: både
+den og dens modpost bliver taget ud, før der regnes.
+
+**Promillen falder på skærmen.** Convex kører kun en query igen, når dens data
+ændrer sig. Svaret bærer derfor tidspunktet (`beregnetAt`, og `promilleAt` på
+stillingen), og klienten trækker forbrændingen fra derfra med `promilleNu`.
 
 Gramtallene per kategori er overtaget uændret: øl, cider, vin og shot 12 g,
 cocktail 16 g, skaleret med `sizeMultiplier`. Fortrydelser bærer negativ
@@ -265,11 +275,8 @@ multiplier og trækker sig selv fra.
 promille til eller ikke har udfyldt vægt og køn. At vise et opdigtet tal ved
 siden af et rigtigt ville være værre end at vise ingenting.
 
-To ting adskiller scoreboardets promille fra `getMinPromille`: den regnes kun
-på logninger i **den pågældende Kanal**, og kun fra drikkedagens start.
-Forskellen er bevidst — at hente hvert medlems fulde logbog for at fylde én
-kolonne ud ville koste et opslag per medlem ved hver eneste opdatering af
-stillingen.
+Scoreboardet regner af de samme logninger som `getMinPromille`: alle i det
+igangværende run, uanset Kanal.
 
 **Om persondata:** vægt og køn skrives kun af brugeren selv og udleveres
 aldrig. Kun det *beregnede* tal forlader serveren, og indstillingerne logges

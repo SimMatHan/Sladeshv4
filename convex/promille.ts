@@ -36,6 +36,8 @@ export type PromilleSvar = {
   promille: number | null;
   niveau: Beruselsesniveau | null;
   timerTilAedru: number | null;
+  /** Hvornår tallet passede. Klienten regner videre derfra: `promilleNu`. */
+  beregnetAt: number;
   /** Starten på det run beregningen dækker. */
   runStart: number;
   /** Antal logninger der indgik. */
@@ -68,6 +70,7 @@ export const getMinPromille = query({
         promille: null,
         niveau: null,
         timerTilAedru: null,
+        beregnetAt: now,
         runStart,
         logninger: runLogs.length,
       };
@@ -86,6 +89,7 @@ export const getMinPromille = query({
       promille,
       niveau: beruselsesniveau(promille),
       timerTilAedru: timerTilAedru(promille),
+      beregnetAt: now,
       runStart,
       logninger: runLogs.length,
     };

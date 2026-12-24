@@ -47,11 +47,8 @@ import { sladeshForStilling, type StillingSladesh } from "./sladeshRules";
  * vise et opdigtet tal ved siden af et rigtigt ville være værre end at vise
  * ingenting.
  *
- * To ting adskiller scoreboardets promille fra `promille.getMinPromille`:
- * den regnes kun på logninger i DENNE Kanal, og den ser kun logninger fra
- * drikkedagens start. Ens egen promille bruger alle ens logninger. Forskellen
- * er bevidst: at hente hvert medlems fulde logbog for at fylde én kolonne ud
- * ville koste et opslag per medlem ved hver eneste opdatering af stillingen.
+ * Den regnes af præcis de samme logninger som `promille.getMinPromille`: alle i
+ * det igangværende run, uanset Kanal. Stillingen og "Mig" kan ikke være uenige.
  */
 
 export type ScoreboardRow = {
@@ -69,6 +66,8 @@ export type ScoreboardRow = {
    * eller mangler vægt/køn — se filens hoved.
    */
   promille?: number;
+  /** Hvornår promillen passede. Se `promilleNu` i promilleRules.ts. */
+  promilleAt?: number;
   /** Seneste logning i dag — bruges som tie-breaker. */
   lastDrinkAt?: number;
   isOnline: boolean;
@@ -203,7 +202,7 @@ export const getScoreboard = query({
         profileGradient: user.profileGradient,
         drinksToday: round2(drinks),
         streak: user.currentDayStreak ?? 0,
-        ...(promille !== undefined ? { promille: round2(promille) } : {}),
+        ...(promille !== undefined ? { promille: round2(promille), promilleAt: now } : {}),
         lastDrinkAt,
         // Alle på listen er "med i dag" — det er selve deltagerkriteriet.
         isOnline: true,
