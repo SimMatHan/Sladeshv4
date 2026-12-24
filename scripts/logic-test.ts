@@ -96,6 +96,7 @@ import {
 } from "../convex/sladeshRules.ts";
 import { alder } from "../src/lib/visning.ts";
 import { laesPushUrl, PUSH_STEDER, pushUrl } from "../convex/pushRules.ts";
+import { skalSpoerge } from "../src/ui/sladeshgenstand.ts";
 import { delLinks, erKunEmoji } from "../src/ui/beskedregler.ts";
 import {
   BESKED_MAX_LAENGDE,
@@ -1676,6 +1677,15 @@ console.log("\n[Logic] chat-regler");
     graenseForGamleBeskeder(nu),
     cest("2026-08-15T12:00:00"),
   );
+}
+
+console.log("\n[Logic] genstanden efter en Sladesh");
+{
+  const kl = (tid: string) => Date.parse(`2026-08-${tid}+02:00`);
+  check("samme aften", skalSpoerge(kl("14T23:00:00"), kl("15T02:00:00")), true);
+  check("ikke næste dag", skalSpoerge(kl("14T23:00:00"), kl("15T10:01:00")), false);
+  check("intet gemt", skalSpoerge(Number(null), kl("14T23:00:00")), false);
+  check("noget vrøvl gemt", skalSpoerge(NaN, kl("14T23:00:00")), false);
 }
 
 console.log("\n[Logic] alderen på en position");

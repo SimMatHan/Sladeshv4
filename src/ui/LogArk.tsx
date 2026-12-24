@@ -56,10 +56,16 @@ type Kategori = (typeof DRINK_CATEGORIES)[number]["id"];
 
 export function LogArk({
   channelId,
+  efterSladesh = false,
   onLuk,
   onLogget,
 }: {
   channelId: Id<"kanaler"> | undefined;
+  /**
+   * Man har lige gennemført en Sladesh, og appen spørger, hvad der var i glasset.
+   * Mange logger den selv undervejs, så der skal kunne svares, at det er gjort.
+   */
+  efterSladesh?: boolean;
   onLuk: () => void;
   onLogget: (
     navn: string,
@@ -223,7 +229,7 @@ export function LogArk({
         />
       )}
 
-      <Ark titel="Log en genstand" onLuk={onLuk}>
+      <Ark titel={efterSladesh ? "Hvad drak du?" : "Log en genstand"} onLuk={onLuk}>
         <div className="soegelinje">
           <input
             className="felt soegefelt"
@@ -237,15 +243,22 @@ export function LogArk({
           />
           {/* En pille med ord på. Terningen alene lignede pynt, og en
               funktion, ingen opdager, er ikke en funktion. */}
-          <button
-            className="hjulknap"
-            disabled={(katalog ?? []).length === 0}
-            data-tik
-            onClick={() => setHjulAabent(true)}
-          >
-            <span aria-hidden="true">🎲</span>
-            Tilfældig
-          </button>
+          {efterSladesh ? (
+            // Terningen vælger den NÆSTE genstand, og den her er drukket.
+            <button className="hjulknap" data-tik onClick={onLuk}>
+              Allerede logget
+            </button>
+          ) : (
+            <button
+              className="hjulknap"
+              disabled={(katalog ?? []).length === 0}
+              data-tik
+              onClick={() => setHjulAabent(true)}
+            >
+              <span aria-hidden="true">🎲</span>
+              Tilfældig
+            </button>
+          )}
         </div>
 
         {/* Søger man, ER resultatet skærmen. Genveje og kategorier ville stå

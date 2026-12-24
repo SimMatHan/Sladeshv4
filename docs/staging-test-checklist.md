@@ -190,5 +190,7 @@ skal testes for sig senere.
 - [ ] Afsenderen ser "Venter på at … gennemfører".
 - [ ] Gennemfør den som modtager, med et bevisbillede. Afsenderen får at
       vide, hvordan det gik.
+- [ ] Modtageren bliver spurgt "Hvad drak du?" efter billederne. Svaret giver
+      én genstand på stillingen, og "Allerede logget" giver ingen.
 - [ ] Lad en løbe ud uden at gøre noget. Uret tømmes, og bjælken forsvinder.
 - [ ] **Broadcast:** send et fra Admin → Broadcast. Bjælken vises i appen.

@@ -53,6 +53,7 @@ import { Opstart } from "./ui/Opstart";
 import { Overhaling } from "./ui/Overhaling";
 import { Personkort } from "./ui/Personkort";
 import { SladeshOvertagelse } from "./ui/SladeshOvertagelse";
+import { huskGenstand, venterGenstand } from "./ui/sladeshgenstand";
 import { Sladeshudfald } from "./ui/Sladeshudfald";
 import { Stilling } from "./ui/Stilling";
 import { Straffehjul } from "./ui/Straffehjul";
@@ -454,6 +455,17 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const [minimeret, setMinimeret] = useState(false);
   /** En gennemført Sladesh, der vises frem. */
   const [duel, setDuel] = useState<Duel | undefined>();
+  /**
+   * Man har drukket en Sladesh, og den er ikke logget. Serveren kan ikke gøre
+   * det selv: den ved, AT der er drukket, men ikke hvad. Se sladeshgenstand.ts.
+   */
+  const [manglerGenstand, setManglerGenstand] = useState(() =>
+    venterGenstand(mig._id),
+  );
+  const saetManglerGenstand = (mangler: boolean) => {
+    huskGenstand(mig._id, mangler);
+    setManglerGenstand(mangler);
+  };
 
   // Ulæst-prikken på Chat-segmentet. Ét kald for alle ens Kanaler, så den
   // også kan bruges på kanalvælgeren, den dag den skal vise det.
@@ -567,6 +579,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           }
           onKlaret={(nye) => {
             setDuel({ challengeId: aktivSladesh._id, modtagerId: mig._id });
+            saetManglerGenstand(true);
             fejr(nye);
           }}
         />
@@ -832,13 +845,24 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         />
       )}
 
+      {/* EFTER billederne og ikke før: kvitteringen med Fortryd skal kunne ses,
+          og den ville ligge under dem. */}
+      {manglerGenstand && duel === undefined && (
+        <LogArk
+          efterSladesh
+          channelId={channelId}
+          onLuk={() => saetManglerGenstand(false)}
+          onLogget={modtagLogning}
+        />
+      )}
+
       {/* Sætter `data-tema` på <html>, når Ballade har et festivaltema slået
           til. Tegner intet selv — se docs/kanaltemaer.md. */}
       <Kanaltema channelId={channelId} />
 
-      {/* Venter, til duellens resultat er lukket. Ellers ligger fejringen under
+      {/* Venter, til duellens resultat og spørgsmålet efter den er lukket. Ellers ligger fejringen under
           det og er væk igen, før man har set den. */}
-      {oplaasninger.length > 0 && duel === undefined && (
+      {oplaasninger.length > 0 && duel === undefined && !manglerGenstand && (
         <AchievementOplaasning
           achievementId={oplaasninger[0]}
           onLuk={() => setOplaasninger((koe) => koe.slice(1))}
@@ -853,6 +877,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         <Duelresultat
           duel={duel}
           minUserId={mig._id}
+          manglerGenstand={manglerGenstand}
           onLuk={() => setDuel(undefined)}
         />
       )}
