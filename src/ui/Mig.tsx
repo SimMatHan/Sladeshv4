@@ -417,7 +417,10 @@ const AFTENLOFT = (() => {
 })();
 
 /**
- * KUGLEN BLIVER ALDRIG FÆRDIG.
+ * KURVEN BLIVER ALDRIG FÆRDIG, men ved Full Bender løber glasset fuldt.
+ *
+ * Det sidste er et særskilt spring (`fuld` i Glasset.tsx) og ikke en del af
+ * kurven: op til 19 rykker den som beskrevet her, og fra 20 står alt i øl.
  *
  * Den målte før mod et loft: 20 genstande gav et fyldt glas, og
  * genstand 21 og 35 så ud præcis som genstand 20. Det var forkert på to
@@ -627,7 +630,7 @@ function Hero({
 
   const felter: Record<
     Talvalg,
-    { etiket: string; tal: string; under?: string; niveau: number }
+    { etiket: string; tal: string; under?: string; niveau: number; fuld?: boolean }
   > = {
     aften: {
       etiket: "I aften",
@@ -640,6 +643,7 @@ function Hero({
       // Mens stillingen hentes, står tallet som "–", og et fyldt glas
       // bag en tankestreg ville love noget, vi endnu ikke ved.
       niveau: henter ? 0 : intensitetAf(drukketIDag, GENSTANDE_HALVERING),
+      fuld: !henter && mangler === 0,
     },
     promille: {
       etiket: "Promille",
@@ -703,6 +707,7 @@ function Hero({
         etiket={aktiv.etiket}
         undertekst={aktiv.under}
         niveau={aktiv.niveau}
+        fuld={aktiv.fuld}
         skaenk={skaenk}
         // Promillen uden vægt og køn er den ene undertekst, der fører et
         // sted hen. Den stod før som en fjerde knap i vælgeren; nu er

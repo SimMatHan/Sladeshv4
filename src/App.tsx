@@ -780,6 +780,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
                   <Kort
                     channelId={channelId}
                     beaconId={kortBeacon}
+                    erAdmin={mig.isAdmin === true}
                     onVaelgPerson={setValgtPerson}
                   />
                 </Suspense>

@@ -120,6 +120,7 @@ import {
   erPositionForaeldet,
   laesPosition,
 } from "../convex/beaconRules.ts";
+import { kantpunkt, klemRadius, meter } from "../src/ui/beaconomraade.ts";
 import {
   alkoholGram,
   beregnPromille,
@@ -1832,6 +1833,21 @@ console.log("\n[Logic] beacon-regler");
     erBeaconUdloebet({ createdAt: nu - 3 * TIME, expiresAt: nu + TIME }, nu),
     false,
   );
+
+  // Cirklen, man trækker i på kortet.
+  const om = { lat: 55.67, lng: 12.56, radius: 200 };
+  const langs = kantpunkt(om, { lat: 55.68, lng: 12.6 });
+  const oest = kantpunkt(om, om);
+  check("radius i hele ti meter", klemRadius(234), 230);
+  check("ikke mindre end 50 m", klemRadius(3), 50);
+  check("ikke større end 5 km", klemRadius(99_999), 5000);
+  check("meter og kilometer", [meter(350), meter(1500)], ["350 m", "1,5 km"]);
+  check(
+    "grebet sidder på kanten, også på skrå",
+    [langs, oest].map((p) => Math.round(afstandIMeter(om.lat, om.lng, p.lat, p.lng))),
+    [200, 200],
+  );
+  check("uden retning peger det mod øst", oest.lat === om.lat && oest.lng > om.lng, true);
 
   check("titel falder tilbage til stedet", beaconTitel(undefined, "Baren"), "Baren");
   check(

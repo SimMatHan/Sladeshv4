@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { Rulletal } from "./Rulletal";
 import { Vaeske } from "./Vaeske";
 
@@ -10,14 +10,17 @@ import { Vaeske } from "./Vaeske";
  * så står det aldrig hen over skummet, hvor man ikke ville kunne læse det.
  *
  * Niveauet kommer udefra, fordi genstande, promille og stime har hver sin
- * skala, og dem ejer Mig.tsx. Kurven dér når aldrig 1. Glasset bliver aldrig
- * fyldt, og der er ikke et mål at drikke sig op til.
+ * skala, og dem ejer Mig.tsx. Kurven dér når aldrig 1.
+ *
+ * Ved Full Bender bliver glasset `fuld`: øllen stiger forbi tallet og helt op til
+ * toppen af siden, og det hele står i den.
  */
 export function Glasset({
   tal,
   etiket,
   undertekst,
   niveau,
+  fuld = false,
   skaenk = 0,
   onUndertekst,
 }: {
@@ -26,6 +29,7 @@ export function Glasset({
   etiket: string;
   undertekst?: string;
   niveau: number;
+  fuld?: boolean;
   /**
    * Tælles op, hver gang der er logget. Så bliver der skænket: en stråle, skum
    * og et løft, der falder til ro. Det er ENS hver gang. Den femte genstand skal
@@ -42,9 +46,33 @@ export function Glasset({
   // roligt glas og ikke en ugyldig `--niveau`.
   const klemt = niveau > 1 ? 1 : niveau > 0 ? niveau : 0;
 
+  const glas = useRef<HTMLDivElement>(null);
+
+  // Hvor langt der er til toppen, ved kun siden selv: der kan stå bjælker
+  // imellem, og de kommer og går. Luften til skummet trækkes fra, fordi den
+  // glider på plads, mens der måles.
+  useLayoutEffect(() => {
+    const element = glas.current;
+    const rum = element?.closest<HTMLElement>(".glasrum");
+    if (!fuld || element === null || rum == null) return;
+
+    const maal = () => {
+      const op =
+        element.getBoundingClientRect().top -
+        rum.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(rum).paddingTop);
+      element.style.setProperty("--op", `${op}px`);
+    };
+    maal();
+    const vagt = new ResizeObserver(maal);
+    vagt.observe(rum);
+    return () => vagt.disconnect();
+  }, [fuld]);
+
   return (
     <div
-      className={skaenkklasse(skaenk)}
+      ref={glas}
+      className={`${skaenkklasse(skaenk)}${fuld ? " fuld" : ""}`}
       style={{ "--niveau": klemt, "--tegn": tal.length } as CSSProperties}
     >
       <Vaeske skvulp={tal} />

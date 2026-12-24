@@ -92,12 +92,14 @@ aldrig teksten. Ellers kunne et citat overleve, at den oprindelige blev slettet.
 **En beacon betyder "kom herhen".** Den går til alle i Kanalen, der er ude i
 aften, i det øjeblik den aktiveres. Cron-jobbet fanger dem, der går ud senere.
 Den er tændt i 2 timer, opretteren får den ikke selv, og hver får den én gang.
-Admin får at vide, hvor mange der fik den, og alle ser den som en bjælke i appen.
+En admin sætter den fra Admin (hvor man står) eller fra kortet (hvor man vil) og
+slukker den begge steder. Man får at vide, hvor mange der fik den, og alle ser den som en bjælke i appen.
 
 Reglerne kom oprindeligt fra Cloud Functionen: 50 m radius, positioner højst 15
 minutter gamle, højst 6 runder, og første besked ved næste cron-kørsel. Telefonen
 sender kun positionen, når man logger eller har kortet åbent, så i praksis fik
-ingen noget. "Kun i nærheden" kan stadig vælges (`kunNaer`): 500 m og en time.
+ingen noget. "Kun i nærheden" kan stadig vælges (`kunNaer`): 500 m, eller det område, der er
+trukket på kortet (50 m til 5 km), og en position højst en time gammel.
 Loftet på 6 runder er væk, for det slukkede bare beaconen, når den sjette gik ud.
 
 **Oprettelse er nu en serverregel.** Det var admin-only i praksis også før —

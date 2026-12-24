@@ -245,6 +245,9 @@
   /* Tallet på Mig, og hvor langt overfladen kan flytte sig under det. */
   --talhoejde: clamp(132px, 25dvh, 212px);
   --stigning: clamp(28px, 9dvh, 80px);
+  /* Luften over profilen, når glasset er fuldt. Skummet står i den. Aldrig mere
+     end glasset kan give fra i bunden. */
+  --skumplads: min(40px, var(--stigning));
 
   /* -------------------------------------------------------- bevægelse */
 
@@ -3449,6 +3452,52 @@ p.midtstillet::before {
 }
 
 /*
+ * FULD: øllen når toppen, og alt på siden står i den.
+ *
+ * Profilen og tallet rykker ned, så skummet får sin egen plads og aldrig går hen
+ * over tekst. Glasset giver det samme fra i bunden, så resten af siden står
+ * stille. `--op` er afstanden fra glasset til toppen, målt i Glasset.tsx.
+ */
+.glasrum,
+.glasset {
+  transition: padding 1200ms var(--kurve);
+}
+
+.glasrum:has(.fuld) {
+  padding-top: var(--skumplads);
+}
+
+.glasset.fuld {
+  padding-bottom: calc(var(--stigning) - var(--skumplads));
+}
+
+.fuld .vaeske {
+  height: 400dvh;
+  transform: translateY(calc(-34px - var(--talhoejde) - var(--op, 0px)));
+  transition-duration: 1800ms;
+}
+
+/* Skummet ville slå op midt i øllen. */
+.fuld .plask {
+  display: none;
+}
+
+/* Blækket skifter, når øllen når det: tallet først og profilen til sidst. */
+.fuld .glastal {
+  color: var(--vaeske-tekst);
+  transition: color 200ms 150ms;
+}
+
+.glasrum:has(.fuld) :is(.navn, .undernavn, .aftentitel, .profilhandling) {
+  color: var(--vaeske-tekst);
+  transition: color 200ms 350ms;
+}
+
+.glasrum:has(.fuld) .profilhandling:active {
+  background: var(--vaeske-dyb);
+}
+
+/*
  * Der bliver skænket. Overfladen og tallet løftes sammen og falder til ro, og
  * det er det, man ser: selve stigningen er kun få pixels, når man har fået
  * nogle stykker. `translate` og ikke `transform`, som niveauet bruger.
@@ -5301,6 +5350,19 @@ p.dagliste {
   background: var(--fare);
 }
 
+/* Mens en beacon trækkes på plads, må folk ikke ligge i vejen for fingeren. */
+.kortvisning.placerer .leaflet-marker-icon:not(.leaflet-marker-draggable) {
+  opacity: 0.35 !important;
+  pointer-events: none;
+}
+
+/* Grebet på cirklens kant. */
+.kortnaal.kortgreb {
+  color: var(--tekst);
+  text-shadow: none;
+  background: var(--flade);
+}
+
 .kortalder {
   position: absolute;
   top: calc(100% - var(--luft-2));
@@ -5363,7 +5425,6 @@ p.dagliste {
   position: absolute;
   z-index: 1;
   left: var(--luft-3);
-  border-radius: var(--radius-rund);
   font-size: var(--tekst-s);
 }
 
@@ -5376,14 +5437,27 @@ p.dagliste {
   pointer-events: none;
 }
 
+/* Hævet over OpenStreetMaps linje, som skal kunne læses. */
 .kortvaerktoej {
-  top: calc(max(var(--kort-hoejde), var(--kort-min-hoejde)) - var(--tryk) - var(--luft-3));
+  top: calc(max(var(--kort-hoejde), var(--kort-min-hoejde)) - var(--tryk) - var(--luft-5));
+  right: var(--luft-3);
   display: flex;
+  justify-content: space-between;
+  gap: var(--luft-2);
+  /* Kortet skal kunne trækkes imellem knapperne. */
+  pointer-events: none;
+}
+
+.kortvaerktoej > div {
+  display: flex;
+  border-radius: var(--radius-rund);
+  pointer-events: auto;
 }
 
 .kortvaerktoej button {
   min-height: var(--tryk);
-  padding: 0 var(--luft-4);
+  padding: 0 var(--luft-3);
+  white-space: nowrap;
   font-weight: var(--vaegt-medium);
 }
 
@@ -5804,6 +5878,11 @@ p.dagliste {
   display: flex;
   flex-direction: column;
   gap: var(--luft-3);
+}
+
+/* Formularen har `gap` og ejer selv al luft. */
+.adminform > p {
+  margin: 0;
 }
 
 .adminform > h3 {
