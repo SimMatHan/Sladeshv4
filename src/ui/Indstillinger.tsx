@@ -56,6 +56,9 @@ export function Indstillinger({
   const [gemt, setGemt] = useState(false);
   const [fejl, setFejl] = useState<string | undefined>();
 
+  const vaegtTal =
+    vaegt.trim() === "" ? undefined : Number(vaegt.replace(",", "."));
+
   const gem = async () => {
     setArbejder(true);
     setFejl(undefined);
@@ -71,7 +74,7 @@ export function Indstillinger({
       await setPromille({
         enabled: promilleTil,
         gender: koen ?? null,
-        weight: vaegt.trim() === "" ? null : Number(vaegt.replace(",", ".")),
+        weight: vaegtTal ?? null,
       });
 
       setGemt(true);
@@ -87,6 +90,14 @@ export function Indstillinger({
 
   const manglerNoget =
     promilleTil && (koen === undefined || vaegt.trim() === "");
+
+  // Er der ændret noget, der ikke er gemt? Fluebenet på knappen ligner et svar,
+  // men intet bliver regnet, før der er gemt, og "Gem" står helt nede under
+  // notifikationerne.
+  const ugemt =
+    promilleTil !== (mig.promille?.enabled === true) ||
+    koen !== mig.promille?.gender ||
+    vaegtTal !== mig.promille?.weight;
 
   return (
     <Ark titel="Indstillinger" onLuk={onLuk}>
@@ -159,6 +170,17 @@ export function Indstillinger({
             )}
           </>
         )}
+
+        {((ugemt && !manglerNoget) || (gemt && promilleTil)) && (
+          <button
+            className="knap primaer"
+            disabled={arbejder || profil.displayName.trim().length === 0}
+            onClick={() => void gem()}
+          >
+            {gemt && !ugemt ? "Gemt ✓" : "Gem promille"}
+          </button>
+        )}
+        {ugemt && fejl !== undefined && <p className="fejl">{fejl}</p>}
       </div>
 
       {/* Tilstandene og deres rækkefølge er forklaret i usePush.ts. Her

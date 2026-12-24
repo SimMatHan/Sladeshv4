@@ -5,6 +5,8 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { findAchievement, taerskelFor } from "../../convex/achievementRules";
 import { getDrinkDayStart } from "../../convex/constants";
 import { useAuth } from "../contexts/AuthContext";
+import { promilleNu } from "../../convex/promilleRules";
+import { useMinut } from "./useMinut";
 import { fejltekst, genstande, promille } from "../lib/visning";
 import { aftentitel } from "./aftentitel";
 import { Achievements } from "./Achievements";
@@ -597,10 +599,13 @@ function Hero({
     }
   }
 
-  const kanPromille =
-    minPromille !== undefined &&
-    minPromille.konfigureret &&
-    minPromille.promille !== null;
+  // Falder af sig selv mellem genstandene. Aldrig regnet med et ældre
+  // klokkeslæt end svarets eget.
+  const nu = useMinut();
+  const promilleLigeNu =
+    minPromille?.konfigureret === true && minPromille.promille !== null
+      ? promilleNu(minPromille.promille, minPromille.beregnetAt, nu)
+      : undefined;
 
   const skift = (ny: Talvalg) => {
     if (ny === valg) return;
@@ -636,15 +641,25 @@ function Hero({
     },
     promille: {
       etiket: "Promille",
-      tal: kanPromille
-        ? promille(minPromille.promille as number).replace(" \u2030", "")
-        : "–",
-      under: kanPromille ? sidsteGenstand(sidsteGenstandAt) : "Udfyld vægt og køn",
+      tal:
+        promilleLigeNu !== undefined
+          ? promille(promilleLigeNu).replace(" \u2030", "")
+          : "–",
+      // Tre forskellige grunde til en tankestreg, og hver sin vej ud af den.
+      under:
+        promilleLigeNu !== undefined
+          ? sidsteGenstand(sidsteGenstandAt)
+          : minPromille === undefined
+            ? "Henter …"
+            : minPromille.enabled
+              ? "Udfyld vægt og køn"
+              : "Slå promille til",
       // Uden vægt og køn er der intet at afspejle — feltet er en vej til
       // Indstillinger, ikke et tal. Se "Vis intet, du ikke ved" ovenfor.
-      niveau: kanPromille
-        ? intensitetAf(minPromille.promille as number, PROMILLE_HALVERING)
-        : 0,
+      niveau:
+        promilleLigeNu !== undefined
+          ? intensitetAf(promilleLigeNu, PROMILLE_HALVERING)
+          : 0,
     },
     stime: {
       etiket: stime === 1 ? "Dag i træk" : "Dage i træk",
@@ -691,7 +706,9 @@ function Hero({
         // sted hen. Den stod før som en fjerde knap i vælgeren; nu er
         // linjen selv vejen, så genvejen overlever uden et ekstra element.
         onUndertekst={
-          valg === "promille" && !kanPromille && minPromille !== undefined
+          valg === "promille" &&
+          promilleLigeNu === undefined &&
+          minPromille !== undefined
             ? onIndstil
             : undefined
         }

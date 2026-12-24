@@ -119,9 +119,10 @@ import {
   alkoholGram,
   beregnPromille,
   beruselsesniveau,
-  foersteGenstandTid,
   kanBeregnePromille,
+  promilleNu,
   timerTilAedru,
+  type PromilleLog,
 } from "../convex/promilleRules.ts";
 import {
   beregnRunStart,
@@ -1966,38 +1967,10 @@ console.log("\n[Logic] promille (Widmark)");
     timestamp,
   });
 
-  check("lille øl = 12 g alkohol", alkoholGram([drink("beer", 1, start)]), 12);
-  check("stor øl = 24 g", alkoholGram([drink("beer", 2, start)]), 24);
-  check("cocktail er stærkere end øl", alkoholGram([drink("cocktail", 1, start)]), 16);
-  check("cigaret indeholder ingen alkohol", alkoholGram([drink("other", 1, start)]), 0);
-  check(
-    "fortrydelse trækker alkoholen fra igen",
-    alkoholGram([drink("beer", 1, start), drink("beer", -1, start)]),
-    0,
-  );
-  check(
-    "en overvægt af fortrydelser går ikke i minus",
-    alkoholGram([drink("beer", -1, start)]),
-    0,
-  );
-
-  check(
-    "første genstand findes",
-    foersteGenstandTid([drink("beer", 1, start + TIME), drink("beer", 1, start)]),
-    start,
-  );
-  check(
-    "en fortrydelse kan ikke flytte starttidspunktet bagud",
-    foersteGenstandTid([drink("beer", -1, start - TIME), drink("beer", 1, start)]),
-    start,
-  );
-  check(
-    "en cigaret starter ikke promillen",
-    foersteGenstandTid([drink("other", 1, start - TIME), drink("beer", 1, start)]),
-    start,
-  );
-  check("ingen genstande giver undefined", foersteGenstandTid([]), undefined);
-
+  check("lille øl = 12 g alkohol", alkoholGram(drink("beer", 1, start)), 12);
+  check("stor øl = 24 g", alkoholGram(drink("beer", 2, start)), 24);
+  check("cocktail er stærkere end øl", alkoholGram(drink("cocktail", 1, start)), 16);
+  check("cigaret indeholder ingen alkohol", alkoholGram(drink("other", 1, start)), 0);
   // 5 små øl = 60 g. Mand på 80 kg: 60 / (80 × 0,68) = 1,1029…
   const femOel = [1, 2, 3, 4, 5].map(() => drink("beer", 1, start));
   check(
@@ -2024,6 +1997,49 @@ console.log("\n[Logic] promille (Widmark)");
   );
   check("uden vægt kan der ikke regnes", beregnPromille(femOel, 0, "male", start), 0);
   check("uden genstande er promillen 0", beregnPromille([], 80, "male", start), 0);
+
+  // Genstand for genstand. En øl er 12 / (80 × 0,68) = 0,2206 ‰ for en mand på 80.
+  const mand = (logs: PromilleLog[], timer: number) =>
+    beregnPromille(logs, 80, "male", start + timer * TIME);
+  const aften = [0, 0.5, 1, 1.5, 2].map((t) => drink("beer", 1, start + t * TIME));
+  const frokost = drink("beer", 1, start - 8 * TIME);
+  check("fem øl over to timer", mand(aften, 2), 0.803);
+  check("en øl til frokost ændrer ikke aftenen", mand([frokost, ...aften], 2), 0.803);
+  check("rækkefølgen af logninger er ligegyldig", mand([...aften, frokost].reverse(), 2), 0.803);
+  check("ædru i pausen, men ikke bagefter", mand([frokost], 0), 0);
+  check(
+    "en cigaret i pausen gør ingen forskel",
+    mand([frokost, drink("other", 1, start - TIME), ...aften], 2),
+    0.803,
+  );
+
+  const fortrudt = { ...drink("beer", 1, start), _id: "a" };
+  const modpost = { ...drink("beer", -1, start + TIME), _id: "b", removesLogId: "a" };
+  check("en fortrudt øl giver ingen promille", mand([fortrudt, modpost], 1), 0);
+  check(
+    "en fortrudt øl trækker ikke fra i de andre",
+    mand([drink("beer", 1, start + TIME), fortrudt, modpost], 1),
+    0.221,
+  );
+  check(
+    "en gammel modpost uden reference går ikke i minus",
+    mand([drink("beer", 1, start), drink("beer", -1, start + TIME)], 1),
+    0,
+  );
+  check("et ur, der er bagud, forbrænder ikke baglæns", mand([drink("beer", 1, start)], -1), 0.221);
+
+  // Mellem to svar fra serveren.
+  const rund = (tal: number) => Math.round(tal * 1000) / 1000;
+  check("to timer efter svaret", rund(promilleNu(0.8, start, start + 2 * TIME)), 0.5);
+  check("rammer nul og bliver der", promilleNu(0.2, start, start + 5 * TIME), 0);
+  check("et svar uden tidspunkt vises, som det er", promilleNu(0.8, undefined, start), 0.8);
+  check("telefonens ur er bagud", promilleNu(0.8, start, start - TIME), 0.8);
+  check("ny drikkedag begynder på nul", promilleNu(2.5, start, start + 14 * TIME), 0);
+  check(
+    "det samme, som serveren ville svare",
+    rund(promilleNu(mand(aften, 2), start + 2 * TIME, start + 5 * TIME)),
+    mand(aften, 5),
+  );
 
   check("under 0,3 er ædru", beruselsesniveau(0.29).label, "Ædru");
   check("0,3 er let påvirket", beruselsesniveau(0.3).label, "Let påvirket");

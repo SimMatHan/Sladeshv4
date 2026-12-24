@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObjec
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useCachetQuery } from "../lib/oejebliksbillede";
+import { promilleNu } from "../../convex/promilleRules";
+import { useMinut } from "./useMinut";
 import { genstande, promille } from "../lib/visning";
 import type { StillingSladesh } from "../../convex/sladeshRules";
 import { Avatar } from "./Avatar";
@@ -67,6 +69,9 @@ export function Stilling({
   const raekker = useCachetQuery(`stilling:${channelId}`, api.scoreboard.getScoreboard, {
     channelId,
   });
+
+  // Promillen falder, også når ingen logger noget.
+  const nu = useMinut();
 
   // Nøglerne skal beregnes FØR de tidlige returneringer: en hook må ikke
   // stå efter en betinget exit. `useMemo` holder listen stabil, så FLIP'ens
@@ -160,7 +165,9 @@ export function Stilling({
                       udfyldt vægt og køn. Resten får ingen kolonne — et opdigtet
                       tal ved siden af et rigtigt er værre end et tomt felt. */}
                   {raekke.promille !== undefined && (
-                    <span>{promille(raekke.promille)}</span>
+                    <span>
+                      {promille(promilleNu(raekke.promille, raekke.promilleAt, nu))}
+                    </span>
                   )}
                   <Sladeshnote sladesh={raekke.sladesh} />
                 </span>

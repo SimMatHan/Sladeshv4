@@ -1,4 +1,4 @@
-import { isDrinkCategory } from "./constants";
+import { getDrinkDayStart, isDrinkCategory } from "./constants";
 
 /**
  * Promille efter Widmark.
@@ -8,10 +8,19 @@ import { isDrinkCategory } from "./constants";
  * (`genstande × 0,18`, fra useLeaderboard.ts). Denne fase kobler den rigtige
  * beregning på begge steder.
  *
- *   promille (‰) = alkoholgram / (vægt_kg × r) − (β × timer siden første genstand)
+ *   én genstand lægger    alkoholgram / (vægt_kg × r)    oven i
+ *   hver time trækker     β                              fra, men aldrig under 0
  *
  *   r = Widmark-faktor (0,68 for mænd, 0,55 for kvinder)
  *   β = forbrændingshastighed, 0,15 ‰ i timen
+ *
+ * ## Genstand for genstand, og ikke én samlet udregning
+ *
+ * Det gamle repo tog al alkoholen på én gang og trak β fra for hver time siden
+ * dagens FØRSTE genstand. Det passer kun, hvis man drikker uden pause. Én øl til
+ * frokost og fem om aftenen gav 0,00 ‰, fordi der blev forbrændt i otte timer,
+ * hvor der ikke var noget at forbrænde. Nu falder promillen mellem genstandene
+ * og standser ved nul.
  *
  * Ingen import fra `_generated`, så beregningen kan afprøves af
  * scripts/logic-test.ts uden et deployment.
@@ -62,48 +71,46 @@ export type PromilleLog = {
   categoryId: string;
   sizeMultiplier?: number;
   timestamp: number;
+  /** De to binder en fortrydelse sammen med det, den fortryder. */
+  _id?: string;
+  removesLogId?: string;
 };
 
 /**
- * Samlet antal gram ren alkohol.
- *
- * Kun rigtige drikkevarer tæller — cigaretter og andet ikke-drikkeligt
- * springes over. Fortrydelser bærer en NEGATIV `sizeMultiplier` og trækker
- * derfor sig selv fra, uden at der skal gøres noget særligt.
+ * Gram ren alkohol i én logning. Negativ for en fortrydelse, nul for det, der
+ * ikke er en drikkevare.
  */
-export function alkoholGram(logs: readonly PromilleLog[]): number {
-  let total = 0;
-
-  for (const log of logs) {
-    if (!isDrinkCategory(log.categoryId)) continue;
-    const gram = GRAM_PER_KATEGORI[log.categoryId] ?? GRAM_STANDARD;
-    total += gram * (log.sizeMultiplier ?? 1);
-  }
-
-  // En række fortrydelser kan i teorien give et negativt tal. Nul er gulvet.
-  return Math.max(0, total);
+export function alkoholGram(log: PromilleLog): number {
+  if (!isDrinkCategory(log.categoryId)) return 0;
+  const gram = GRAM_PER_KATEGORI[log.categoryId] ?? GRAM_STANDARD;
+  return gram * (log.sizeMultiplier ?? 1);
 }
 
 /**
- * Tidspunktet for den første rigtige genstand.
+ * Logningerne uden dem, der er fortrudt, ældste først.
  *
- * Fortrydelser (negativ multiplier) springes over: de er ikke en genstand og
- * må ikke kunne flytte starttidspunktet — og dermed forbrændingen — bagud.
+ * Både genstanden og dens modpost skal væk. Blev modposten bare trukket fra på
+ * sit eget tidspunkt, ville den trække MERE fra, end der var tilbage af den øl,
+ * den fortryder, hvis der var gået en time imellem.
+ *
+ * Modposter fra den gamle app mangler `removesLogId`. De bliver stående og
+ * trækker fra, når de kommer.
  */
-export function foersteGenstandTid(
-  logs: readonly PromilleLog[],
-): number | undefined {
-  let tidligst: number | undefined;
+function gaeldende(logs: readonly PromilleLog[]): PromilleLog[] {
+  const fortrudte = new Set(logs.map((log) => log.removesLogId));
+  return logs
+    .filter(
+      (log) =>
+        log.removesLogId === undefined &&
+        (log._id === undefined || !fortrudte.has(log._id)),
+    )
+    .sort((a, b) => a.timestamp - b.timestamp);
+}
 
-  for (const log of logs) {
-    if (!isDrinkCategory(log.categoryId)) continue;
-    if ((log.sizeMultiplier ?? 1) < 0) continue;
-    if (tidligst === undefined || log.timestamp < tidligst) {
-      tidligst = log.timestamp;
-    }
-  }
-
-  return tidligst;
+/** Det, der er tilbage af `promille` efter så mange millisekunder. */
+function forbraendt(promille: number, ms: number): number {
+  const timer = Math.max(0, ms) / (60 * 60 * 1000);
+  return Math.max(0, promille - FORBRAENDING_PER_TIME * timer);
 }
 
 /**
@@ -121,21 +128,43 @@ export function beregnPromille(
 ): number {
   if (!Number.isFinite(vaegt) || vaegt <= 0) return 0;
 
-  const gram = alkoholGram(logs);
-  if (gram <= 0) return 0;
-
   const faktor = koen === "male" ? WIDMARK_MAND : WIDMARK_KVINDE;
 
-  // Topværdien, før noget er forbrændt.
-  const top = gram / (vaegt * faktor);
+  let promille = 0;
+  let sidst: number | undefined;
+  for (const log of gaeldende(logs)) {
+    const gram = alkoholGram(log);
+    if (gram === 0) continue;
+    if (sidst !== undefined) {
+      promille = forbraendt(promille, log.timestamp - sidst);
+    }
+    promille = Math.max(0, promille + gram / (vaegt * faktor));
+    sidst = log.timestamp;
+  }
+  if (sidst === undefined) return 0;
 
-  const foerste = foersteGenstandTid(logs);
-  const timer =
-    foerste === undefined ? 0 : Math.max(0, (now - foerste) / (60 * 60 * 1000));
+  return Math.round(forbraendt(promille, now - sidst) * 1000) / 1000;
+}
 
-  const promille = top - FORBRAENDING_PER_TIME * timer;
-
-  return Math.max(0, Math.round(promille * 1000) / 1000);
+/**
+ * Hvad er promillen NU, når serveren regnede den ud `beregnetAt`?
+ *
+ * Convex kører kun en query igen, når dens data ændrer sig, og ikke fordi tiden
+ * går. Uden det her stod promillen stille, til man loggede den næste genstand.
+ * Der er ikke drukket noget siden, for så var der kommet et nyt svar. Det eneste,
+ * der er sket, er altså forbrænding.
+ *
+ * Er drikkedagen skiftet imens, er det et nyt run, og det begynder på nul, som
+ * serveren også ville sige.
+ */
+export function promilleNu(
+  promille: number,
+  beregnetAt: number | undefined,
+  now: number,
+): number {
+  if (beregnetAt === undefined) return promille;
+  if (getDrinkDayStart(now) > getDrinkDayStart(beregnetAt)) return 0;
+  return forbraendt(promille, now - beregnetAt);
 }
 
 export type Beruselsesniveau = {
