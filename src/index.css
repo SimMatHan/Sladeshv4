@@ -5350,6 +5350,19 @@ p.dagliste {
   background: var(--fare);
 }
 
+/* Mens en beacon trækkes på plads, må folk ikke ligge i vejen for fingeren. */
+.kortvisning.placerer .leaflet-marker-icon:not(.leaflet-marker-draggable) {
+  opacity: 0.35 !important;
+  pointer-events: none;
+}
+
+/* Grebet på cirklens kant. */
+.kortnaal.kortgreb {
+  color: var(--tekst);
+  text-shadow: none;
+  background: var(--flade);
+}
+
 .kortalder {
   position: absolute;
   top: calc(100% - var(--luft-2));
@@ -5439,18 +5452,6 @@ p.dagliste {
   display: flex;
   border-radius: var(--radius-rund);
   pointer-events: auto;
-}
-
-/* Beaconen, mens den bliver sat. Den står stille, og kortet flyttes under den. */
-.kortsigte {
-  position: absolute;
-  z-index: 1;
-  top: calc(max(var(--kort-hoejde), var(--kort-min-hoejde)) / 2);
-  left: 50%;
-  width: var(--tryk);
-  height: var(--tryk);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 
 .kortvaerktoej button {

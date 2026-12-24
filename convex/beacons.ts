@@ -7,6 +7,8 @@ import { requireAdmin, requireCurrentUser } from "./identity";
 import { getDrinkDayStart } from "./constants";
 import { erUdeIDag } from "./drinkRules";
 import {
+  BEACON_RADIUS_MAKS_M,
+  BEACON_RADIUS_MIN_M,
   BEACON_RADIUS_M,
   BEACON_STANDARD_BESKED,
   BEACON_TYPE,
@@ -84,11 +86,19 @@ export const opretBeacon = mutation({
       });
     }
 
-    const radius = args.radius ?? BEACON_RADIUS_M;
-    if (radius <= 0) {
+    // Uden en Kanal ville "alle" være hver eneste bruger i appen.
+    const kunNaer = args.kunNaer === true || args.channelId === undefined;
+
+    // Går den til alle, og er der ikke valgt et område, er der ikke noget at
+    // tegne en cirkel om.
+    const radius = args.radius ?? (kunNaer ? BEACON_RADIUS_M : undefined);
+    if (
+      radius !== undefined &&
+      !(radius >= BEACON_RADIUS_MIN_M && radius <= BEACON_RADIUS_MAKS_M)
+    ) {
       throw new ConvexError({
         code: "INVALID_RADIUS",
-        message: "Radius skal være større end 0 meter.",
+        message: `Området skal være mellem ${BEACON_RADIUS_MIN_M} og ${BEACON_RADIUS_MAKS_M} meter.`,
       });
     }
 
@@ -103,8 +113,7 @@ export const opretBeacon = mutation({
       message: args.message?.trim() || BEACON_STANDARD_BESKED,
       type: BEACON_TYPE,
       radius,
-      // Uden en Kanal ville "alle" være hver eneste bruger i appen.
-      kunNaer: args.kunNaer === true || args.channelId === undefined,
+      kunNaer,
       active: true,
       notificationsSent: 0,
       createdAt: now,

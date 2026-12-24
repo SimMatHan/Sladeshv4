@@ -388,7 +388,7 @@ overskrift("forældreløse klasser");
    * browseren selv — ikke af vores egen JSX. De ville altid stå som
    * forældreløse.
    */
-  const UNDTAGET = [/^leaflet/, /^kort(naal|alder)$/, /^gammel$/];
+  const UNDTAGET = [/^leaflet/, /^kort(naal|alder|greb)$/, /^gammel$/];
 
   const definerede = new Set<string>();
   // Kun selektorlinjer, altså dem der ender på `{` eller `,`.

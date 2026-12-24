@@ -7,6 +7,7 @@ import { BEACON_LEVETID_MS, BEACON_RADIUS_M, beaconVarsling } from "../../convex
 import type { Synligbeacon } from "../../convex/beacons";
 import { klokken } from "../lib/visning";
 import { Ark } from "./Ark";
+import { meter, type Omraade, type Punkt } from "./beaconomraade";
 import { useHandling } from "./useHandling";
 
 /**
@@ -76,10 +77,13 @@ export function Beacons({ channelId }: { channelId: Id<"kanaler"> | undefined })
 export function Beaconform({
   channelId,
   findSted,
+  radius,
   onSat,
 }: {
   channelId: Id<"kanaler"> | undefined;
-  findSted: () => Promise<{ lat: number; lng: number }>;
+  findSted: () => Promise<Punkt | Omraade>;
+  /** Området, hvis der er valgt et på kortet. */
+  radius?: number;
   /** Får svaret, når den er tændt. Uden den står svaret under knappen. */
   onSat?: (svar: string) => void;
 }) {
@@ -118,12 +122,17 @@ export function Beaconform({
           aria-pressed={kunNaer}
           onClick={() => setKunNaer(true)}
         >
-          Kun inden for {BEACON_RADIUS_M} m
+          {radius === undefined
+            ? `Kun inden for ${meter(BEACON_RADIUS_M)}`
+            : `Kun i cirklen (${meter(radius)})`}
         </button>
       </div>
       {kunNaer && (
         <p className="hjaelp">
           Kun dem, hvis telefon har delt sin position den seneste time.
+          {radius !== undefined &&
+            radius < 200 &&
+            " En lille cirkel kan springe folk over, fordi positionen ikke altid er præcis."}
         </p>
       )}
       <button
@@ -223,9 +232,9 @@ function beaconSvar(
  * Først præcist, så groft. GPS'en når tit ikke igennem inde på en bar, og et
  * punkt nogle meter ved siden af er bedre end ingen beacon.
  */
-async function findPosition(): Promise<{ lat: number; lng: number }> {
+async function findPosition(): Promise<Punkt> {
   const spoerg = (noejagtig: boolean) =>
-    new Promise<{ lat: number; lng: number }>((klar, fejl) =>
+    new Promise<Punkt>((klar, fejl) =>
       navigator.geolocation.getCurrentPosition(
         ({ coords }) => klar({ lat: coords.latitude, lng: coords.longitude }),
         fejl,

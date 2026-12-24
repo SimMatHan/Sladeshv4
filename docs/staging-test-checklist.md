@@ -189,7 +189,8 @@ skal testes for sig senere.
 - [ ] Opret en beacon fra Admin → Beacons. Admin skriver, hvor mange der fik den,
       og en anden, der er ude, får en notifikation med det samme. Et tryk på den
       åbner kortet lige over beaconen.
-- [ ] Tryk på 🚨 Beacon på kortet som admin, flyt kortet, og sæt den. Tryk på den,
+- [ ] Tryk på 🚨 Beacon på kortet som admin, træk 🚨 på plads, træk i
+      ↔, så cirklen bliver større, og sæt den. Cirklen skal kunne ses af de andre. Tryk på den,
       og sluk den igen. En, der ikke er admin, ser hverken knap eller »Sluk«.
 - [ ] En, der ikke har notifikationer, ser beaconen som en bjælke i appen.
 - [ ] **Sladesh:** send en fra et personkort. Modtageren får bjælken

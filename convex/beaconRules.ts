@@ -18,6 +18,10 @@
  */
 export const BEACON_RADIUS_M = 500;
 
+/** Et område på kortet kan ikke være mindre eller større end det her. */
+export const BEACON_RADIUS_MIN_M = 50;
+export const BEACON_RADIUS_MAKS_M = 5000;
+
 /** En beacon deaktiveres 2 timer efter oprettelsen. BEACON_EXPIRY_MS. */
 export const BEACON_LEVETID_MS = 2 * 60 * 60 * 1000;
 

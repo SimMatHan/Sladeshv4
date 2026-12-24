@@ -9,6 +9,7 @@ import { alder, gradientFor, klokken } from "../lib/visning";
 import { gemPosition, kendtPosition } from "./positionsregler";
 import { Ark } from "./Ark";
 import { Beaconform, Beaconvisning } from "./Beacons";
+import { kantpunkt, klemRadius, meter, type Omraade } from "./beaconomraade";
 import { useMinut } from "./useMinut";
 
 /**
@@ -69,6 +70,9 @@ const ENKELT_ZOOM = 14;
 
 /** Tættere på en beacon: man skal finde døren og ikke bydelen. */
 const BEACON_ZOOM = 16;
+
+/** Så stort er området, før man trækker i det. */
+const START_RADIUS_M = 200;
 
 /** Hvor længe svaret på en ny beacon står øverst på kortet. */
 const KVITTERING_MS = 10_000;
@@ -192,10 +196,13 @@ export default function Kort({
 
   /** Den beacon, der er trykket på. */
   const [valgtBeacon, setValgtBeacon] = useState<string | undefined>();
-  /** En ny beacon: først flyttes kortet under nålen, så skrives beskeden. */
+  /** En ny beacon: først trækkes den på plads, så skrives beskeden. */
   const [nyBeacon, setNyBeacon] = useState<
-    undefined | "placeres" | { lat: number; lng: number }
+    undefined | "placeres" | Omraade
   >();
+  /** Hvor den står lige nu. Ændres, mens fingeren trækker, og tegnes af Leaflet. */
+  const omraade = useRef<Omraade | undefined>(undefined);
+  const placerer = nyBeacon !== undefined;
   const [kvittering, setKvittering] = useState<string | undefined>();
   useEffect(() => {
     if (kvittering === undefined) return;
@@ -303,15 +310,16 @@ export default function Kort({
     for (const beacon of beacons ?? []) {
       punkter.push([beacon.lat, beacon.lng]);
 
-      // Cirklen kun, når beaconen gælder et område. Ellers ville den ligne en
+      // Cirklen kun, når beaconen har et område. Ellers ville den ligne en
       // grænse, der ikke er der.
-      if (beacon.kunNaer !== false) {
+      if (beacon.kunNaer !== false || beacon.radius !== undefined) {
         L.circle([beacon.lat, beacon.lng], {
           radius: beacon.radius ?? BEACON_RADIUS_M,
           color: BEACON_FARVE,
           weight: 1,
           fillColor: BEACON_FARVE,
           fillOpacity: 0.12,
+          interactive: false,
         }).addTo(gruppe);
       }
 
@@ -375,7 +383,11 @@ export default function Kort({
     if (soegt !== undefined && vistBeacon.current !== soegt._id) {
       vistBeacon.current = soegt._id;
       rammetEfterEgen.current = true;
-      kort.setView([soegt.lat, soegt.lng], BEACON_ZOOM);
+      if (soegt.radius === undefined) {
+        kort.setView([soegt.lat, soegt.lng], BEACON_ZOOM);
+      } else {
+        visOmraade(kort, { ...soegt, radius: soegt.radius });
+      }
       return;
     }
 
@@ -395,6 +407,77 @@ export default function Kort({
     }
   }, [svar, beacons, beaconId, minPosition, nu, onVaelgPerson]);
 
+  // --- En ny beacon, der trækkes på plads ----------------------------------
+  // Nålen flytter det hele, grebet på kanten ændrer størrelsen. Leaflet tegner,
+  // mens fingeren trækker: gennem React ville hvert ryk tegne kortet om.
+  useEffect(() => {
+    const kort = kortet.current;
+    if (!placerer || kort === undefined) return;
+
+    const her = kendtPosition();
+    const midt = kort.getCenter();
+    const nu: Omraade = {
+      lat: her?.lat ?? midt.lat,
+      lng: her?.lng ?? midt.lng,
+      radius: START_RADIUS_M,
+    };
+    omraade.current = nu;
+
+    const cirkel = L.circle([nu.lat, nu.lng], {
+      radius: nu.radius,
+      color: BEACON_FARVE,
+      weight: 2,
+      dashArray: "6 6",
+      fillColor: BEACON_FARVE,
+      fillOpacity: 0.18,
+      interactive: false,
+    });
+    const naalen = L.marker([nu.lat, nu.lng], {
+      icon: naal("🚨", "kortnaal beacon", undefined),
+      draggable: true,
+      autoPan: true,
+      zIndexOffset: 2000,
+      title: "Træk for at flytte beaconen",
+    });
+    const greb = L.marker(kantpunkt(nu, nu), {
+      icon: naal("↔", "kortnaal kortgreb", meter(nu.radius)),
+      draggable: true,
+      zIndexOffset: 2100,
+      title: "Træk for at ændre området",
+    });
+    const lagene = L.layerGroup([cirkel, naalen, greb]).addTo(kort);
+
+    const flytTil = ({ lat, lng }: L.LatLng) => {
+      const kant = greb.getLatLng();
+      greb.setLatLng([kant.lat + lat - nu.lat, kant.lng + lng - nu.lng]);
+      nu.lat = lat;
+      nu.lng = lng;
+      naalen.setLatLng([lat, lng]);
+      cirkel.setLatLng([lat, lng]);
+    };
+    naalen.on("drag", () => flytTil(naalen.getLatLng()));
+    // Hurtigere end at trække langt.
+    const tryk = (haendelse: L.LeafletMouseEvent) => flytTil(haendelse.latlng);
+    kort.on("click", tryk);
+
+    greb.on("drag", () => {
+      nu.radius = klemRadius(kort.distance([nu.lat, nu.lng], greb.getLatLng()));
+      cirkel.setRadius(nu.radius);
+      const etiket = greb.getElement()?.querySelector(".kortalder");
+      if (etiket) etiket.textContent = meter(nu.radius);
+    });
+    greb.on("dragend", () => {
+      greb.setLatLng(kantpunkt(nu, greb.getLatLng()));
+      visOmraade(kort, nu);
+    });
+
+    visOmraade(kort, nu);
+    return () => {
+      kort.off("click", tryk);
+      lagene.remove();
+    };
+  }, [placerer]);
+
   /*
    * Kortet rammer sig selv ind én gang og ligger så stille. Har man først
    * trukket det væk, var der ingen vej tilbage — deraf de to knapper.
@@ -407,7 +490,7 @@ export default function Kort({
   };
   const personer = svar?.personer ?? [];
   const status =
-    (nyBeacon !== undefined ? "Flyt kortet, så 🚨 står rigtigt" : kvittering) ??
+    (nyBeacon !== undefined ? "Træk 🚨 på plads, og træk i ↔ for at ændre området" : kvittering) ??
     gpsFejl ??
     (forklaring(svar) ||
       (personer.length === 0 ? "Ingen deler deres position lige nu." : ""));
@@ -421,20 +504,17 @@ export default function Kort({
   };
 
   const startBeacon = () => {
-    const her = kendtPosition() ?? minPosition;
     // Nu bestemmer fingeren. Et GPS-svar må ikke flytte kortet bagefter.
     rammetEfterEgen.current = true;
-    if (her !== undefined) kortet.current?.setView([her.lat, her.lng], BEACON_ZOOM);
     setNyBeacon("placeres");
   };
   const saetHer = () => {
-    const midt = kortet.current?.getCenter();
-    if (midt !== undefined) setNyBeacon({ lat: midt.lat, lng: midt.lng });
+    if (omraade.current !== undefined) setNyBeacon({ ...omraade.current });
   };
   const aabenBeacon = beacons?.find((beacon) => beacon._id === valgtBeacon);
 
   return (
-    <div className="kortvisning skaerm-ind">
+    <div className={placerer ? "kortvisning skaerm-ind placerer" : "kortvisning skaerm-ind"}>
       <div className="kortflade" ref={kortRef} />
 
       {/* Tomt betyder INGEN linje, ikke en tom pille oven på kortet. */}
@@ -445,19 +525,14 @@ export default function Kort({
       )}
 
       {nyBeacon !== undefined ? (
-        <>
-          <span className="kortnaal beacon kortsigte" aria-hidden="true">
-            🚨
-          </span>
-          <div className="kortvaerktoej">
-            <div className="glas">
-              <button onClick={() => setNyBeacon(undefined)}>Annullér</button>
-            </div>
-            <div className="glas">
-              <button onClick={saetHer}>Sæt den her</button>
-            </div>
+        <div className="kortvaerktoej">
+          <div className="glas">
+            <button onClick={() => setNyBeacon(undefined)}>Annullér</button>
           </div>
-        </>
+          <div className="glas">
+            <button onClick={saetHer}>Sæt den her</button>
+          </div>
+        </div>
       ) : (
         <div className="kortvaerktoej">
           {(minPosition !== undefined || punkter.length > 0) && (
@@ -482,6 +557,7 @@ export default function Kort({
             <Beaconform
               channelId={channelId}
               findSted={async () => nyBeacon}
+              radius={nyBeacon.radius}
               onSat={(svar) => {
                 setNyBeacon(undefined);
                 setKvittering(svar);
@@ -500,6 +576,14 @@ export default function Kort({
       )}
     </div>
   );
+}
+
+/** Hele cirklen i billedet, med plads til grebet og knapperne. */
+function visOmraade(kort: L.Map, { lat, lng, radius }: Omraade): void {
+  kort.fitBounds(L.latLng(lat, lng).toBounds(radius * 2), {
+    padding: [40, 40],
+    maxZoom: BEACON_ZOOM + 1,
+  });
 }
 
 /**
