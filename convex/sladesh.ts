@@ -25,6 +25,7 @@ import {
   type Kanalbegivenhed,
   type SladeshUdfald,
 } from "./sladeshRules";
+import { pushUrl } from "./pushRules";
 
 /**
  * Sladesh — hele livscyklussen.
@@ -171,6 +172,7 @@ async function varslAfsender(
     // hinanden; taggen samler i stedet alt om ÉN udfordring, hvis den
     // samme udfordring nogensinde skulle sige mere end én ting.
     tag: `sladesh-${udfordring._id}`,
+    url: pushUrl("stilling", udfordring.channelId),
   });
 }
 
@@ -235,6 +237,7 @@ async function varslKanalen(
     title: varsling.titel,
     body: varsling.tekst,
     tag: sladeshKanaltag(udfordring._id),
+    url: pushUrl("stilling", udfordring.channelId),
   });
 }
 
@@ -482,6 +485,7 @@ export const sendSladesh = mutation({
       // være per bruger. Den er per udfordring alligevel, så en ny efter en
       // afsluttet ikke overskriver noget, modtageren stadig kigger på.
       tag: `sladesh-${challengeId}`,
+      url: pushUrl("sladesh", args.channelId),
     });
 
     /*

@@ -17,6 +17,7 @@ import {
   erRunderOpbrugt,
   laesPosition,
 } from "./beaconRules";
+import { pushUrl } from "./pushRules";
 
 /**
  * Beacons (stress-signaler).
@@ -368,6 +369,7 @@ export async function evaluerAlleBeacons(
       title: varsling.titel,
       body: varsling.tekst,
       tag: `beacon-${beacon._id}`,
+      url: pushUrl("kort"),
     });
 
     console.log("[Beacon] varslingsrunde", {

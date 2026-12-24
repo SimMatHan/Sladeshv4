@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireAdmin, requireCurrentUser } from "./identity";
+import { pushUrl } from "./pushRules";
 
 /**
  * Broadcasts — admin-beskeder til alle.
@@ -105,6 +106,8 @@ export const opretBroadcast = mutation({
         title,
         body,
         tag: "broadcast",
+        // Mig, fordi bjælken med beskeden står øverst dér.
+        url: pushUrl("mig"),
       });
     }
 

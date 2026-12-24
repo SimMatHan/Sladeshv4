@@ -6,6 +6,7 @@ import { findAchievement, taerskelFor } from "../../convex/achievementRules";
 import { getDrinkDayStart } from "../../convex/constants";
 import { useAuth } from "../contexts/AuthContext";
 import { promilleNu } from "../../convex/promilleRules";
+import { useBundfarve } from "./useBundfarve";
 import { useMinut } from "./useMinut";
 import { fejltekst, genstande, promille } from "../lib/visning";
 import { aftentitel } from "./aftentitel";
@@ -60,6 +61,7 @@ export function Mig({
    */
   onOplaasninger: (ider: string[]) => void;
 }) {
+  useBundfarve();
   const mig = useQuery(api.users.getMe, {});
   const minPromille = useQuery(api.promille.getMinPromille, {});
   const achievements = useQuery(api.achievements.getAchievementsForUser, {});
@@ -321,6 +323,7 @@ export function Mig({
 
             <button
               className="knap fare"
+              data-tik
               disabled={arbejder}
               onClick={() => void nulstil()}
             >
@@ -610,9 +613,6 @@ function Hero({
   const skift = (ny: Talvalg) => {
     if (ny === valg) return;
     setValg(ny);
-    // Kvitteringen for et valg, man har taget med fingeren. Gør intet på
-    // iOS — se haptik.ts.
-    tik();
   };
 
   /** Et skridt til siden. Standser i enderne frem for at rulle rundt: en
@@ -621,6 +621,8 @@ function Hero({
     const i = TALRAEKKEFOELGE.indexOf(valg) + retning;
     if (i < 0 || i >= TALRAEKKEFOELGE.length) return;
     skift(TALRAEKKEFOELGE[i]);
+    // Et swipe har ingen knap at sætte `data-tik` på. Det har fanerne.
+    tik();
   };
 
   const felter: Record<

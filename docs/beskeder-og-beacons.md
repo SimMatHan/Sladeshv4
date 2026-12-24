@@ -22,7 +22,9 @@ Kilderne i `SimMatHan/Sladesh2.0` (læst, aldrig ændret):
 
 | Funktion | Type | Bemærkning |
 |---|---|---|
-| `messages.sendMessage` | mutation | Kræver medlemskab. Trimmer, afviser tom og for lang tekst. |
+| `messages.sendMessage` | mutation | Kræver medlemskab. Trimmer, afviser tom og for lang tekst. `svarPaa` er valgfri. |
+| `messages.reager` | mutation | Én reaktion per person. Siger, hvad den skal være; `null` fjerner den. Ingen push. |
+| `messages.sletBesked` | mutation | Kun ens egen. Slettes for alle. |
 | `messages.getMessages` | query | Ældste først. Loft på 200. |
 | `messages.markerLaest` | mutation | Sætter `users.lastMessageViewedAt[channelId]`. |
 | `messages.getUlaeste` | query | Ulæst-status for alle brugerens Kanaler. |
@@ -63,6 +65,13 @@ for alle.
 
 **At sende markerer også som læst.** Ellers ville ens egen besked stå som
 ulæst for én selv, indtil chatten blev åbnet igen.
+
+**Reaktioner og svar er nye.** Reaktionerne ligger på selve beskeden og
+forsvinder med den. Et svar gemmer kun id'et på den besked, der svares på,
+aldrig teksten. Ellers kunne et citat overleve, at den oprindelige blev slettet.
+
+**Avataren er den, man selv har valgt.** Beskederne brugte det gamle repos
+`profileEmoji`, som ingen kan vælge mere, så alle stod som 👤.
 
 **Adgangskontrollen ligger i koden.** I det gamle repo lå den kun i
 `firestore.rules` — altså ét sted uden for koden, som ingen test rørte.

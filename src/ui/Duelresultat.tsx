@@ -71,7 +71,7 @@ export function Duelresultat({
           </p>
         </>
       )}
-      <button className="knap primaer" onClick={onLuk}>
+      <button className="knap primaer" data-tik onClick={onLuk}>
         Skål 🍻
       </button>
     </Ark>

@@ -80,6 +80,7 @@ export function ProfilFelter({
             <button
               key={emoji}
               className="emojiknap"
+              data-tik
               aria-pressed={vaerdier.emoji === emoji}
               onClick={() =>
                 // Et tryk på den valgte fjerner den igen. Så kan man komme
@@ -110,6 +111,7 @@ export function ProfilFelter({
             <button
               key={farve.name}
               className="farve"
+              data-tik
               aria-pressed={vaerdier.avatarColor === farve.name}
               aria-label={farve.name}
               style={{ background: gradientFor(farve.name) }}

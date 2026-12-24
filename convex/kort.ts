@@ -1,11 +1,7 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import {
-  POSITION_FORAELDET_MS,
-  erPositionForaeldet,
-  laesPosition,
-} from "./beaconRules";
+import { POSITION_FORAELDET_MS, laesPosition } from "./beaconRules";
 import { AVATAR_COLOR_NAMES, getDrinkDayStart } from "./constants";
 import { erUdeIDag } from "./drinkRules";
 import { requireKanalMedlem } from "./identity";
@@ -26,9 +22,17 @@ import { requireKanalMedlem } from "./identity";
  * 2. **Den udleveres ikke.** Denne query springer alligevel medlemmer over,
  *    der ikke er ude — for gamle rækker og for den, der lige er checket ud.
  *
- * Oven i det gælder samme friskhedsgrænse som beacon-evalueringen bruger: en
- * position ældre end 15 minutter siger ikke længere noget om, hvor nogen er,
- * og udleveres ikke.
+ * ## Den seneste position bliver stående aftenen ud
+ *
+ * Folk forsvandt fra kortet efter 15 minutter, og telefonen sender kun
+ * positionen, når man logger eller har kortet åbent. Så kortet var næsten altid
+ * tomt. Nu udleveres den seneste med sit tidspunkt, og kortet skriver, hvor
+ * gammel den er, når den har rundet `friskhedMs`.
+ *
+ * Kun fra DENNE drikkedag. Rækken bliver liggende i databasen, og gårsdagens
+ * bar er ikke et svar på, hvor nogen er i aften.
+ *
+ * Beacons bruger stadig de 15 minutter: de varsler folk, der ER i nærheden.
  *
  * "Ude" betyder det samme her som på stillingen, og siden trin 1 sætter den
  * første genstand det selv. Man kommer altså på kortet ved at være med i
@@ -52,9 +56,9 @@ export type Kortsvar = {
   /** Deles MIN position lige nu — og hvis ikke, hvorfor. */
   mig: {
     deler: boolean;
-    grund?: "ikke_ude" | "ingen_position" | "position_foraeldet";
+    grund?: "ikke_ude" | "ingen_position";
   };
-  /** Hvor gammel en position må være. Så UI'et kan forklare grænsen. */
+  /** Er en position ældre end det her, skriver kortet, hvor gammel den er. */
   friskhedMs: number;
 };
 
@@ -93,12 +97,8 @@ export const getKanalPositioner = query({
         afvis("ikke_ude");
         continue;
       }
-      if (position === undefined) {
+      if (position === undefined || position.opdateretAt < dayStart) {
         afvis("ingen_position");
-        continue;
-      }
-      if (erPositionForaeldet(position.opdateretAt, now)) {
-        afvis("position_foraeldet");
         continue;
       }
 

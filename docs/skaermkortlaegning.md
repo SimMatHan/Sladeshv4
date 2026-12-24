@@ -313,8 +313,9 @@ appen.
 > **Lukket:** `convex/kort.ts` med `getKanalPositioner`. Beslutningen blev, at
 > **positionen kun deles, mens man er ude** — og reglen håndhæves to steder:
 > `users.opdaterPosition` GEMMER ingenting, når man ikke er ude, og queryen
-> UDLEVERER ingenting. Oven i det gælder samme 15-minutters friskhedsgrænse
-> som beacon-evalueringen. Man kommer på kortet ved at være med i legen, ikke
+> UDLEVERER ingenting. Den seneste position fra samme drikkedag vises med sin
+> alder; den faldt før ud efter 15 minutter, og så var kortet næsten altid
+> tomt. Man kommer på kortet ved at være med i legen, ikke
 > ved at have appen åben.
 
 ### 4.7 Bevidst uden for afgrænsningen

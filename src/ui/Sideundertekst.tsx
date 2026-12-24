@@ -121,7 +121,7 @@ function KortUndertekst({ channelId }: { channelId: Id<"kanaler"> }) {
   // som en fejl frem for en forklaring.
   if (antal === 0) return <Linje />;
 
-  return <Linje>{antal} deler position</Linje>;
+  return <Linje>{antal} på kortet</Linje>;
 }
 
 function HistorikUndertekst({ channelId }: { channelId: Id<"kanaler"> }) {

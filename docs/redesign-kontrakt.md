@@ -463,7 +463,9 @@ allerede skrevet på dansk til et menneske.
 
 | Funktion | Type | Argumenter | Note |
 |---|---|---|---|
-| `sendMessage` | mutation | `channelId: v.id("kanaler"), text: v.string()` | |
+| `sendMessage` | mutation | `channelId: v.id("kanaler"), text: v.string(), svarPaa: v.optional(v.id("messages"))` | |
+| `reager` | mutation | `messageId: v.id("messages"), emoji: v.union(v.string(), v.null())` | |
+| `sletBesked` | mutation | `messageId: v.id("messages")` | |
 | `getMessages` | query | `channelId: v.id("kanaler"), limit: v.optional(v.number())` | |
 | `markerLaest` | mutation | `channelId: v.id("kanaler"), now: v.optional(v.number())` | |
 | `getUlaeste` | query | `—` | |

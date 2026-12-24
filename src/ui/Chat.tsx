@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -9,12 +10,17 @@ import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { BESKED_MAX_LAENGDE } from "../../convex/messageRules";
-import { useSendMessage } from "../lib/optimistiskeKald";
+import {
+  erForeloebig,
+  useReager,
+  useSendMessage,
+  useSletBesked,
+} from "../lib/optimistiskeKald";
 import { useCachetQuery } from "../lib/oejebliksbillede";
 import { getDrinkDayStart } from "../../convex/constants";
-import { fejltekst, klokken } from "../lib/visning";
-import { Avatar } from "./Avatar";
-import { SendIkon } from "./Ikoner";
+import { fejltekst } from "../lib/visning";
+import { Besked } from "./Besked";
+import { LukIkon, SendIkon } from "./Ikoner";
 import { useTastaturhoejde } from "./tastatur";
 
 /**
@@ -35,6 +41,9 @@ import { useTastaturhoejde } from "./tastatur";
 
 /** Beskeder tættere på hinanden end dette grupperes under ét navn. */
 const SAMLE_VINDUE_MS = 5 * 60 * 1000;
+
+/** Så tæt på bunden læser man med. Længere oppe er man ved at læse noget andet. */
+const VED_BUND_PX = 120;
 
 export function Chat({
   channelId,
@@ -60,7 +69,13 @@ export function Chat({
   const markerLaest = useMutation(api.messages.markerLaest);
   const setAktivChat = useMutation(api.messages.setAktivChat);
 
+  const reager = useReager(channelId);
+  const sletBesked = useSletBesked(channelId);
+
   const [tekst, setTekst] = useState("");
+  const [valgt, setValgt] = useState<Id<"messages"> | undefined>();
+  const [svarPaa, setSvarPaa] = useState<Id<"messages"> | undefined>();
+  const felt = useRef<HTMLInputElement>(null);
   const [fejl, setFejl] = useState<string | undefined>();
 
   // Til stede, så længe chatten er åben OG synlig. Ryddes i oprydningen, også
@@ -94,20 +109,67 @@ export function Chat({
     void markerLaest({ channelId });
   }, [channelId, nyesteAt, markerLaest]);
 
-  // Ny besked → rul ned. Uden animation: den ville få listen til at hoppe,
-  // mens man læser.
-  //
-  // Hele siden til bunds og ikke den sidste besked i syne: skriveren og
-  // navigationen svæver over bunden af skærmen, og "i syne" for browseren var
-  // BAG dem. Den nyeste besked stod skjult, hver gang man åbnede chatten.
-  //
-  // `skriver` er med, fordi tastaturet dækker den nederste halvdel. Det, man
-  // er ved at svare på, skal med op.
-  const skriver = tastatur > 0;
-  useEffect(() => {
-    if (nyesteAt === undefined) return;
+  // Kun beskeder, der kommer herefter, glider ind. Resten stod der allerede.
+  const [aabnet] = useState(() => Date.now());
+
+  /*
+   * RUL NED, MEN KUN FOR DEN, DER LÆSER MED.
+   *
+   * Hver ny besked rullede hele vejen ned, også når man var på vej op for at se,
+   * hvad de andre grinede ad. Nu bliver man, hvor man er, og får en knap i
+   * stedet. Ens egen besked ruller altid: den vil man se.
+   *
+   * Hele siden til bunds og ikke den sidste besked i syne: skriveren og
+   * navigationen svæver over bunden af skærmen, og "i syne" for browseren var
+   * BAG dem. Uden animation, for den får listen til at hoppe, mens man læser.
+   *
+   * `skriver` er med, fordi tastaturet dækker den nederste halvdel. `beskeder`
+   * og ikke kun den nyeste: en reaktion på den sidste gør også siden længere.
+   */
+  const vedBund = useRef(true);
+  const sidstSet = useRef<number | undefined>(undefined);
+  const [nyeNede, setNyeNede] = useState(false);
+  const tilBunds = () => {
+    vedBund.current = true;
+    setNyeNede(false);
     window.scrollTo(0, document.documentElement.scrollHeight);
-  }, [nyesteAt, skriver]);
+  };
+
+  useEffect(() => {
+    const maal = () => {
+      const { scrollHeight } = document.documentElement;
+      vedBund.current =
+        scrollHeight - window.innerHeight - window.scrollY < VED_BUND_PX;
+      if (vedBund.current) setNyeNede(false);
+    };
+    window.addEventListener("scroll", maal, { passive: true });
+    return () => window.removeEventListener("scroll", maal);
+  }, []);
+
+  const skriver = tastatur > 0;
+  const nyeste = beskeder?.[beskeder.length - 1];
+  useEffect(() => {
+    if (nyeste === undefined) return;
+    // Tidspunktet og ikke id'et: slettes den nyeste, er den næste ikke ny.
+    const erNy =
+      sidstSet.current === undefined || nyeste.createdAt > sidstSet.current;
+    if (erNy) sidstSet.current = nyeste.createdAt;
+
+    if (vedBund.current || (erNy && nyeste.senderId === minUserId)) tilBunds();
+    else if (erNy) setNyeNede(true);
+  }, [beskeder, nyeste, skriver, minUserId]);
+
+  const besvaret = beskeder?.find((besked) => besked._id === svarPaa);
+
+  const proev = async (kald: Promise<unknown>) => {
+    setValgt(undefined);
+    setFejl(undefined);
+    try {
+      await kald;
+    } catch (error) {
+      setFejl(fejltekst(error));
+    }
+  };
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
@@ -117,13 +179,15 @@ export function Chat({
     // Feltet tømmes med det samme: skrives der videre, mens kaldet er
     // undervejs, må det nye ikke blive slettet af svaret.
     setTekst("");
+    setSvarPaa(undefined);
     setFejl(undefined);
 
     try {
-      await sendMessage({ channelId, text: raa });
+      await sendMessage({ channelId, text: raa, svarPaa: besvaret?._id });
     } catch (error) {
       setFejl(fejltekst(error));
       setTekst(raa);
+      setSvarPaa(besvaret?._id);
     }
   };
 
@@ -168,35 +232,32 @@ export function Chat({
                     {dagsnavn(besked.createdAt)}
                   </span>
                 )}
-                <div
-                  className={
+                <Besked
+                  besked={besked}
+                  original={beskeder.find((b) => b._id === besked.svarPaa)}
+                  minUserId={minUserId}
+                  samlet={samlet}
+                  // Ens egen glider ind, når man sender den. Serverens udgave
+                  // afløser den et øjeblik efter og skal bare stå der.
+                  ny={
                     besked.senderId === minUserId
-                      ? samlet
-                        ? "besked min samlet"
-                        : "besked min"
-                      : samlet
-                        ? "besked samlet"
-                        : "besked"
+                      ? erForeloebig(besked._id)
+                      : besked.createdAt > aabnet
                   }
-                >
-                  {!samlet && besked.senderId !== minUserId && (
-                    <button
-                      className="afsender"
-                      onClick={() => onVaelgPerson(besked.senderId)}
-                    >
-                      <Avatar
-                        emoji={besked.senderEmoji}
-                        navn={besked.senderName}
-                        farve={undefined}
-                      />
-                      <span className="navn">{besked.senderName}</span>
-                    </button>
-                  )}
-                  <div className="boble">
-                    {besked.text}
-                    <span className="tid">{klokken(besked.createdAt)}</span>
-                  </div>
-                </div>
+                  aaben={valgt === besked._id}
+                  onAabn={() => setValgt(besked._id)}
+                  onLuk={() => setValgt(undefined)}
+                  onReager={(emoji) =>
+                    void proev(reager({ messageId: besked._id, emoji }))
+                  }
+                  onSvar={() => {
+                    setValgt(undefined);
+                    setSvarPaa(besked._id);
+                    felt.current?.focus();
+                  }}
+                  onSlet={() => void proev(sletBesked({ messageId: besked._id }))}
+                  onVaelgPerson={onVaelgPerson}
+                />
               </Fragment>
             );
           })}
@@ -206,6 +267,12 @@ export function Chat({
             Beskeder forsvinder af sig selv efter et døgn.
           </p>
         </div>
+      )}
+
+      {nyeNede && (
+        <button className="nyebeskeder" data-tik onClick={tilBunds}>
+          Nye beskeder ↓
+        </button>
       )}
 
       {/*
@@ -223,7 +290,26 @@ export function Chat({
         className="skriver glas"
         onSubmit={(event) => void send(event)}
       >
+        {besvaret !== undefined && (
+          <div className="svarlinje">
+            <span className="citat">
+              <span className="citatnavn">
+                Svar til{" "}
+                {besvaret.senderId === minUserId ? "dig selv" : besvaret.senderName}
+              </span>
+              <span className="citattekst">{besvaret.text}</span>
+            </span>
+            <button
+              type="button"
+              aria-label="Fjern svaret"
+              onClick={() => setSvarPaa(undefined)}
+            >
+              <LukIkon />
+            </button>
+          </div>
+        )}
         <input
+          ref={felt}
           className="felt"
           value={tekst}
           placeholder="Skriv en besked"
@@ -234,6 +320,7 @@ export function Chat({
         />
         <button
           className="sendknap"
+          data-tik
           type="submit"
           disabled={tekst.trim().length === 0}
           aria-label="Send"

@@ -163,12 +163,30 @@ bruger kan have flere enheder (telefon, bærbar); hver har sit eget
 1. Find mutation'en, der opretter hændelsen.
 2. Efter den er skrevet til databasen (aldrig før — hændelsen skal stå,
    uanset om push lykkes), byg listen af modtager-id'er.
-3. `await ctx.scheduler.runAfter(0, internal.push.sendTilBrugere, { userIds, title, body, tag })`.
+3. `await ctx.scheduler.runAfter(0, internal.push.sendTilBrugere, { userIds, title, body, tag, url })`.
 
 `tag` er valgfri, men bør sættes til noget stabilt for kilden (`"chat-<id>"`,
 `"broadcast"`) — en ny notifikation med samme tag ERSTATTER den forrige på
 telefonen i stedet for at lægge sig oveni, så en telefon der har været væk
 længe ikke ender med ti pip på én gang.
+
+`url` er, hvor et tryk fører hen. Brug `pushUrl(sted, kanal)` fra
+`convex/pushRules.ts`:
+
+| Notifikation | Et tryk åbner |
+|---|---|
+| Chatbesked | Chatten i den Kanal |
+| Du er blevet sladeshet | Udfordringen |
+| Sladesh afgjort eller i gang, "er ude i aften", milepæl | Stillingen i den Kanal |
+| Beacon | Kortet |
+| Broadcast og de to påmindelser | Mig |
+
+Et tryk på én notifikation fjerner også resten af appens notifikationer.
+
+Er appen åben, skifter den skærm uden at genindlæse. Er den lukket, åbnes den
+med adressen. Kommer notifikationen fra en anden af ens Kanaler, skiftes der til
+den først. Vejen er `scripts/sw-skabelon.js` → `src/lib/notifikationsmaal.ts` →
+`Skal` i `src/App.tsx`.
 
 **Planlagt, aldrig afventet.** `ctx.scheduler.runAfter(0, …)` returnerer med
 det samme; selve afsendelsen sker efter mutationen er færdig og committed.

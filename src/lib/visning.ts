@@ -64,6 +64,12 @@ export function formatUr(millisekunder: number): string {
   return `${minutter}:${String(sekunder % 60).padStart(2, "0")}`;
 }
 
+/** Så længe er det siden, så kort det kan stå under en nål: "23 min", "2 t". */
+export function alder(tidspunkt: number, nu: number): string {
+  const minutter = Math.max(0, Math.floor((nu - tidspunkt) / 60_000));
+  return minutter < 60 ? `${minutter} min` : `${Math.floor(minutter / 60)} t`;
+}
+
 /** Klokkeslæt i dansk format. */
 export function klokken(tidspunkt: number): string {
   return new Date(tidspunkt).toLocaleTimeString("da-DK", {

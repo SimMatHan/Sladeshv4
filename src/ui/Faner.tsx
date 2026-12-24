@@ -82,6 +82,7 @@ export function Faner<T extends string>({
         <button
           key={fane.id}
           role="tab"
+          data-tik
           className="segment"
           aria-selected={aktiv === fane.id}
           aria-controls={panel}
