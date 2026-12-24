@@ -94,11 +94,18 @@ import {
   maaSeBeviser,
   type UdfordringLite,
 } from "../convex/sladeshRules.ts";
+import { alder } from "../src/lib/visning.ts";
+import { laesPushUrl, PUSH_STEDER, pushUrl } from "../convex/pushRules.ts";
+import { delLinks, erKunEmoji } from "../src/ui/beskedregler.ts";
 import {
   BESKED_MAX_LAENGDE,
+  REAKTIONER,
   beskedFejl,
+  erReaktion,
   graenseForGamleBeskeder,
   harUlaeste,
+  medReaktion,
+  samledeReaktioner,
   trimBesked,
 } from "../convex/messageRules.ts";
 import {
@@ -1668,6 +1675,77 @@ console.log("\n[Logic] chat-regler");
     "oprydningsgrænsen ligger 24 timer tilbage",
     graenseForGamleBeskeder(nu),
     cest("2026-08-15T12:00:00"),
+  );
+}
+
+console.log("\n[Logic] alderen på en position");
+{
+  const nu = 10 * 60 * 60_000;
+  check("minutter", alder(nu - 23.9 * 60_000, nu), "23 min");
+  check("timer rundes ned", alder(nu - 119 * 60_000, nu), "1 t");
+  check("et ur, der går forkert, giver ikke minus", alder(nu + 60_000, nu), "0 min");
+}
+
+console.log("\n[Logic] hvor en notifikation fører hen");
+{
+  check("chat i en Kanal", pushUrl("chat", "k1"), "/?til=chat&kanal=k1");
+  check("uden Kanal", pushUrl("kort"), "/?til=kort");
+  check(
+    "alle steder kan læses igen",
+    PUSH_STEDER.map((sted) => laesPushUrl(pushUrl(sted, "k1"))),
+    PUSH_STEDER.map((sted) => ({ sted, kanal: "k1" })),
+  );
+  check("et ukendt sted er ikke et mål", laesPushUrl("/?til=admin"), undefined);
+  check("en almindelig adresse er ikke et mål", laesPushUrl("/"), undefined);
+}
+
+console.log("\n[Logic] reaktioner og visning af beskeder");
+{
+  const bo = { userId: "bo", navn: "Bo" };
+  const ida = { userId: "ida", navn: "Ida" };
+  const en = medReaktion(undefined, bo, "😂");
+  const to = medReaktion(en, ida, "😂");
+
+  check("den første reaktion", en, [{ ...bo, emoji: "😂" }]);
+  check("det samme igen ændrer ikke noget", medReaktion(en, bo, "😂"), en);
+  check("en ny afløser den gamle på samme plads", medReaktion(to, bo, "🔥"), [
+    { ...bo, emoji: "🔥" },
+    { ...ida, emoji: "😂" },
+  ]);
+  check("null fjerner kun ens egen", medReaktion(to, bo, null), [{ ...ida, emoji: "😂" }]);
+  check("at fjerne ingenting er i orden", medReaktion(undefined, bo, null), []);
+
+  check(
+    "samlet per emoji, først brugt først",
+    samledeReaktioner([...to, { userId: "x", navn: "X", emoji: "❤️" }], "ida"),
+    [
+      { emoji: "😂", navne: ["Bo", "Ida"], min: true },
+      { emoji: "❤️", navne: ["X"], min: false },
+    ],
+  );
+  check("gamle beskeder har ingen", samledeReaktioner(undefined, "bo"), []);
+
+  check("alle seks er gyldige", REAKTIONER.every(erReaktion), true);
+  check("en tekst er ikke en reaktion", erReaktion("haha"), false);
+
+  check("én emoji", erKunEmoji("🍺"), true);
+  check("tre med mellemrum", erKunEmoji("🍺 ❤️ 😂"), true);
+  check("en familie og et flag er to", erKunEmoji("👨‍👩‍👧‍👦🇩🇰"), true);
+  check("fire er en sætning", erKunEmoji("🍺🍺🍺🍺"), false);
+  check("tal er ikke emojis", erKunEmoji("17"), false);
+  check("tekst med emoji er tekst", erKunEmoji("Skål 🍺"), false);
+  check("tom tekst", erKunEmoji(" "), false);
+
+  check("ingen adresse", delLinks("Hej"), [{ tekst: "Hej", link: false }]);
+  check("adresse midt i en sætning", delLinks("Se https://a.dk/x?y=1. Kom!"), [
+    { tekst: "Se ", link: false },
+    { tekst: "https://a.dk/x?y=1", link: true },
+    { tekst: ". Kom!", link: false },
+  ]);
+  check(
+    "andet end http bliver ikke et link",
+    delLinks("javascript:alert(1)").some((del) => del.link),
+    false,
   );
 }
 

@@ -694,7 +694,35 @@ async function main(): Promise<void> {
     check("teksten er trimmet", beskeder[0]?.text, "Skål, Brøndby!");
     check("ældste besked står først", beskeder[1]?._id, beskedId);
     check("afsendernavn snapshottet", beskeder[0]?.senderName, "Smoke Tester");
-    check("afsender-emoji snapshottet", beskeder[0]?.senderEmoji, "🚀");
+    check("afsenderens egen emoji snapshottet", beskeder[0]?.senderEmoji, "🍺");
+
+    // Reaktioner, svar og sletning.
+    await klientB.mutation(api.messages.reager, { messageId: beskedId, emoji: "🍻" });
+    await klientB.mutation(api.messages.reager, { messageId: beskedId, emoji: "🔥" });
+    await checkRejected("en reaktion uden for listen afvist", () =>
+      klientB.mutation(api.messages.reager, { messageId: beskedId, emoji: "haha" }),
+    );
+    await checkRejected("B kan ikke slette A's besked", () =>
+      klientB.mutation(api.messages.sletBesked, { messageId: beskedId }),
+    );
+    const svarId = await klientA.mutation(api.messages.sendMessage, {
+      channelId,
+      text: "Svar",
+      svarPaa: beskedId,
+    });
+    const medSvar = await klientA.query(api.messages.getMessages, { channelId });
+    check(
+      "B har én reaktion, den seneste",
+      medSvar[1]?.reaktioner?.map((r) => [r.userId, r.emoji]),
+      [[userIdB, "🔥"]],
+    );
+    check("svaret peger på beskeden", medSvar[2]?.svarPaa, beskedId);
+    await klientA.mutation(api.messages.sletBesked, { messageId: svarId });
+    check(
+      "slettet for alle",
+      (await klientB.query(api.messages.getMessages, { channelId })).length,
+      2,
+    );
 
     // Ulæst-status. B har ikke åbnet chatten endnu.
     const ulaesteB = await klientB.query(api.messages.getUlaeste, {});

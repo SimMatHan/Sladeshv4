@@ -436,6 +436,25 @@ export default defineSchema({
     senderName: v.string(),
     senderEmoji: v.optional(v.string()),
     senderGradient: v.optional(v.string()),
+    /** Navnet på en af AVATAR_COLORS. Mangler på beskeder fra før feltet. */
+    senderAvatarColor: v.optional(v.string()),
+
+    /**
+     * Den besked, der svares på. KUN id'et, aldrig teksten: ellers ville et
+     * citat overleve, at den oprindelige blev slettet eller faldt for
+     * 24-timers-grænsen.
+     */
+    svarPaa: v.optional(v.id("messages")),
+
+    /**
+     * Højst én per person. På selve beskeden og ikke i en tabel for sig: så
+     * forsvinder de sammen med den, og chatten er stadig ét opslag.
+     */
+    reaktioner: v.optional(
+      v.array(
+        v.object({ userId: v.id("users"), navn: v.string(), emoji: v.string() }),
+      ),
+    ),
   })
     .index("by_kanal", ["channelId"])
     .index("by_user", ["senderId"])

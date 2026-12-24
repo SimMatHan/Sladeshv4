@@ -6,6 +6,7 @@ import { findAchievement, taerskelFor } from "../../convex/achievementRules";
 import { getDrinkDayStart } from "../../convex/constants";
 import { useAuth } from "../contexts/AuthContext";
 import { promilleNu } from "../../convex/promilleRules";
+import { useBundfarve } from "./useBundfarve";
 import { useMinut } from "./useMinut";
 import { fejltekst, genstande, promille } from "../lib/visning";
 import { aftentitel } from "./aftentitel";
@@ -60,6 +61,7 @@ export function Mig({
    */
   onOplaasninger: (ider: string[]) => void;
 }) {
+  useBundfarve();
   const mig = useQuery(api.users.getMe, {});
   const minPromille = useQuery(api.promille.getMinPromille, {});
   const achievements = useQuery(api.achievements.getAchievementsForUser, {});

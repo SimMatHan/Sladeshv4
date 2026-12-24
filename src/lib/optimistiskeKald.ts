@@ -2,9 +2,9 @@ import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import {
-  AFSENDER_STANDARD_EMOJI,
   AFSENDER_STANDARD_GRADIENT,
   AFSENDER_STANDARD_NAVN,
+  medReaktion,
 } from "../../convex/messageRules";
 import { medGenstand, vaegtForGenstand } from "./optimistisk";
 
@@ -16,8 +16,8 @@ import { medGenstand, vaegtForGenstand } from "./optimistisk";
  * og gættet ryger af sig selv, når serverens svar lander — også hvis mutationen
  * fejler. Man kan altså ikke komme til at efterlade skærmen i en løgn.
  *
- * Kun de to hyppigste handlinger har det: at logge en genstand og at sende en
- * besked. Resten af appen er ting, man gør sjældent, og hvor en halv brøkdel
+ * Kun det, man gør hele aftenen, har det: at logge en genstand, og alt i
+ * chatten. Resten af appen er ting, man gør sjældent, og hvor en halv brøkdel
  * af et sekund ikke er forskellen på, om appen føles i live.
  *
  * Reglerne for, HVAD gættet er, ligger i src/lib/optimistisk.ts, hvor de kan
@@ -67,6 +67,13 @@ export function useLogDrink() {
   );
 }
 
+const FORELOEBIG = "optimistisk-";
+
+/** Står beskeden kun på denne telefon endnu? Så kan den ikke få reaktioner. */
+export function erForeloebig(id: Id<"messages">): boolean {
+  return id.startsWith(FORELOEBIG);
+}
+
 export function useSendMessage() {
   return useMutation(api.messages.sendMessage).withOptimisticUpdate(
     (localStore, args) => {
@@ -83,7 +90,7 @@ export function useSendMessage() {
       // Et midlertidigt id. Det bruges kun som React-nøgle, indtil serverens
       // rigtige besked træder i stedet — derfor et præfiks, så det aldrig kan
       // forveksles med et rigtigt Convex-id, hvis det skulle slippe ud.
-      const foreloebigtId = `optimistisk-${nu}-${Math.random()}` as Id<"messages">;
+      const foreloebigtId = `${FORELOEBIG}${nu}-${Math.random()}` as Id<"messages">;
 
       const foreloebig: Doc<"messages"> = {
         _id: foreloebigtId,
@@ -93,14 +100,54 @@ export function useSendMessage() {
         text: args.text.trim(),
         createdAt: nu,
         senderName: mig.displayName.trim() || AFSENDER_STANDARD_NAVN,
-        senderEmoji: mig.profileEmoji ?? AFSENDER_STANDARD_EMOJI,
+        senderEmoji: mig.emoji ?? mig.profileEmoji,
+        senderAvatarColor: mig.avatarColor,
         senderGradient: mig.profileGradient ?? AFSENDER_STANDARD_GRADIENT,
+        svarPaa: args.svarPaa,
       };
 
       localStore.setQuery(
         api.messages.getMessages,
         { channelId: args.channelId },
         [...beskeder, foreloebig],
+      );
+    },
+  );
+}
+
+export function useReager(channelId: Id<"kanaler">) {
+  return useMutation(api.messages.reager).withOptimisticUpdate(
+    (localStore, { messageId, emoji }) => {
+      const mig = localStore.getQuery(api.users.getMe, {});
+      const beskeder = localStore.getQuery(api.messages.getMessages, { channelId });
+      if (mig === undefined || mig === null || beskeder === undefined) return;
+
+      const hvem = {
+        userId: mig._id,
+        navn: mig.displayName.trim() || AFSENDER_STANDARD_NAVN,
+      };
+      localStore.setQuery(
+        api.messages.getMessages,
+        { channelId },
+        beskeder.map((besked) =>
+          besked._id === messageId
+            ? { ...besked, reaktioner: medReaktion(besked.reaktioner, hvem, emoji) }
+            : besked,
+        ),
+      );
+    },
+  );
+}
+
+export function useSletBesked(channelId: Id<"kanaler">) {
+  return useMutation(api.messages.sletBesked).withOptimisticUpdate(
+    (localStore, { messageId }) => {
+      const beskeder = localStore.getQuery(api.messages.getMessages, { channelId });
+      if (beskeder === undefined) return;
+      localStore.setQuery(
+        api.messages.getMessages,
+        { channelId },
+        beskeder.filter((besked) => besked._id !== messageId),
       );
     },
   );

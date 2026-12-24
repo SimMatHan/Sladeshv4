@@ -139,10 +139,23 @@ function SaadanVirkerDet() {
       </div>
 
       <div className="arkgruppe">
+        <h3>Chatten</h3>
+        <p className="hjaelp">
+          Tryk på en besked for at reagere, svare eller kopiere den. Dine egne
+          kan du også slette. Alt forsvinder af sig selv efter et døgn.
+        </p>
+      </div>
+
+      <div className="arkgruppe">
         <h3>Kortet</h3>
         <p className="hjaelp">
           Hvor i byen Kanalen er. Din egen position deles kun, mens du er ude
           — og kun med dem, du deler Kanal med.
+        </p>
+        <p className="hjaelp">
+          Står der en tid under en nål, er det dér, personen sidst var, og så
+          længe siden det er. Positionen opdateres kun, når man logger eller har
+          kortet åbent.
         </p>
       </div>
 
@@ -270,8 +283,9 @@ function DataOgSamtykke() {
           køn og vægt, fordi beregningen kræver dem.
         </p>
         <p className="hjaelp">
-          <strong>Beskeder og billeder.</strong> Chatbeskeder, og de to
-          bevisbilleder fra en gennemført Sladesh.
+          <strong>Beskeder og billeder.</strong> Chatbeskeder og reaktioner, som
+          slettes efter et døgn, og de to bevisbilleder fra en gennemført
+          Sladesh.
         </p>
         <p className="hjaelp">
           <strong>Notifikationer.</strong> Slår du dem til, gemmes en
@@ -289,7 +303,9 @@ function DataOgSamtykke() {
         </p>
         <p className="hjaelp">
           <strong>Din position</strong> vises kun på kortet, mens du er ude i
-          dag. Er du ikke ude, udleveres den ikke til nogen.
+          dag. Det seneste sted, du loggede eller havde kortet åbent, bliver
+          stående med tidspunkt, til drikkedagen slutter kl. 10. Er du ikke ude,
+          udleveres den ikke til nogen.
         </p>
         <p className="hjaelp">
           <strong>Bevisbillederne</strong> fra en Sladesh kan ses af Kanalen

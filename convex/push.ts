@@ -74,6 +74,8 @@ export const sendTilBrugere = internalAction({
     body: v.string(),
     /** Grupperer beskeder, så en ulæst telefon ikke drukner i ét pip pr. linje. */
     tag: v.optional(v.string()),
+    /** Hvor et tryk fører hen. Se `pushUrl` i pushRules.ts. */
+    url: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<void> => {
     const publicKey = process.env.VAPID_PUBLIC_KEY;
@@ -90,7 +92,12 @@ export const sendTilBrugere = internalAction({
       privateKey,
     );
 
-    const payload = JSON.stringify({ title: args.title, body: args.body, tag: args.tag });
+    const payload = JSON.stringify({
+      title: args.title,
+      body: args.body,
+      tag: args.tag,
+      url: args.url,
+    });
 
     const modtagelser: Modtagelse[] = [];
     for (const userId of args.userIds) {

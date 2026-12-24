@@ -12,6 +12,7 @@ import {
   paamindelsesNoegle,
   paamindelsesVarsling,
 } from "./paamindelseRules";
+import { pushUrl } from "./pushRules";
 
 /**
  * Fredags- og lørdagspåmindelsen.
@@ -104,6 +105,7 @@ export const mindOmAtLogge = internalMutation({
       // alligevel nå frem, skal den anden erstatte den første frem for at
       // lægge sig oven på.
       tag: "paamindelse",
+      url: pushUrl("mig"),
     });
 
     console.log("[Paamindelse] sendt", { noegle, antal: modtagere.length });
@@ -190,6 +192,7 @@ export const mindOmAktivitet = internalMutation({
       // på telefonen — to uåbnede kopier af "log din næste drink" siger
       // ikke mere end én.
       tag: "aktivitetspaamindelse",
+      url: pushUrl("mig"),
     });
 
     console.log("[Paamindelse] aktivitet sendt", {

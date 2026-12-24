@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import type { Ctx } from "./identity";
 import { requireAdmin, requireCurrentUser, requireKanalMedlem } from "./identity";
 import { milepaelsVarsling } from "./paamindelseRules";
+import { pushUrl } from "./pushRules";
 
 /**
  * Kanal-mutations og -queries.
@@ -619,6 +620,7 @@ export async function varslingUdeIAften(
     // der var to. Med et tag per person stables de, og et gentaget forsøg
     // på den samme person erstatter sig selv.
     tag: `ude-${channelId}-${brugerId}`,
+    url: pushUrl("stilling", channelId),
   });
 }
 
@@ -662,5 +664,6 @@ export async function varslingMilepael(
     // var to — mens et gentaget forsøg på den SAMME milepæl erstatter sig
     // selv, som det skal.
     tag: `milepael-${channelId}-${brugerId}-${milepael}`,
+    url: pushUrl("stilling", channelId),
   });
 }

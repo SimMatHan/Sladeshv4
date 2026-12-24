@@ -35,7 +35,6 @@ export const SLET_BATCH = 200;
  * så den oversættes ikke her; det ville gøre gamle og nye beskeder uens.
  */
 export const AFSENDER_STANDARD_NAVN = "Anonymous";
-export const AFSENDER_STANDARD_EMOJI = "👤";
 export const AFSENDER_STANDARD_GRADIENT = "from-gray-400 to-gray-600";
 
 export type BeskedFejl = "EMPTY_MESSAGE" | "MESSAGE_TOO_LONG";
@@ -76,4 +75,66 @@ export function harUlaeste(
 /** Beskeder ældre end dette tidspunkt skal slettes. */
 export function graenseForGamleBeskeder(now: number): number {
   return now - BESKED_LEVETID_MS;
+}
+
+// ---------------------------------------------------------------- reaktioner
+
+/**
+ * De seks, man kan reagere med.
+ *
+ * En fast liste: seks trykflader på 44 px er det, der kan stå på én linje på den
+ * smalleste telefon. Serveren afviser alt andet, så ingen kan gemme en hel
+ * tekst som "emoji".
+ *
+ * Fjernes en, bliver de gamle reaktioner stående. De er væk efter et døgn.
+ */
+export const REAKTIONER = ["❤️", "😂", "🍻", "🔥", "😮", "💀"] as const;
+
+export function erReaktion(emoji: string): boolean {
+  return (REAKTIONER as readonly string[]).includes(emoji);
+}
+
+export type Reaktion<Id extends string = string> = {
+  userId: Id;
+  navn: string;
+  emoji: string;
+};
+
+/**
+ * Reaktionerne, efter at én person har valgt `emoji`. `null` fjerner valget.
+ *
+ * Man har én reaktion per besked. En ny træder i stedet for den gamle, og på
+ * samme plads: ellers ville knapperne under beskeden bytte rundt, mens man
+ * trykker på dem.
+ *
+ * Delt med det optimistiske gæt i src/lib/optimistiskeKald.ts, så skærmen og
+ * serveren ikke kan nå frem til hver sit.
+ */
+export function medReaktion<Id extends string>(
+  reaktioner: readonly Reaktion<Id>[] | undefined,
+  hvem: { userId: Id; navn: string },
+  emoji: string | null,
+): Reaktion<Id>[] {
+  const nu = reaktioner ?? [];
+  if (emoji === null) return nu.filter((r) => r.userId !== hvem.userId);
+
+  const ny = { ...hvem, emoji };
+  return nu.some((r) => r.userId === hvem.userId)
+    ? nu.map((r) => (r.userId === hvem.userId ? ny : r))
+    : [...nu, ny];
+}
+
+/** Samlet per emoji, i den rækkefølge de først blev brugt. */
+export function samledeReaktioner(
+  reaktioner: readonly Reaktion[] | undefined,
+  minUserId: string | undefined,
+): { emoji: string; navne: string[]; min: boolean }[] {
+  const samlet = new Map<string, { emoji: string; navne: string[]; min: boolean }>();
+  for (const { emoji, navn, userId } of reaktioner ?? []) {
+    const gruppe = samlet.get(emoji) ?? { emoji, navne: [], min: false };
+    gruppe.navne.push(navn);
+    if (userId === minUserId) gruppe.min = true;
+    samlet.set(emoji, gruppe);
+  }
+  return [...samlet.values()];
 }

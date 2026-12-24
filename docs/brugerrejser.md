@@ -302,8 +302,9 @@ ellers er usynlig og virker som en fejl.
 
 > ~~**Skal andre kunne se, hvor du er?**~~ **Besluttet:** positionen deles
 > **kun mens man er ude**. Reglen er håndhævet to steder — den gemmes ikke, og
-> den udleveres ikke — plus en 15-minutters friskhedsgrænse. Kortet fortæller
-> altid dig selv, om din position deles, og hvorfor ikke.
+> den udleveres ikke. Den seneste position bliver stående med tidspunkt, til
+> drikkedagen slutter; efter 15 minutter dæmpes nålen, og alderen skrives på.
+> Kortet fortæller altid dig selv, om din position deles, og hvorfor ikke.
 >
 > Muligheden for at slå den fra **per Kanal** er ikke bygget. Den kan tilføjes,
 > hvis nogen savner den.

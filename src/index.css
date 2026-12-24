@@ -278,6 +278,9 @@
      Se `.bundton`. */
   --lag-bundton: 28;
   --lag-nav: 30;
+  /* Beskeden, hvis menu er åben. Over navigationen: menuen skal kunne læses på
+     den nederste besked. */
+  --lag-beskedmenu: 33;
   --lag-kvittering: 35;
   --lag-dug: 40;
   --lag-ark: 41;
@@ -621,8 +624,23 @@ body {
   padding: 0;
 }
 
+/*
+ * Roden er det, en iPhone viser, når man trækker forbi kanten. Den har sin egen
+ * farve, så den kan skifte, uden at siden gør det. Se useBundfarve.ts.
+ */
+html {
+  background: var(--bund);
+  overscroll-behavior-y: none;
+}
+
+html[data-bund="oel"] {
+  background: var(--vaeske-dyb);
+}
+
 body {
   background: var(--bund);
+  /* Væsken ligger på `z-index: -1` og ville ellers ryge bag kroppens farve. */
+  isolation: isolate;
   color: var(--tekst);
   font-family:
     "Bricolage", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
@@ -1881,9 +1899,10 @@ input {
  * nyeste bevæger sig — de andre har allerede stået der, og en hel tråd,
  * der hopper, hver gang nogen skriver, er uudholdelig.
  *
- * `:last-child` rammer netop den, fordi tråden er ældst først.
+ * En klasse og ikke `:last-child`: fodnoten under tråden er det sidste barn, så
+ * den regel ramte aldrig nogen besked.
  */
-.beskeder > .besked:last-child {
+.besked.ny {
   animation: skaerm-ind var(--fart) var(--kurve);
 }
 
@@ -4337,6 +4356,7 @@ p.midtstillet::before {
 }
 
 .besked {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -4444,6 +4464,255 @@ p.midtstillet::before {
   border-bottom-right-radius: 5px;
 }
 
+/* Dækker boblen. Linket og citatet ligger over den. */
+.boblevalg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* Et langt tryk åbner menuen. Uden det her markerer iOS teksten samtidig. */
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.boble a,
+.boble button.citat {
+  position: relative;
+  z-index: 1;
+}
+
+.boble a {
+  /* Boblens egen farve. Browserens blå kan ikke læses på den grønne. */
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.besked.valgt {
+  z-index: var(--lag-beskedmenu);
+}
+
+/* Kun emojis: store og uden boble. */
+.boble.storemoji,
+.besked.min .boble.storemoji {
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  background: none;
+  border-color: transparent;
+  color: inherit;
+}
+
+.boble.storemoji .beskedtekst {
+  font-size: var(--tekst-xxl);
+  line-height: 1.2;
+}
+
+.besked.min .boble.storemoji .tid {
+  color: var(--tekst-daempet);
+}
+
+/*
+ * Citatet i et svar, og det samme over skrivefeltet.
+ *
+ * En streg i siden og ingen flade: en boble i boblen ville ligne to beskeder.
+ */
+.citat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  padding: 0 0 0 var(--luft-3);
+  border-left: 3px solid currentColor;
+  font-size: var(--tekst-s);
+  text-align: left;
+}
+
+.boble .citat {
+  margin-bottom: var(--luft-2);
+}
+
+.boble button.citat {
+  min-height: var(--tryk);
+}
+
+.citatnavn {
+  font-weight: var(--vaegt-fed);
+}
+
+.citatnavn,
+.citattekst {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Den besked, et citat førte op til. */
+.besked.fundet .boble {
+  animation: fundet 1.2s var(--kurve);
+}
+
+@keyframes fundet {
+  30% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 3px var(--accent-forgrund);
+  }
+}
+
+/* Reaktionerne hænger på boblens underkant. */
+.reaktioner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--luft-1);
+  margin-top: calc(-1 * var(--luft-1));
+  padding: 0 var(--luft-2);
+}
+
+.reaktion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--luft-1);
+  min-width: var(--tryk);
+  padding: var(--luft-1) var(--luft-2);
+  border-radius: var(--radius-rund);
+  background: var(--flade-hvaelvet);
+  /* Kanten er bundens farve, så den skiller sig fra boblen, den ligger på. */
+  border: 2px solid var(--bund);
+  box-shadow: var(--skygge-lav);
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-medium);
+  line-height: 1.2;
+  animation: reaktion-ind var(--fart-lang) var(--kurve);
+}
+
+.reaktion[aria-pressed="true"] {
+  border-color: var(--accent-forgrund);
+}
+
+/* 44px at trykke på. Mest nedad: opad ligger boblens egen knap. Fladen fra
+   haptik.ts følger med, ellers ville `::after` ligge over den. */
+.reaktion::after,
+.reaktion > .tikflade {
+  content: "";
+  position: absolute;
+  inset: -4px 0 calc(-1 * var(--luft-3));
+}
+
+.reaktion > .tikflade {
+  z-index: 1;
+}
+
+@keyframes reaktion-ind {
+  from {
+    transform: scale(0.5);
+  }
+}
+
+/* Bag beskeden og over alt andet, så den valgte boble står lyst. */
+.menudug {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgb(0 0 0 / 0.35);
+  animation: ton-ind var(--fart) ease;
+}
+
+/* Massiv og ikke glas: den ligger oven på bobler, man ellers ville læse
+   igennem den. */
+.beskedmenu {
+  position: absolute;
+  bottom: calc(100% + var(--luft-2));
+  left: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100vw - var(--luft-4) * 2);
+  padding: var(--luft-2);
+  border-radius: var(--radius-stor);
+  background: var(--flade-brik);
+  box-shadow: var(--skygge-svaev);
+  transform-origin: bottom left;
+  animation: menu-ind var(--fart) var(--kurve);
+  /* Fri af fanerne foroven og af skriveren og navigationen forneden. */
+  scroll-margin-top: calc(var(--tryk) * 3 + var(--luft-4));
+  scroll-margin-bottom: calc(
+    var(--navplads) + var(--bund-sikker) + var(--skriverhoejde) + var(--luft-4)
+  );
+}
+
+.beskedmenu.under {
+  top: calc(100% + var(--luft-2));
+  bottom: auto;
+  transform-origin: top left;
+}
+
+.besked.min .beskedmenu {
+  left: auto;
+  right: 0;
+  transform-origin: bottom right;
+}
+
+@keyframes menu-ind {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.reaktionsvalg {
+  display: flex;
+  justify-content: space-between;
+}
+
+.reaktionsvalg button {
+  width: var(--tryk);
+  height: var(--tryk);
+  padding: 0;
+  border-radius: 50%;
+  font-size: var(--tekst-xl);
+  line-height: 1;
+  transition: transform var(--fart-hurtig) var(--kurve);
+}
+
+.reaktionsvalg button:active {
+  transform: scale(1.25);
+}
+
+.reaktionsvalg button[aria-pressed="true"] {
+  background: var(--accent);
+}
+
+.reaktionsnavne {
+  /* Navnene må ikke gøre menuen bredere end de seks reaktioner. */
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: var(--luft-2) var(--luft-3);
+  font-size: var(--tekst-s);
+  color: var(--tekst-daempet);
+}
+
+.beskedvalg {
+  display: flex;
+}
+
+.beskedvalg button {
+  flex: 1 1 auto;
+  min-height: var(--tryk);
+  padding: 0 var(--luft-3);
+  border-radius: var(--radius-rund);
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-medium);
+  white-space: nowrap;
+}
+
+.beskedvalg .fare {
+  /* Den rene `--fare` er 4,0:1 på menuens flade og skal være 4,5. */
+  color: color-mix(in srgb, var(--fare) 78%, var(--tekst));
+}
+
 .boble .tid {
   margin-left: var(--luft-2);
   font-size: var(--tekst-xs);
@@ -4537,8 +4806,61 @@ p.midtstillet::before {
   color: var(--tekst-svag);
 }
 
+/* Svarer man på noget, er skriveren to linjer høj. */
+.skal:has(.svarlinje) {
+  --skriverhoejde: calc(var(--tryk) * 2 + var(--luft-2) * 3 + 2px);
+}
+
+.skriver:has(.svarlinje) {
+  flex-wrap: wrap;
+  border-radius: var(--radius-stor);
+}
+
+.svarlinje {
+  display: flex;
+  align-items: center;
+  flex: 0 0 100%;
+  min-width: 0;
+  height: var(--tryk);
+  padding-left: var(--luft-3);
+}
+
+.svarlinje button {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--tryk);
+  height: var(--tryk);
+}
+
+.svarlinje svg {
+  width: var(--ikon);
+  height: var(--ikon);
+}
+
+.nyebeskeder {
+  position: fixed;
+  left: 50%;
+  bottom: calc(
+    max(var(--navplads) + var(--bund-sikker), var(--tastatur, 0px)) +
+      var(--skriverhoejde) + var(--luft-4) - var(--bundskaev)
+  );
+  z-index: var(--lag-skriver);
+  min-height: var(--tryk);
+  padding: 0 var(--luft-4);
+  border-radius: var(--radius-rund);
+  background: var(--accent);
+  color: var(--accent-tekst);
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-medium);
+  box-shadow: var(--skygge-svaev);
+  transform: translateX(-50%);
+  animation: ton-ind var(--fart) var(--kurve);
+}
+
 .skriver .felt {
   flex: 1;
+  min-width: 0;
   border-radius: var(--radius-rund);
 }
 
@@ -4966,6 +5288,30 @@ p.dagliste {
  * størrelse: nålen skal blive stående præcis dér, hvor man er, og en nål
  * der puster sig op, flytter sit eget midtpunkt for øjet.
  */
+/* Hvor de sidst var. Dæmpet, så de, der er der nu, står frem. */
+.kortnaal.gammel {
+  filter: grayscale(0.7) brightness(0.8);
+}
+
+.kortnaal.mig.gammel::after {
+  content: none;
+}
+
+.kortalder {
+  position: absolute;
+  top: calc(100% - var(--luft-2));
+  left: 50%;
+  padding: 0 var(--luft-2);
+  border-radius: var(--radius-rund);
+  background: var(--flade);
+  color: var(--tekst);
+  font-size: var(--tekst-xs);
+  font-weight: var(--vaegt-medium);
+  line-height: 1.6;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
 .kortnaal.mig {
   border-color: var(--accent);
   box-shadow:

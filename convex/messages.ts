@@ -5,16 +5,18 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { Ctx } from "./identity";
 import { requireCurrentUser, requireKanalMedlem } from "./identity";
 import {
-  AFSENDER_STANDARD_EMOJI,
   AFSENDER_STANDARD_GRADIENT,
   AFSENDER_STANDARD_NAVN,
   BESKED_MAX_LAENGDE,
   SLET_BATCH,
   beskedFejl,
+  erReaktion,
   graenseForGamleBeskeder,
   harUlaeste,
+  medReaktion,
   trimBesked,
 } from "./messageRules";
+import { pushUrl } from "./pushRules";
 
 /**
  * Kanal-chat.
@@ -42,6 +44,7 @@ export const sendMessage = mutation({
   args: {
     channelId: v.id("kanaler"),
     text: v.string(),
+    svarPaa: v.optional(v.id("messages")),
   },
   handler: async (ctx, args): Promise<Id<"messages">> => {
     const { user, kanal } = await requireKanalMedlem(ctx, args.channelId);
@@ -62,6 +65,13 @@ export const sendMessage = mutation({
       });
     }
 
+    // Er den slettet imens, eller hører den til en anden Kanal, bliver beskeden
+    // sendt uden henvisning. Det, man har skrevet, er vigtigere.
+    const original =
+      args.svarPaa === undefined ? null : await ctx.db.get(args.svarPaa);
+    const svarPaa =
+      original?.channelId === args.channelId ? original._id : undefined;
+
     const now = Date.now();
 
     const messageId = await ctx.db.insert("messages", {
@@ -70,8 +80,13 @@ export const sendMessage = mutation({
       text,
       createdAt: now,
       senderName: user.displayName.trim() || AFSENDER_STANDARD_NAVN,
-      senderEmoji: user.profileEmoji ?? AFSENDER_STANDARD_EMOJI,
+      // Den emoji og farve, man selv har valgt under Indstillinger. Her stod
+      // det gamle repos felter, som ingen kan vælge mere, så alle var "👤".
+      // Uden en emoji viser avataren forbogstavet, som resten af appen gør.
+      senderEmoji: user.emoji ?? user.profileEmoji,
+      senderAvatarColor: user.avatarColor,
       senderGradient: user.profileGradient ?? AFSENDER_STANDARD_GRADIENT,
+      svarPaa,
     });
 
     // Man har pr. definition læst det man selv lige har skrevet. Uden dette
@@ -100,10 +115,85 @@ export const sendMessage = mutation({
         // Grupperer beskeder fra samme Kanal, så en telefon der har været
         // væk et par timer ikke får ét pip per besked.
         tag: `chat-${args.channelId}`,
+        url: pushUrl("chat", args.channelId),
       });
     }
 
     return messageId;
+  },
+});
+
+/** Beskeden, hvis den findes og ligger i en Kanal, man er medlem af. */
+async function kraevBesked(ctx: Ctx, messageId: Id<"messages">) {
+  const besked = await ctx.db.get(messageId);
+  if (besked === null) {
+    throw new ConvexError({
+      code: "MESSAGE_NOT_FOUND",
+      message: "Beskeden er slettet.",
+    });
+  }
+  const { user } = await requireKanalMedlem(ctx, besked.channelId);
+  return { besked, user };
+}
+
+/**
+ * Sætter ens reaktion på en besked. `null` fjerner den.
+ *
+ * Kaldet siger, hvad resultatet skal VÆRE, og ikke "skift". Convex sender et
+ * kald igen, når nettet har været væk, og et skift ville så blive til ingenting.
+ *
+ * Ingen push og ingen ulæst-prik. En reaktion er et nik, og et pip for hvert
+ * nik ville få folk til at slå notifikationer fra.
+ */
+export const reager = mutation({
+  args: {
+    messageId: v.id("messages"),
+    emoji: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, args): Promise<void> => {
+    const { besked, user } = await kraevBesked(ctx, args.messageId);
+
+    if (args.emoji !== null && !erReaktion(args.emoji)) {
+      throw new ConvexError({
+        code: "INVALID_REACTION",
+        message: "Den reaktion findes ikke.",
+      });
+    }
+
+    await ctx.db.patch(besked._id, {
+      reaktioner: medReaktion(
+        besked.reaktioner,
+        {
+          userId: user._id,
+          navn: user.displayName.trim() || AFSENDER_STANDARD_NAVN,
+        },
+        args.emoji,
+      ),
+    });
+  },
+});
+
+/**
+ * Sletter ens egen besked for alle.
+ *
+ * Den slettes helt og efterlader ikke et "beskeden er slettet" i tråden. Den
+ * ville alligevel være væk inden for et døgn. En push, der er sendt, kan ikke
+ * kaldes tilbage.
+ */
+export const sletBesked = mutation({
+  args: { messageId: v.id("messages") },
+  handler: async (ctx, args): Promise<void> => {
+    const { besked, user } = await kraevBesked(ctx, args.messageId);
+
+    if (besked.senderId !== user._id) {
+      throw new ConvexError({
+        code: "NOT_OWN_MESSAGE",
+        message: "Du kan kun slette dine egne beskeder.",
+      });
+    }
+
+    await ctx.db.delete(besked._id);
+    console.log("[Message] slettet af afsenderen", { messageId: besked._id });
   },
 });
 

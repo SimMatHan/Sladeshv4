@@ -4,13 +4,18 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { gradientFor, klokken } from "../lib/visning";
+import { alder, gradientFor, klokken } from "../lib/visning";
 import { gemPosition, kendtPosition } from "./positionsregler";
+import { useMinut } from "./useMinut";
 
 /**
  * Kortet.
  *
- * Viser hvem i Kanalen der er ude lige nu, og hvor — plus aktive beacons.
+ * Viser hvem i Kanalen der er ude, og hvor de sidst var — plus aktive beacons.
+ *
+ * Telefonen sender kun positionen, når man logger eller har kortet åbent. Er
+ * den over et kvarter gammel, bliver nålen dæmpet, og der står, hvor længe
+ * siden det er. Kortet må ikke påstå, at nogen ER et sted, de måske er gået fra.
  *
  * ## Positionen deles kun, mens man er ude
  *
@@ -130,6 +135,8 @@ export default function Kort({
   const svar = useQuery(api.kort.getKanalPositioner, { channelId });
   const beacons = useQuery(api.beacons.getBeacons, { channelId });
   const opdaterPosition = useMutation(api.users.opdaterPosition);
+
+  const nu = useMinut();
 
   const [gpsFejl, setGpsFejl] = useState<string | undefined>();
 
@@ -279,20 +286,31 @@ export default function Kort({
     for (const person of svar?.personer ?? []) {
       punkter.push([person.lat, person.lng]);
 
+      const gammel =
+        svar !== undefined && nu - person.opdateretAt > svar.friskhedMs;
+      const klasser = `kortnaal${person.erMig ? " mig" : ""}${gammel ? " gammel" : ""}`;
+      const siden = gammel
+        ? `<span class="kortalder">${alder(person.opdateretAt, nu)}</span>`
+        : "";
+
       const naal = L.divIcon({
         className: "",
-        html: `<div class="kortnaal${person.erMig ? " mig" : ""}"
+        html: `<div class="${klasser}"
                     style="width:${KORTNAAL_STOERRELSE}px;height:${KORTNAAL_STOERRELSE}px;background:${gradientFor(person.farve)}">${
                       person.emoji ??
                       person.navn.charAt(0).toLocaleUpperCase("da-DK")
-                    }</div>`,
+                    }</div>${siden}`,
         iconSize: [KORTNAAL_STOERRELSE, KORTNAAL_STOERRELSE],
         iconAnchor: [KORTNAAL_STOERRELSE / 2, KORTNAAL_STOERRELSE / 2],
       });
 
-      L.marker([person.lat, person.lng], { icon: naal })
+      // De friske øverst, når flere står samme sted.
+      L.marker([person.lat, person.lng], {
+        icon: naal,
+        zIndexOffset: gammel ? -1000 : 0,
+      })
         .on("click", () => onVaelgPerson(person.userId))
-        .bindTooltip(`${person.navn} · ${klokken(person.opdateretAt)}`)
+        .bindTooltip(`${person.navn} · ${gammel ? "sidst her " : ""}kl. ${klokken(person.opdateretAt)}`)
         .addTo(gruppe);
     }
 
@@ -329,7 +347,7 @@ export default function Kort({
       if (punkter.length === 1) kort.setView(punkter[0], ENKELT_ZOOM);
       else kort.fitBounds(L.latLngBounds(punkter), { padding: [50, 50] });
     }
-  }, [svar, beacons, minPosition, onVaelgPerson]);
+  }, [svar, beacons, minPosition, nu, onVaelgPerson]);
 
   /*
    * Kortet rammer sig selv ind én gang og ligger så stille. Har man først
@@ -407,12 +425,10 @@ function forklaring(svar: { mig: { deler: boolean; grund?: string } } | undefine
     // TOM efter ønske. Her stod "Log en genstand, så kommer du på kortet" —
     // en opfordring til at drikke, hver gang man åbnede kortet uden at være
     // ude. De øvrige grene bliver: de melder om noget, der er GALT (adgang
-    // nægtet, position forældet), og som brugeren kan gøre noget ved. Den
+    // nægtet), og som brugeren kan gøre noget ved. Den
     // her meldte kun om en tilstand, der er helt i orden.
     case "ikke_ude":
       return "";
-    case "position_foraeldet":
-      return "Din position er for gammel til at vises. Den opdaterer sig selv.";
     default:
       return "Din position deles ikke endnu. Giv appen adgang til din position.";
   }

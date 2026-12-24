@@ -141,11 +141,14 @@ self.addEventListener("fetch", (event) => {
 });
 
 /*
- * Push. Nyttelasten er JSON sat af convex/push.ts: { title, body, tag }.
+ * Push. Nyttelasten er JSON sat af convex/push.ts: { title, body, tag, url }.
  * `tag` grupperer beskeder fra samme kilde (fx "chat-<kanalId>"), så en
  * telefon der har været væk længe ikke ender med ét pip per besked — en ny
  * notifikation med samme tag erstatter den forrige i stedet for at lægge sig
  * oveni.
+ *
+ * `url` er, hvor et tryk fører hen, fx "/?til=chat&kanal=…". Den gemmes på
+ * notifikationen, fordi worker'en kan være lukket ned, før nogen trykker.
  */
 self.addEventListener("push", (event) => {
   if (!event.data) return;
@@ -164,21 +167,36 @@ self.addEventListener("push", (event) => {
       tag: data.tag,
       icon: "/ikon-192.png",
       badge: "/ikon-192.png",
+      data: { url: data.url },
     }),
   );
 });
 
-/* Klik på notifikationen: fokusér en åben fane, eller åbn en ny. */
+/*
+ * Tryk på notifikationen: hen til det, den handler om.
+ *
+ * Er appen åben, får den adressen som en besked og skifter selv skærm. En
+ * navigation ville genindlæse den og koste opstarten og det, man var i gang med
+ * at skrive. Er den lukket, åbnes den med adressen. Se src/lib/notifikationsmaal.ts.
+ */
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  // Notifikationer fra før `url` fandtes, har ingen.
+  const url = event.notification.data?.url ?? "/";
+
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ("focus" in client) return client.focus();
+    (async () => {
+      const [aaben] = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      if (aaben === undefined) {
+        await self.clients.openWindow(url);
+        return;
       }
-      if (self.clients.openWindow) return self.clients.openWindow("/");
-      return undefined;
-    }),
+      aaben.postMessage({ type: "gaa-til", url });
+      await aaben.focus();
+    })(),
   );
 });
 

@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -20,6 +21,11 @@ import type { LogDrinkResultat } from "../convex/drinkLogs";
 import { useAuth } from "./contexts/AuthContext";
 import { useCachetQuery } from "./lib/oejebliksbillede";
 import { udenGenstand } from "./lib/optimistisk";
+import {
+  glemMaal,
+  lytTilMaal,
+  ventendeMaal,
+} from "./lib/notifikationsmaal";
 import { fejltekst } from "./lib/visning";
 import { Avisbjaelke } from "./ui/Aftenavis";
 import { AchievementOplaasning } from "./ui/AchievementOplaasning";
@@ -492,6 +498,46 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const channelId = mig.activeChannelId;
   const harKanal = mig.joinedChannelIds.length > 0;
 
+  /*
+   * ET TRYK PÅ EN NOTIFIKATION. Se src/lib/notifikationsmaal.ts.
+   *
+   * Handler den om en anden af ens Kanaler, skiftes der først, og skærmen
+   * vises, når profilen melder den nye Kanal. Ellers ville man et øjeblik stå i
+   * den FORKERTE chat, og den ville blive markeret som læst.
+   */
+  const maal = useSyncExternalStore(lytTilMaal, ventendeMaal);
+  const setActiveChannel = useMutation(api.users.setActiveChannel);
+  useEffect(() => {
+    if (maal === undefined) return;
+
+    if (maal.kanal !== undefined && maal.kanal !== channelId) {
+      const kanal = mig.joinedChannelIds.find((id) => id === maal.kanal);
+      // Man er gået ud af Kanalen, siden notifikationen kom.
+      if (kanal === undefined) glemMaal();
+      else setActiveChannel({ channelId: kanal }).catch(glemMaal);
+      return;
+    }
+
+    glemMaal();
+    setLogAabent(false);
+    setKanalAabent(false);
+    setHjulAabent(false);
+    setValgtPerson(undefined);
+    setDuel(undefined);
+
+    if (maal.sted === "mig") {
+      skiftFane("mig");
+      return;
+    }
+    if (maal.sted === "sladesh") setMinimeret(false);
+    skiftFane("kanal");
+    skiftVisning(maal.sted === "sladesh" ? "stilling" : maal.sted);
+    // Stod man allerede i chatten, tegnes den ikke forfra og ruller ikke selv.
+    if (maal.sted === "chat") {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    }
+  }, [maal, channelId, mig.joinedChannelIds, setActiveChannel]);
+
   // Førstegangsforløbet vises kun til dem, der faktisk er nye: uden Kanal OG
   // uden at have været igennem det før. De 32 migrerede brugere har begge
   // dele på plads og skal ikke bydes velkommen til en app, de har brugt i
@@ -687,6 +733,9 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
                 />
               ) : visning === "chat" ? (
                 <Chat
+                  // En anden Kanal er en anden tråd. En halvskrevet besked må
+                  // ikke følge med over i den.
+                  key={channelId}
                   channelId={channelId}
                   minUserId={mig._id}
                   onVaelgPerson={setValgtPerson}
