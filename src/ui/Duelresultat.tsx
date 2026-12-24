@@ -26,10 +26,13 @@ const STEMPEL_MS = 1500;
 export function Duelresultat({
   duel,
   minUserId,
+  manglerGenstand,
   onLuk,
 }: {
   duel: Duel;
   minUserId: Id<"users">;
+  /** Den er drukket, men ikke logget. Så spørger skallen, når arket lukker. */
+  manglerGenstand: boolean;
   onLuk: () => void;
 }) {
   const historik = useRoligQuery(
@@ -72,7 +75,7 @@ export function Duelresultat({
         </>
       )}
       <button className="knap primaer" data-tik onClick={onLuk}>
-        Skål 🍻
+        {manglerGenstand ? "Log, hvad du drak" : "Skål 🍻"}
       </button>
     </Ark>
   );

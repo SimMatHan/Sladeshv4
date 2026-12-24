@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { useLukkede } from "./useLukkede";
 
 /**
  * Broadcast-bjælken — admins besked til alle, i toppen af appen.
@@ -22,18 +22,12 @@ import { api } from "../../convex/_generated/api";
  */
 export function Broadcastbjaelke() {
   const broadcasts = useQuery(api.broadcasts.getMineBroadcasts, {});
-  const [lukkede, setLukkede] = useState<readonly string[]>(() => laesLukkede());
+  const [lukkede, luk] = useLukkede("lukkedeBroadcasts");
 
   if (broadcasts === undefined || broadcasts.length === 0) return null;
 
   const synlige = broadcasts.filter((broadcast) => !lukkede.includes(broadcast._id));
   if (synlige.length === 0) return null;
-
-  const luk = (id: string) => {
-    const opdateret = [...lukkede, id];
-    setLukkede(opdateret);
-    gemLukkede(opdateret);
-  };
 
   return (
     <>
@@ -54,30 +48,4 @@ export function Broadcastbjaelke() {
       ))}
     </>
   );
-}
-
-const NOEGLE = "lukkedeBroadcasts";
-
-/**
- * `sessionStorage` kaster i private vinduer og når lagring er slået fra. En
- * bjælke, der ikke kan huske at være lukket, er stadig bedre end en app, der
- * ikke starter.
- */
-function laesLukkede(): readonly string[] {
-  try {
-    const gemt = sessionStorage.getItem(NOEGLE);
-    if (gemt === null) return [];
-    const parsed: unknown = JSON.parse(gemt);
-    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function gemLukkede(ider: readonly string[]): void {
-  try {
-    sessionStorage.setItem(NOEGLE, JSON.stringify(ider));
-  } catch {
-    // Ingen lagring tilgængelig. Bjælken kommer igen ved genindlæsning.
-  }
 }

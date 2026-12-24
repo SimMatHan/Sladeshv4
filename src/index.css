@@ -5297,6 +5297,10 @@ p.dagliste {
   content: none;
 }
 
+.kortnaal.beacon {
+  background: var(--fare);
+}
+
 .kortalder {
   position: absolute;
   top: calc(100% - var(--luft-2));
@@ -6094,10 +6098,25 @@ p.dagliste {
 
 .broadcasttekst {
   font-size: var(--tekst-s);
-  color: var(--tekst-daempet);
+}
+
+/* Hele teksten er knappen til kortet. */
+.beaconbjaelke .broadcastindhold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--luft-1);
+  min-height: var(--tryk);
+  text-align: left;
+}
+
+.beaconvis {
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-medium);
+  color: var(--accent-forgrund);
 }
 
 .broadcastluk {
+  position: relative;
   flex-shrink: 0;
   width: 28px;
   height: 28px;
@@ -6110,6 +6129,13 @@ p.dagliste {
   border: none;
   border-radius: 999px;
   cursor: pointer;
+}
+
+/* 44px at trykke på uden at gøre bjælken højere. */
+.broadcastluk::after {
+  content: "";
+  position: absolute;
+  inset: calc((28px - var(--tryk)) / 2);
 }
 
 .broadcastluk:active {

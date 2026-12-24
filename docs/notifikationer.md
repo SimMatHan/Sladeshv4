@@ -23,7 +23,7 @@ Ni. Syv af dem udløses af, at nogen GØR noget; de sidste to af klokken.
 | 3 | Aftenens FØRSTE genstand, eller et Check In | `kanaler.ts`, `varslingUdeIAften` | Resten af Kanalen | `ude-<kanal>-<person>` |
 | 4 | En Sladesh sendes | `sladesh.ts`, `sendSladesh` | Kun modtageren | `sladesh-<id>` |
 | 5 | En Sladesh afgøres | `sladesh.ts`, `varslAfsender` | Kun afsenderen | `sladesh-<id>` |
-| 6 | Beacon-evaluering (hvert 5. min) | `beacons.ts`, `evaluerAlleBeacons` | Indcheckede inden for radius, som ikke allerede er varslet for den beacon | `beacon-<id>` |
+| 6 | En beacon aktiveres (og hvert 5. min for dem, der går ud senere) | `beacons.ts`, `varslOmBeacon` | Alle i Kanalen, der er ude i aften — eller kun dem i nærheden, hvis det er valgt. Én gang per beacon | `beacon-<id>` |
 | 7 | Fredag og lørdag kl. 20 | `paamindelser.ts`, `mindOmAtLogge` | Alle, der **ikke** er ude endnu i aften | `paamindelse` |
 | 8 | Hver time fra 14 til 02 | `paamindelser.ts`, `mindOmAktivitet` | Dem, der **er** ude — højst 4 per aften, og aldrig inden for en time efter en logning | `aktivitetspaamindelse` |
 | 9 | Man runder 5, 10, 15 eller 20 genstande i sit run | `kanaler.ts`, `varslingMilepael` (kaldt fra `drinkLogs.ts`) | Resten af Kanalen — **ikke** personen selv | `milepael-<kanal>-<person>-<tal>` |
@@ -178,7 +178,7 @@ længe ikke ender med ti pip på én gang.
 | Chatbesked | Chatten i den Kanal |
 | Du er blevet sladeshet | Udfordringen |
 | Sladesh afgjort eller i gang, "er ude i aften", milepæl | Stillingen i den Kanal |
-| Beacon | Kortet |
+| Beacon | Kortet, lagt over beaconen |
 | Broadcast og de to påmindelser | Mig |
 
 Et tryk på én notifikation fjerner også resten af appens notifikationer.

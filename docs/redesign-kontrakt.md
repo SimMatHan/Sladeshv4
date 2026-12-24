@@ -379,7 +379,7 @@ allerede skrevet på dansk til et menneske.
 
 | Funktion | Type | Argumenter | Note |
 |---|---|---|---|
-| `opretBeacon` | mutation | `lat: v.number(), lng: v.number(), title: v.optional(v.string()), venue: v.optional(v.string()), message: v.optional(v.string()), radius: v.optional(v.number()), channelId: v.optional(v.id("kanaler"))` | 🔒admin |
+| `opretBeacon` | mutation | `lat: v.number(), lng: v.number(), title: v.optional(v.string()), venue: v.optional(v.string()), message: v.optional(v.string()), radius: v.optional(v.number()), channelId: v.optional(v.id("kanaler")), kunNaer: v.optional(v.boolean())` | 🔒admin |
 | `getBeacons` | query | `channelId: v.optional(v.id("kanaler"))` | |
 | `deaktiverBeacon` | mutation | `beaconId: v.id("beacons")` | 🔒admin |
 

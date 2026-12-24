@@ -488,6 +488,8 @@ export default defineSchema({
     title: v.optional(v.string()),
     type: v.optional(v.string()),
     radius: v.optional(v.number()),
+    /** Kun dem inden for `radius`. Uden den går den til alle, der er ude. */
+    kunNaer: v.optional(v.boolean()),
     venue: v.optional(v.string()),
     message: v.optional(v.string()),
 

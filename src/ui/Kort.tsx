@@ -4,6 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { BEACON_RADIUS_M, beaconVarsling } from "../../convex/beaconRules";
 import { alder, gradientFor, klokken } from "../lib/visning";
 import { gemPosition, kendtPosition } from "./positionsregler";
 import { useMinut } from "./useMinut";
@@ -63,6 +64,9 @@ const HJERTESLAG_MS = 30_000;
  * er nem på en telefon.
  */
 const ENKELT_ZOOM = 14;
+
+/** Tættere på en beacon: man skal finde døren og ikke bydelen. */
+const BEACON_ZOOM = 16;
 
 /**
  * Kortnålens diameter i pixels.
@@ -127,9 +131,12 @@ const FLISEKILDE =
 
 export default function Kort({
   channelId,
+  beaconId,
   onVaelgPerson,
 }: {
   channelId: Id<"kanaler">;
+  /** Den beacon, man kom for at se. Kortet lægger sig over den. */
+  beaconId?: string;
   onVaelgPerson: (userId: Id<"users">) => void;
 }) {
   const svar = useQuery(api.kort.getKanalPositioner, { channelId });
@@ -171,6 +178,9 @@ export default function Kort({
   const harZoomet = useRef(false);
   /** Er det rammet ind efter EGEN position? Så ligger det stille for altid. */
   const rammetEfterEgen = useRef(false);
+
+  /** Den beacon, kortet sidst lagde sig over. */
+  const vistBeacon = useRef<string | undefined>(undefined);
 
   // --- Egen position ------------------------------------------------------
   // Sendes med et fast mellemrum, mens kortet er åbent, frem for ved hver
@@ -272,14 +282,28 @@ export default function Kort({
     for (const beacon of beacons ?? []) {
       punkter.push([beacon.lat, beacon.lng]);
 
-      L.circle([beacon.lat, beacon.lng], {
-        radius: beacon.radius ?? 50,
-        color: BEACON_FARVE,
-        weight: 1,
-        fillColor: BEACON_FARVE,
-        fillOpacity: 0.18,
+      // Cirklen kun, når beaconen gælder et område. Ellers ville den ligne en
+      // grænse, der ikke er der.
+      if (beacon.kunNaer !== false) {
+        L.circle([beacon.lat, beacon.lng], {
+          radius: beacon.radius ?? BEACON_RADIUS_M,
+          color: BEACON_FARVE,
+          weight: 1,
+          fillColor: BEACON_FARVE,
+          fillOpacity: 0.12,
+        }).addTo(gruppe);
+      }
+
+      const titel = beacon.title ?? "Beacon";
+      L.marker([beacon.lat, beacon.lng], {
+        icon: naal("🚨", "kortnaal beacon", titel),
+        zIndexOffset: 1000,
       })
-        .bindPopup(`🚨 ${beacon.title ?? "Beacon"}`)
+        .bindPopup(
+          tekstelement(
+            beaconVarsling(beacon.opretterNavn, beacon.message, beacon.title).tekst,
+          ),
+        )
         .addTo(gruppe);
     }
 
@@ -289,28 +313,24 @@ export default function Kort({
       const gammel =
         svar !== undefined && nu - person.opdateretAt > svar.friskhedMs;
       const klasser = `kortnaal${person.erMig ? " mig" : ""}${gammel ? " gammel" : ""}`;
-      const siden = gammel
-        ? `<span class="kortalder">${alder(person.opdateretAt, nu)}</span>`
-        : "";
-
-      const naal = L.divIcon({
-        className: "",
-        html: `<div class="${klasser}"
-                    style="width:${KORTNAAL_STOERRELSE}px;height:${KORTNAAL_STOERRELSE}px;background:${gradientFor(person.farve)}">${
-                      person.emoji ??
-                      person.navn.charAt(0).toLocaleUpperCase("da-DK")
-                    }</div>${siden}`,
-        iconSize: [KORTNAAL_STOERRELSE, KORTNAAL_STOERRELSE],
-        iconAnchor: [KORTNAAL_STOERRELSE / 2, KORTNAAL_STOERRELSE / 2],
-      });
+      const ikon = naal(
+        person.emoji ?? person.navn.charAt(0).toLocaleUpperCase("da-DK"),
+        klasser,
+        gammel ? alder(person.opdateretAt, nu) : undefined,
+        gradientFor(person.farve),
+      );
 
       // De friske øverst, når flere står samme sted.
       L.marker([person.lat, person.lng], {
-        icon: naal,
+        icon: ikon,
         zIndexOffset: gammel ? -1000 : 0,
       })
         .on("click", () => onVaelgPerson(person.userId))
-        .bindTooltip(`${person.navn} · ${gammel ? "sidst her " : ""}kl. ${klokken(person.opdateretAt)}`)
+        .bindTooltip(
+          tekstelement(
+            `${person.navn} · ${gammel ? "sidst her " : ""}kl. ${klokken(person.opdateretAt)}`,
+          ),
+        )
         .addTo(gruppe);
     }
 
@@ -333,6 +353,15 @@ export default function Kort({
     // sekund senere. Det er præcis den rækkefølge, der efterlod kortet i
     // Chester. Derfor må egen position ramme ind ÉN gang oven i en
     // foreløbig indramning; bagefter ligger kortet stille.
+    // En beacon, man har trykket på, vinder over alt andet, også egen position.
+    const soegt = beacons?.find((beacon) => beacon._id === beaconId);
+    if (soegt !== undefined && vistBeacon.current !== soegt._id) {
+      vistBeacon.current = soegt._id;
+      rammetEfterEgen.current = true;
+      kort.setView([soegt.lat, soegt.lng], BEACON_ZOOM);
+      return;
+    }
+
     if (rammetEfterEgen.current) return;
 
     if (minPosition !== undefined) {
@@ -347,7 +376,7 @@ export default function Kort({
       if (punkter.length === 1) kort.setView(punkter[0], ENKELT_ZOOM);
       else kort.fitBounds(L.latLngBounds(punkter), { padding: [50, 50] });
     }
-  }, [svar, beacons, minPosition, nu, onVaelgPerson]);
+  }, [svar, beacons, beaconId, minPosition, nu, onVaelgPerson]);
 
   /*
    * Kortet rammer sig selv ind én gang og ligger så stille. Har man først
@@ -390,6 +419,51 @@ export default function Kort({
       )}
     </div>
   );
+}
+
+/**
+ * En nål med en valgfri etiket under.
+ *
+ * Elementer og ikke en streng. Leaflet sætter strenge ind som HTML, og navne og
+ * titler er skrevet af brugerne: et navn med et `<img onerror>` i kørte som kode
+ * hos alle, der åbnede kortet.
+ */
+function naal(
+  tegn: string,
+  klasse: string,
+  etiket: string | undefined,
+  baggrund?: string,
+): L.DivIcon {
+  const rod = document.createElement("div");
+  const cirkel = document.createElement("div");
+  cirkel.className = klasse;
+  cirkel.style.width = `${KORTNAAL_STOERRELSE}px`;
+  cirkel.style.height = `${KORTNAAL_STOERRELSE}px`;
+  if (baggrund !== undefined) cirkel.style.background = baggrund;
+  cirkel.textContent = tegn;
+  rod.append(cirkel);
+
+  if (etiket !== undefined) {
+    const under = document.createElement("span");
+    under.className = "kortalder";
+    under.textContent = etiket;
+    rod.append(under);
+  }
+
+  return L.divIcon({
+    className: "",
+    html: rod,
+    iconSize: [KORTNAAL_STOERRELSE, KORTNAAL_STOERRELSE],
+    iconAnchor: [KORTNAAL_STOERRELSE / 2, KORTNAAL_STOERRELSE / 2],
+    // Boblen over nålen og ikke oven på den.
+    popupAnchor: [0, -KORTNAAL_STOERRELSE / 2],
+  });
+}
+
+function tekstelement(tekst: string): HTMLElement {
+  const element = document.createElement("span");
+  element.textContent = tekst;
+  return element;
 }
 
 /*

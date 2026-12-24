@@ -1071,11 +1071,18 @@ async function main(): Promise<void> {
 
     // Beaconen bindes til test-Kanalen, så evalueringen kun kan ramme A og B
     // — ikke andre data der måtte ligge i dev-deploymentet.
-    const beaconId = await klientA.mutation(api.beacons.opretBeacon, {
+    const oprettet = await klientA.mutation(api.beacons.opretBeacon, {
       lat: braendbyLat,
       lng: braendbyLng,
       venue: "Brøndby Stadion",
       channelId,
+      kunNaer: true,
+    });
+    const { beaconId } = oprettet;
+    check("B får den med det samme, uden push", oprettet, {
+      beaconId,
+      naaet: 0,
+      udenPush: 1,
     });
 
     const findBeacon = async (id: Id<"beacons">) =>
@@ -1084,7 +1091,7 @@ async function main(): Promise<void> {
     const nyBeacon = await findBeacon(beaconId);
     check("titel falder tilbage til stedet", nyBeacon?.title, "Brøndby Stadion");
     check("standardbesked sat", nyBeacon?.message, "Stress signal aktiveret!");
-    check("standardradius 50 m", nyBeacon?.radius, 50);
+    check("standardradius 500 m", nyBeacon?.radius, 500);
     check("type er stress", nyBeacon?.type, "stress");
     check("beacon er aktiv", nyBeacon?.active, true);
 
@@ -1102,33 +1109,28 @@ async function main(): Promise<void> {
       id: Id<"beacons">,
     ) => resultat.varslinger.find((v) => v.beaconId === id);
 
-    const runde1 = await klientA.mutation(api.testing.koerBeaconEvaluering, {});
-    check(
-      "B varsles om beaconen",
-      varslingFor(runde1, beaconId)?.modtagere,
-      [userIdB],
-    );
-    check(
-      "A varsles ikke om sin egen beacon",
-      varslingFor(runde1, beaconId)?.modtagere.includes(userIdA),
-      false,
-    );
     check("én runde talt", (await findBeacon(beaconId))?.notificationsSent, 1);
 
-    // Anden kørsel: B er allerede varslet, så der sker ingenting.
-    const runde2 = await klientA.mutation(api.testing.koerBeaconEvaluering, {});
-    check("ingen gentagen varsling", varslingFor(runde2, beaconId), undefined);
-    check("runde-tælleren står stille", (await findBeacon(beaconId))?.notificationsSent, 1);
+    // Cron-jobbet bagefter: B har fået den, så der sker ingenting.
+    const runde1 = await klientA.mutation(api.testing.koerBeaconEvaluering, {});
+    check("ingen gentagen varsling", varslingFor(runde1, beaconId), undefined);
 
     // En beacon langt væk (Rådhuspladsen, ca. 10 km) rammer ingen.
-    const fjernId = await klientA.mutation(api.beacons.opretBeacon, {
+    const { beaconId: fjernId, udenPush: fjerne } = await klientA.mutation(api.beacons.opretBeacon, {
+      lat: 55.6761,
+      lng: 12.5683,
+      venue: "Rådhuspladsen",
+      channelId,
+      kunNaer: true,
+    });
+    check("ingen varsles uden for radius", fjerne, 0);
+    const tilAlle = await klientA.mutation(api.beacons.opretBeacon, {
       lat: 55.6761,
       lng: 12.5683,
       venue: "Rådhuspladsen",
       channelId,
     });
-    const runde3 = await klientA.mutation(api.testing.koerBeaconEvaluering, {});
-    check("ingen varsles uden for radius", varslingFor(runde3, fjernId), undefined);
+    check("til alle når også dem længere væk", tilAlle.udenPush, 1);
 
     // Udløb: 3 timer frem deaktiverer begge, uden at varsle nogen.
     const treTimerFrem = Date.now() + 3 * 60 * 60 * 1000;
@@ -1136,13 +1138,9 @@ async function main(): Promise<void> {
       now: treTimerFrem,
     });
     check("udløbne beacons varsler ikke", varslingFor(runde4, beaconId), undefined);
-    check("beaconen er slukket efter 2 timer", (await findBeacon(beaconId))?.active, false);
-    check("den fjerne beacon er også slukket", (await findBeacon(fjernId))?.active, false);
-    check(
-      "deactivatedAt er sat",
-      typeof (await findBeacon(beaconId))?.deactivatedAt,
-      "number",
-    );
+    // Heller ikke admin ser de slukkede.
+    check("beaconen er slukket efter 2 timer", await findBeacon(beaconId), undefined);
+    check("den fjerne beacon er også slukket", await findBeacon(fjernId), undefined);
 
     check(
       "B (ikke-admin) ser ikke slukkede beacons",
@@ -1160,7 +1158,7 @@ async function main(): Promise<void> {
     // — heller ikke som admin. Derfor står den efter de to ikke-admin-tjek
     // ovenfor, som B's nye rettighed ellers ville ugyldiggøre.
     await klientB.mutation(api.testing.setSmokeTestAdmin, {});
-    const beaconKunB = await klientB.mutation(api.beacons.opretBeacon, {
+    const { beaconId: beaconKunB } = await klientB.mutation(api.beacons.opretBeacon, {
       lat: braendbyLat,
       lng: braendbyLng,
       channelId: kanalKunB,

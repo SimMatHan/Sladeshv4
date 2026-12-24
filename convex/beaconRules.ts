@@ -10,21 +10,26 @@
  * scripts/logic-test.ts uden et deployment.
  */
 
-/** Radius i meter når beaconen ikke selv angiver én. */
-export const BEACON_RADIUS_M = 50;
+/**
+ * "I nærheden", i meter. Kun for beacons, der ikke går til alle.
+ *
+ * Den var 50. En telefon inde på en bar rammer tit længere væk end det, så folk
+ * ved samme bord blev sprunget over.
+ */
+export const BEACON_RADIUS_M = 500;
 
 /** En beacon deaktiveres 2 timer efter oprettelsen. BEACON_EXPIRY_MS. */
 export const BEACON_LEVETID_MS = 2 * 60 * 60 * 1000;
 
-/** Højst 6 varslingsrunder per beacon, så deaktiveres den. */
-export const BEACON_MAX_RUNDER = 6;
-
 /**
- * En position ældre end 15 minutter bruges ikke.
+ * En position ældre end en time siger ikke, om man er i nærheden.
  *
- * STALE_THRESHOLD_MS i det gamle repo. Uden den ville en bruger, der var i
- * nærheden i går, blive talt som til stede i dag.
+ * Den var 15 minutter. Telefonen sender kun positionen, når man logger eller har
+ * kortet åbent, og ingen logger hvert kvarter. Så næsten alle faldt fra.
  */
+export const BEACON_POSITION_MS = 60 * 60 * 1000;
+
+/** Efter 15 minutter skriver KORTET, hvor gammel en position er. */
 export const POSITION_FORAELDET_MS = 15 * 60 * 1000;
 
 /** Defaults fra adminService.createStressSignal. */
@@ -108,9 +113,9 @@ export function laesPosition(bruger: PositionsKilde): Position | undefined {
   return undefined;
 }
 
-/** Er positionen for gammel til at bruges? */
+/** Er positionen for gammel til at afgøre, om man er i nærheden? */
 export function erPositionForaeldet(opdateretAt: number, now: number): boolean {
-  return now - opdateretAt > POSITION_FORAELDET_MS;
+  return now - opdateretAt > BEACON_POSITION_MS;
 }
 
 /**
@@ -127,11 +132,6 @@ export function erBeaconUdloebet(
   return now > udloeb;
 }
 
-/** Er runderne brugt op? */
-export function erRunderOpbrugt(notificationsSent: number | undefined): boolean {
-  return (notificationsSent ?? 0) >= BEACON_MAX_RUNDER;
-}
-
 /** Titlen falder tilbage til stedet og derefter til standardtitlen. */
 export function beaconTitel(
   title: string | undefined,
@@ -141,45 +141,28 @@ export function beaconTitel(
 }
 
 /**
- * Teksten i varslingen.
+ * Teksten i varslingen og i bjælken i appen.
  *
- * ## Admins egen besked bliver brugt nu
+ * Skriver admin selv en besked, er det den, der står. Ellers er det en
+ * indbydelse. Stedet er altid med, for uden det ved ingen, hvor de skal hen.
  *
- * `opretBeacon` har altid gemt et `message`-felt, og admin-formularen har
- * altid haft et felt til det. Ingen af delene nåede nogensinde frem:
- * funktionen her tog kun opretterens navn og returnerede den samme faste
- * tekst hver gang. Man kunne skrive hvad som helst i feltet, og modtagerne
- * fik det aldrig at se.
- *
- * ## Hvorfor standarden ikke bare blev erstattet
- *
- * Den faste tekst er ordret fra det gamle repo, inklusive emojis, og
- * brugerne kender den. Skriver admin INTET, gemmer `opretBeacon`
- * standardbeskeden — og så skal varslingen se ud, som den altid har.
- *
- * Har admin derimod skrevet noget, er det dét, der skal stå. At hænge
- * "Log en drink NU – næste tjek er om 5 minutter" på enden af en besked,
- * nogen har formuleret selv, ville begrave den: den, der skrev "Sidste
- * omgang inden vi går", mente ikke også det andet.
+ * Den gamle tekst sagde "Log en drink NU – næste tjek er om 5 minutter". Der er
+ * ikke noget næste tjek: man får besked én gang per beacon.
  */
 export function beaconVarsling(
   opretterNavn: string,
-  besked?: string,
+  besked: string | undefined,
+  titel: string | undefined,
 ): { titel: string; tekst: string } {
-  const titel = "🚨 STRESS BEACON AKTIVERET! 🚨";
   const egen = besked?.trim();
-
-  if (egen !== undefined && egen.length > 0 && egen !== BEACON_STANDARD_BESKED) {
-    // Navnet står stadig med. En besked uden afsender er en besked, man
-    // ikke ved, om man skal tage alvorligt.
-    return { titel, tekst: `${opretterNavn}: ${egen}` };
-  }
+  const sted = titel === BEACON_STANDARD_TITEL ? undefined : titel?.trim();
+  const harEgen = egen !== undefined && egen !== "" && egen !== BEACON_STANDARD_BESKED;
 
   return {
-    titel,
-    tekst:
-      `${opretterNavn} har aktiveret en Stress Beacon i dit område! ` +
-      `Log en drink NU – næste tjek er om 5 minutter! 🍻🔥`,
+    titel: "🚨 STRESS BEACON AKTIVERET! 🚨",
+    tekst: harEgen
+      ? `${opretterNavn}: ${egen}${sted ? ` 📍 ${sted}` : ""}`
+      : `${opretterNavn} har aktiveret en Stress Beacon${sted ? ` ved ${sted}` : ""}. Kom forbi! 🍻`,
   };
 }
 
@@ -191,7 +174,7 @@ export function beaconVarsling(
  * brugere blev sprunget over — uden at logge hvem.
  */
 export type Varslingsbeslutning =
-  | { varsl: true; afstand: number }
+  | { varsl: true; afstand?: number }
   | {
       varsl: false;
       aarsag:
@@ -206,6 +189,8 @@ export type Varslingsbeslutning =
 export function beslutVarsling(input: {
   erOpretter: boolean;
   alleredeVarslet: boolean;
+  /** Kun dem i nærheden. Ellers alle, der er ude. */
+  kunNaer: boolean;
   position: Position | undefined;
   beaconLat: number;
   beaconLng: number;
@@ -214,6 +199,8 @@ export function beslutVarsling(input: {
 }): Varslingsbeslutning {
   if (input.erOpretter) return { varsl: false, aarsag: "er_opretter" };
   if (input.alleredeVarslet) return { varsl: false, aarsag: "allerede_varslet" };
+  // Går den til alle, er positionen ligegyldig. Mange har ikke givet lov til den.
+  if (!input.kunNaer) return { varsl: true };
   if (input.position === undefined) {
     return { varsl: false, aarsag: "ingen_position" };
   }
@@ -228,7 +215,8 @@ export function beslutVarsling(input: {
     input.position.lng,
   );
 
-  if (afstand > input.radius) {
+  // Vendt om, så et ugyldigt punkt (NaN) falder ud og ikke igennem.
+  if (!(afstand <= input.radius)) {
     return { varsl: false, aarsag: "uden_for_radius", afstand };
   }
 

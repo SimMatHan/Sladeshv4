@@ -1,11 +1,12 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireAdmin, requireCurrentUser } from "./identity";
+import { getDrinkDayStart } from "./constants";
+import { erUdeIDag } from "./drinkRules";
 import {
-  BEACON_MAX_RUNDER,
   BEACON_RADIUS_M,
   BEACON_STANDARD_BESKED,
   BEACON_TYPE,
@@ -14,7 +15,6 @@ import {
   beaconVarsling,
   beslutVarsling,
   erBeaconUdloebet,
-  erRunderOpbrugt,
   laesPosition,
 } from "./beaconRules";
 import { pushUrl } from "./pushRules";
@@ -29,19 +29,24 @@ import { pushUrl } from "./pushRules";
  * praksis: admin-portalen og kortets admin-tilstand var de eneste to
  * skriveveje, og spærren lå i UI'et. Her er den en serverregel.
  *
- * VARSLINGEN LEVERES NU. Det gjorde den ikke før: `evaluerAlleBeacons`
- * udførte hele udvælgelsen — radius, forældede positioner, deduplikering,
- * runder, udløb — og RETURNEREDE modtagerne, men sendte ingenting, fordi
- * push-leveringen ikke fandtes i appen på det tidspunkt. Cron-jobbet kaldte
- * funktionen og smed svaret væk.
+ * ## En beacon betyder "kom herhen"
  *
- * Det var værre end bare "ingen notifikation": udvælgelsen skriver
- * `notifiedUsers[bruger] = true` og tæller `notificationsSent` op, så en
- * beacon brændte sine seks runder af og slukkede sig selv — uden at nogen
- * havde hørt et pip. Beaconen så brugt ud og var aldrig brugt.
+ * Den går til alle i Kanalen, der er ude i aften, i det øjeblik den aktiveres.
+ * Går nogen ud bagefter, fanger cron-jobbet dem. Hver får besked én gang.
  *
- * Nu planlægges `push.sendTilBrugere` i samme mutation. Se `evaluerAlleBeacons`.
+ * Før gik den kun til dem, hvis telefon havde sendt sin position inden for et
+ * kvarter OG var inden for 50 meter, og først ved næste kørsel. Telefonen sender
+ * kun positionen, når man logger eller har kortet åbent, så i praksis fik ingen
+ * noget. "Kun dem i nærheden" kan stadig vælges, med rummeligere grænser.
  */
+
+export type OprettetBeacon = {
+  beaconId: Id<"beacons">;
+  /** Så mange får den på telefonen nu. */
+  naaet: number;
+  /** Så mange skulle have den, men har ikke slået notifikationer til. */
+  udenPush: number;
+};
 
 /**
  * Opretter en beacon på et punkt. Kun admins.
@@ -58,8 +63,9 @@ export const opretBeacon = mutation({
     message: v.optional(v.string()),
     radius: v.optional(v.number()),
     channelId: v.optional(v.id("kanaler")),
+    kunNaer: v.optional(v.boolean()),
   },
-  handler: async (ctx, args): Promise<Id<"beacons">> => {
+  handler: async (ctx, args): Promise<OprettetBeacon> => {
     const admin = await requireAdmin(ctx);
 
     if (!erGyldigKoordinat(args.lat, args.lng)) {
@@ -97,30 +103,55 @@ export const opretBeacon = mutation({
       message: args.message?.trim() || BEACON_STANDARD_BESKED,
       type: BEACON_TYPE,
       radius,
+      // Uden en Kanal ville "alle" være hver eneste bruger i appen.
+      kunNaer: args.kunNaer === true || args.channelId === undefined,
       active: true,
       notificationsSent: 0,
       createdAt: now,
       updatedAt: now,
     });
 
-    console.log("[Beacon] oprettet", { beaconId, radius });
-    return beaconId;
+    // Med det samme. "Kom herhen" er en dårlig besked fem minutter for sent.
+    const beacon = (await ctx.db.get(beaconId))!;
+    const modtagere = await varslOmBeacon(ctx, beacon, await hentUde(ctx, now), now);
+
+    // Kun dem med notifikationer får den på telefonen. Resten ser bjælken, næste
+    // gang de åbner appen, og det skal admin kunne kende forskel på.
+    const medPush = await Promise.all(
+      modtagere.map((userId) =>
+        ctx.db
+          .query("pushAbonnementer")
+          .withIndex("by_user", (q) => q.eq("userId", userId))
+          .first(),
+      ),
+    );
+    const naaet = medPush.filter((abonnement) => abonnement !== null).length;
+
+    console.log("[Beacon] oprettet", { beaconId, modtagere: modtagere.length, naaet });
+    return { beaconId, naaet, udenPush: modtagere.length - naaet };
   },
 });
 
 /**
- * Beacons på kortet.
- *
- * Aktive beacons ses af alle; inaktive kun af admins. Det svarer til
- * kortets `data.active || userIsAdmin` i det gamle repo, hvor en inaktiv
- * beacon var en admin har placeret, men ikke aktiveret.
+ * En beacon, som appen ser den. HVEM der har fået besked, er ikke med: det ville
+ * fortælle alle, hvem der er ude.
+ */
+export type Synligbeacon = Omit<Doc<"beacons">, "notifiedUsers"> & {
+  opretterNavn: string;
+};
+
+/**
+ * De aktive beacons, den indloggede må se.
  *
  * Er `channelId` sat, returneres kun beacons for den Kanal — plus dem uden
  * Kanal, som gælder alle.
+ *
+ * Admins fik før også de slukkede. De hobede sig op på deres kort og stod under
+ * "Aktive beacons" i Admin, som om de stadig var tændt.
  */
 export const getBeacons = query({
   args: { channelId: v.optional(v.id("kanaler")) },
-  handler: async (ctx, args): Promise<Doc<"beacons">[]> => {
+  handler: async (ctx, args): Promise<Synligbeacon[]> => {
     const user = await requireCurrentUser(ctx);
 
     if (args.channelId !== undefined && !user.joinedChannelIds.includes(args.channelId)) {
@@ -135,31 +166,22 @@ export const getBeacons = query({
       .withIndex("by_active", (q) => q.eq("active", true))
       .collect();
 
-    // `isAdmin` styrer KUN om slukkede beacons er med — ikke om man må se på
-    // tværs af Kanaler. Admins slipper bevidst ikke uden om kanalspærren, jf.
-    // convex/identity.ts.
-    const kandidater =
-      user.isAdmin === true
-        ? [
-            ...aktive,
-            ...(await ctx.db
-              .query("beacons")
-              .withIndex("by_active", (q) => q.eq("active", false))
-              .collect()),
-          ]
-        : aktive;
-
-    return kandidater.filter((beacon) => {
+    const synlige = aktive.filter((beacon) => {
       // En beacon uden Kanal gælder alle; ellers kræves medlemskab. Uden
       // dette ville en beacons position og eksistens kunne ses af enhver
-      // indlogget bruger, også uden for Kanalen.
-      if (beacon.channelId !== undefined) {
-        if (!user.joinedChannelIds.includes(beacon.channelId)) return false;
-      }
-
-      if (args.channelId === undefined) return true;
-      return beacon.channelId === undefined || beacon.channelId === args.channelId;
+      // indlogget bruger, også uden for Kanalen. Det gælder også admins, jf.
+      // convex/identity.ts.
+      if (beacon.channelId === undefined) return true;
+      if (!user.joinedChannelIds.includes(beacon.channelId)) return false;
+      return args.channelId === undefined || beacon.channelId === args.channelId;
     });
+
+    return await Promise.all(
+      synlige.map(async ({ notifiedUsers: _, ...beacon }) => ({
+        ...beacon,
+        opretterNavn: await opretterNavn(ctx, beacon.createdBy),
+      })),
+    );
   },
 });
 
@@ -196,37 +218,106 @@ export type Evalueringsresultat = {
   evalueret: number;
   /** Antal der blev slukket i denne kørsel. */
   deaktiveret: number;
-  /** Modtagere udvalgt til varsling, per beacon. */
+  /** En kvittering, ikke en opgave: push er allerede planlagt. */
   varslinger: Array<{
     beaconId: Id<"beacons">;
-    titel: string;
-    tekst: string;
     modtagere: Id<"users">[];
   }>;
 };
 
+async function opretterNavn(
+  ctx: QueryCtx | MutationCtx,
+  userId: Id<"users">,
+): Promise<string> {
+  return (await ctx.db.get(userId))?.displayName.trim() || BEACON_UKENDT_OPRETTER;
+}
+
 /**
- * Gennemgår alle aktive beacons og finder ud af, hvem der skal varsles.
+ * Alle, der er ude i aften.
  *
- * Rækkefølgen af spærrer er den samme som i Cloud Functionen, og den er
- * betydningsfuld:
- *   1. runder opbrugt  → sluk, se ikke på brugere
- *   2. udløbet (>2t)   → sluk, se ikke på brugere
- *   3. ugyldigt punkt  → spring over
- *   4. per bruger: opretter / allerede varslet / position / radius
+ * `checkInStatus` alene er ikke nok: den bliver stående fra sidste gang, man var
+ * i byen, og så ville folk derhjemme få besked.
+ */
+async function hentUde(ctx: MutationCtx, now: number): Promise<Doc<"users">[]> {
+  const dayStart = getDrinkDayStart(now);
+  const indcheckede = await ctx.db
+    .query("users")
+    .withIndex("by_check_in", (q) => q.eq("checkInStatus", true))
+    .collect();
+  return indcheckede.filter((bruger) => erUdeIDag(bruger, dayStart));
+}
+
+/**
+ * Sender én beacon til dem, der skal have den og ikke har fået den.
  *
- * At udløb ligger FØR brugergennemgangen er også det, der gør de migrerede
- * beacons ufarlige: deres `notifiedUsers` er nøglet på Firebase-UID'er, men
- * de er alle ældre end 2 timer og slukkes i trin 2.
+ * Mærket i `notifiedUsers` skrives, uanset om telefonen kan nås: push er
+ * planlagt og ikke afventet, for en mutation kan ikke vente på en action.
+ */
+async function varslOmBeacon(
+  ctx: MutationCtx,
+  beacon: Doc<"beacons">,
+  ude: readonly Doc<"users">[],
+  now: number,
+): Promise<Id<"users">[]> {
+  const notificerede = { ...(beacon.notifiedUsers ?? {}) };
+  const kanal = beacon.channelId;
+
+  const modtagere = ude
+    .filter((bruger) => kanal === undefined || bruger.joinedChannelIds.includes(kanal))
+    .filter(
+      (bruger) =>
+        beslutVarsling({
+          erOpretter: bruger._id === beacon.createdBy,
+          alleredeVarslet: notificerede[bruger._id] === true,
+          // Rækker fra før feltet fandtes, var alle for dem i nærheden.
+          kunNaer: beacon.kunNaer ?? true,
+          position: laesPosition(bruger),
+          beaconLat: beacon.lat,
+          beaconLng: beacon.lng,
+          radius: beacon.radius ?? BEACON_RADIUS_M,
+          now,
+        }).varsl,
+    )
+    .map((bruger) => bruger._id);
+
+  if (modtagere.length === 0) return [];
+  for (const id of modtagere) notificerede[id] = true;
+
+  await ctx.db.patch(beacon._id, {
+    notificationsSent: (beacon.notificationsSent ?? 0) + 1,
+    lastNotificationSentAt: now,
+    notifiedUsers: notificerede,
+    updatedAt: now,
+  });
+
+  const varsling = beaconVarsling(
+    await opretterNavn(ctx, beacon.createdBy),
+    beacon.message,
+    beacon.title,
+  );
+  await ctx.scheduler.runAfter(0, internal.push.sendTilBrugere, {
+    userIds: modtagere,
+    title: varsling.titel,
+    body: varsling.tekst,
+    tag: `beacon-${beacon._id}`,
+    url: pushUrl("kort", beacon.channelId, beacon._id),
+  });
+
+  console.log("[Beacon] varslet", { beaconId: beacon._id, modtagere: modtagere.length });
+  return modtagere;
+}
+
+/**
+ * Slukker de udløbne og sender resten til dem, der er gået ud siden sidst.
  *
- * Skrevet som en almindelig funktion frem for kun en mutation-handler, så
- * både cron-jobbet og smoke-testens indpakning kan kalde præcis den samme
- * kode. Ingen personoplysninger logges — kun tal og beacon-id'er.
+ * Udløb kommer FØR brugerne. Det er også det, der gør de migrerede beacons
+ * ufarlige: deres `notifiedUsers` er nøglet på Firebase-UID'er, men de er alle
+ * ældre end 2 timer.
  *
- * `varslinger` i svaret er nu en KVITTERING, ikke en opgave til kalderen:
- * push er allerede planlagt, når funktionen returnerer. Feltet bliver,
- * fordi smoke-testen læser det — den kan ikke se en planlagt action, men
- * den kan se, hvem der blev valgt.
+ * Der var et loft på seks runder. Det skulle stoppe gentagelser, men hver får kun
+ * besked én gang, så det slukkede bare beaconen, når den sjette gik i byen.
+ *
+ * En almindelig funktion, så cron-jobbet og smoke-testen kører den samme kode.
  */
 export async function evaluerAlleBeacons(
   ctx: MutationCtx,
@@ -242,141 +333,20 @@ export async function evaluerAlleBeacons(
     deaktiveret: 0,
     varslinger: [],
   };
-
   if (aktive.length === 0) return resultat;
 
-  // Opretternes navne slås op én gang og genbruges på tværs af beacons —
-  // som creatorNameCache i det gamle repo.
-  const opretterNavne = new Map<Id<"users">, string>();
-  const opretterNavn = async (userId: Id<"users">): Promise<string> => {
-    const kendt = opretterNavne.get(userId);
-    if (kendt !== undefined) return kendt;
-    const bruger = await ctx.db.get(userId);
-    const navn = bruger?.displayName.trim() || BEACON_UKENDT_OPRETTER;
-    opretterNavne.set(userId, navn);
-    return navn;
-  };
-
-  // Indcheckede brugere hentes én gang for hele kørslen. Det er samme
-  // øjebliksbillede for alle beacons, hvilket er både billigere og mere
-  // konsistent end et opslag per beacon.
-  const indcheckede = await ctx.db
-    .query("users")
-    .withIndex("by_check_in", (q) => q.eq("checkInStatus", true))
-    .collect();
+  const ude = await hentUde(ctx, now);
 
   for (const beacon of aktive) {
-    const sluk = async (grund: string): Promise<void> => {
-      await ctx.db.patch(beacon._id, {
-        active: false,
-        deactivatedAt: now,
-        updatedAt: now,
-      });
-      resultat.deaktiveret++;
-      console.log("[Beacon] slukket", { beaconId: beacon._id, grund });
-    };
-
-    if (erRunderOpbrugt(beacon.notificationsSent)) {
-      await sluk("runder opbrugt");
-      continue;
-    }
-
     if (erBeaconUdloebet(beacon, now)) {
-      await sluk("udloebet");
+      await ctx.db.patch(beacon._id, { active: false, deactivatedAt: now, updatedAt: now });
+      resultat.deaktiveret++;
+      console.log("[Beacon] udløbet", { beaconId: beacon._id });
       continue;
     }
 
-    if (!erGyldigKoordinat(beacon.lat, beacon.lng)) {
-      console.log("[Beacon] springer over — ugyldigt punkt", {
-        beaconId: beacon._id,
-      });
-      continue;
-    }
-
-    const radius = beacon.radius ?? BEACON_RADIUS_M;
-    const notificerede = { ...(beacon.notifiedUsers ?? {}) };
-
-    // En kanalbundet beacon gælder kun Kanalens medlemmer.
-    const beaconKanal = beacon.channelId;
-    const kandidater =
-      beaconKanal === undefined
-        ? indcheckede
-        : indcheckede.filter((bruger) => bruger.joinedChannelIds.includes(beaconKanal));
-
-    const modtagere: Id<"users">[] = [];
-    for (const bruger of kandidater) {
-      const beslutning = beslutVarsling({
-        erOpretter: bruger._id === beacon.createdBy,
-        alleredeVarslet: notificerede[bruger._id] === true,
-        position: laesPosition(bruger),
-        beaconLat: beacon.lat,
-        beaconLng: beacon.lng,
-        radius,
-        now,
-      });
-
-      if (!beslutning.varsl) continue;
-
-      notificerede[bruger._id] = true;
-      modtagere.push(bruger._id);
-    }
-
-    if (modtagere.length === 0) {
-      // Map'et skrives alligevel, hvis det manglede helt — så er formen den
-      // samme på alle rækker fra nu af.
-      if (beacon.notifiedUsers === undefined) {
-        await ctx.db.patch(beacon._id, { notifiedUsers: notificerede, updatedAt: now });
-      }
-      continue;
-    }
-
-    const runder = (beacon.notificationsSent ?? 0) + 1;
-
-    await ctx.db.patch(beacon._id, {
-      notificationsSent: runder,
-      lastNotificationSentAt: now,
-      notifiedUsers: notificerede,
-      updatedAt: now,
-      // Sidste runde slukker beaconen med det samme, så den ikke bliver
-      // hentet igen om 5 minutter bare for at blive slukket i trin 1.
-      ...(runder >= BEACON_MAX_RUNDER ? { active: false, deactivatedAt: now } : {}),
-    });
-
-    if (runder >= BEACON_MAX_RUNDER) resultat.deaktiveret++;
-
-    const varsling = beaconVarsling(
-      await opretterNavn(beacon.createdBy),
-      beacon.message,
-    );
-    resultat.varslinger.push({
-      beaconId: beacon._id,
-      titel: varsling.titel,
-      tekst: varsling.tekst,
-      modtagere,
-    });
-
-    // LEVERINGEN. Planlagt frem for afventet, som alle andre push i appen:
-    // runden er talt og `notifiedUsers` skrevet uanset om telefonerne kan
-    // nås, og en mutation kan ikke vente på en action.
-    //
-    // Taggen er per BEACON, ikke per bruger. Kommer der en runde mere om
-    // fem minutter, skal den erstatte den forrige på telefonen frem for at
-    // lægge sig oven på — teksten lover selv "næste tjek er om 5 minutter",
-    // og seks stablede kopier af den er ikke en påmindelse, det er en
-    // alarm, der ikke kan slukkes.
-    await ctx.scheduler.runAfter(0, internal.push.sendTilBrugere, {
-      userIds: modtagere,
-      title: varsling.titel,
-      body: varsling.tekst,
-      tag: `beacon-${beacon._id}`,
-      url: pushUrl("kort"),
-    });
-
-    console.log("[Beacon] varslingsrunde", {
-      beaconId: beacon._id,
-      runde: runder,
-      modtagere: modtagere.length,
-    });
+    const modtagere = await varslOmBeacon(ctx, beacon, ude, now);
+    if (modtagere.length > 0) resultat.varslinger.push({ beaconId: beacon._id, modtagere });
   }
 
   return resultat;

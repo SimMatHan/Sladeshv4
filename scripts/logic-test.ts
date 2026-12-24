@@ -96,6 +96,7 @@ import {
 } from "../convex/sladeshRules.ts";
 import { alder } from "../src/lib/visning.ts";
 import { laesPushUrl, PUSH_STEDER, pushUrl } from "../convex/pushRules.ts";
+import { skalSpoerge } from "../src/ui/sladeshgenstand.ts";
 import { delLinks, erKunEmoji } from "../src/ui/beskedregler.ts";
 import {
   BESKED_MAX_LAENGDE,
@@ -109,17 +110,14 @@ import {
   trimBesked,
 } from "../convex/messageRules.ts";
 import {
-  BEACON_MAX_RUNDER,
   BEACON_STANDARD_TITEL,
   afstandIMeter,
   BEACON_STANDARD_BESKED,
-  BEACON_UKENDT_OPRETTER,
   beaconTitel,
   beaconVarsling,
   beslutVarsling,
   erBeaconUdloebet,
   erPositionForaeldet,
-  erRunderOpbrugt,
   laesPosition,
 } from "../convex/beaconRules.ts";
 import {
@@ -1678,6 +1676,15 @@ console.log("\n[Logic] chat-regler");
   );
 }
 
+console.log("\n[Logic] genstanden efter en Sladesh");
+{
+  const kl = (tid: string) => Date.parse(`2026-08-${tid}+02:00`);
+  check("samme aften", skalSpoerge(kl("14T23:00:00"), kl("15T02:00:00")), true);
+  check("ikke næste dag", skalSpoerge(kl("14T23:00:00"), kl("15T10:01:00")), false);
+  check("intet gemt", skalSpoerge(Number(null), kl("14T23:00:00")), false);
+  check("noget vrøvl gemt", skalSpoerge(NaN, kl("14T23:00:00")), false);
+}
+
 console.log("\n[Logic] alderen på en position");
 {
   const nu = 10 * 60 * 60_000;
@@ -1694,6 +1701,11 @@ console.log("\n[Logic] hvor en notifikation fører hen");
     "alle steder kan læses igen",
     PUSH_STEDER.map((sted) => laesPushUrl(pushUrl(sted, "k1"))),
     PUSH_STEDER.map((sted) => ({ sted, kanal: "k1" })),
+  );
+  check(
+    "en beacon på kortet",
+    laesPushUrl(pushUrl("kort", "k1", "b1")),
+    { sted: "kort", kanal: "k1", beacon: "b1" },
   );
   check("et ukendt sted er ikke et mål", laesPushUrl("/?til=admin"), undefined);
   check("en almindelig adresse er ikke et mål", laesPushUrl("/"), undefined);
@@ -1758,7 +1770,7 @@ console.log("\n[Logic] beacon-regler");
     111195,
   );
   check("samme punkt giver 0 m", afstandIMeter(55.6, 12.4, 55.6, 12.4), 0);
-  // 0,0001 grad ≈ 11 m — altså inden for standardradius på 50 m.
+  // 0,0001 grad ≈ 11 m — altså et godt stykke inden for standardradius.
   check(
     "0,0001 breddegrad ≈ 11 m",
     Math.round(afstandIMeter(55.6, 12.4, 55.6001, 12.4)),
@@ -1801,8 +1813,8 @@ console.log("\n[Logic] beacon-regler");
   const nu = cest("2026-08-16T20:00:00");
   const MINUT = 60 * 1000;
   check("frisk position", erPositionForaeldet(nu - 5 * MINUT, nu), false);
-  check("præcis 15 minutter er stadig frisk", erPositionForaeldet(nu - 15 * MINUT, nu), false);
-  check("16 minutter er forældet", erPositionForaeldet(nu - 16 * MINUT, nu), true);
+  check("præcis en time er stadig frisk", erPositionForaeldet(nu - 60 * MINUT, nu), false);
+  check("61 minutter er forældet", erPositionForaeldet(nu - 61 * MINUT, nu), true);
 
   const TIME = 60 * MINUT;
   check(
@@ -1821,10 +1833,6 @@ console.log("\n[Logic] beacon-regler");
     false,
   );
 
-  check("ingen runder brugt", erRunderOpbrugt(undefined), false);
-  check("5 runder er ikke opbrugt", erRunderOpbrugt(BEACON_MAX_RUNDER - 1), false);
-  check("6 runder er opbrugt", erRunderOpbrugt(BEACON_MAX_RUNDER), true);
-
   check("titel falder tilbage til stedet", beaconTitel(undefined, "Baren"), "Baren");
   check(
     "titel falder tilbage til standarden",
@@ -1838,68 +1846,33 @@ console.log("\n[Logic] beacon-regler");
   );
   check("angivet titel vinder", beaconTitel("Stress!", "Baren"), "Stress!");
 
-  // Varslingens TEKST. Den var indtil videre kun et felt i et svar, ingen
-  // læste — evalueringen fandt modtagerne og sendte aldrig noget. Nu er den
-  // nyttelasten i en rigtig push, så den fortjener at være låst fast:
-  // brugerne kender ordlyden fra den gamle app.
-  const varsling = beaconVarsling("Frederik");
-  check("titlen er den kendte", varsling.titel, "🚨 STRESS BEACON AKTIVERET! 🚨");
-  check("opretterens navn står i teksten", varsling.tekst.startsWith("Frederik "), true);
+  // Teksten i push-beskeden og i bjælken.
+  const tekst = (besked?: string, titel?: string) =>
+    beaconVarsling("Frederik", besked, titel).tekst;
   check(
-    "teksten lover næste tjek om 5 minutter",
-    varsling.tekst.includes("næste tjek er om 5 minutter"),
-    true,
-  );
-  // Cron-kadencen i convex/crons.ts SKAL matche det, teksten lover. Står de
-  // to hver sit sted, er det teksten, brugeren tror på.
-  check(
-    "et navnløst kald falder tilbage på standarden",
-    beaconVarsling(BEACON_UKENDT_OPRETTER).tekst.startsWith("En admin "),
-    true,
-  );
-
-  // Admins EGEN besked. Feltet har altid været i formularen og er altid
-  // blevet gemt — og nåede aldrig frem, fordi funktionen kun tog navnet.
-  check(
-    "admins besked bruges",
-    beaconVarsling("Frederik", "Sidste omgang inden vi går").tekst,
-    "Frederik: Sidste omgang inden vi går",
+    "titlen er den kendte",
+    beaconVarsling("Frederik", undefined, undefined).titel,
+    "🚨 STRESS BEACON AKTIVERET! 🚨",
   );
   check(
-    "navnet står stadig med",
-    beaconVarsling("Frederik", "Alle til baren!").tekst.startsWith("Frederik: "),
-    true,
-  );
-
-  // STANDARDBESKEDEN er ikke "admins besked". `opretBeacon` gemmer den, når
-  // feltet står tomt, så den må ikke udløse den korte form — så ville alle,
-  // der ikke skriver noget, få "Frederik: Stress signal aktiveret!" i
-  // stedet for teksten, brugerne kender.
-  check(
-    "standardbeskeden giver den kendte tekst",
-    beaconVarsling("Frederik", BEACON_STANDARD_BESKED).tekst,
-    varsling.tekst,
+    "uden besked: en indbydelse med stedet",
+    tekst(BEACON_STANDARD_BESKED, "Ballade"),
+    "Frederik har aktiveret en Stress Beacon ved Ballade. Kom forbi! 🍻",
   );
   check(
-    "tom besked giver den kendte tekst",
-    beaconVarsling("Frederik", "   ").tekst,
-    varsling.tekst,
+    "uden sted står standardtitlen der ikke som et sted",
+    tekst("   ", BEACON_STANDARD_TITEL),
+    "Frederik har aktiveret en Stress Beacon. Kom forbi! 🍻",
   );
   check(
-    "ingen besked giver den kendte tekst",
-    beaconVarsling("Frederik").tekst,
-    varsling.tekst,
+    "admins egen besked bruges, og stedet er med",
+    tekst("Sidste omgang inden vi går", "Ballade"),
+    "Frederik: Sidste omgang inden vi går 📍 Ballade",
   );
-
-  // Titlen er den samme uanset hvad. Den er alarmen; beskeden er indholdet.
-  check(
-    "titlen ændrer sig ikke af en egen besked",
-    beaconVarsling("Frederik", "Alle til baren!").titel,
-    varsling.titel,
-  );
+  check("egen besked uden sted", tekst("Alle til baren!"), "Frederik: Alle til baren!");
 
   // Varslingsbeslutningen. Beaconen står på Brøndby Stadion.
-  const beacon = { beaconLat: 55.6533, beaconLng: 12.4194, radius: 50, now: nu };
+  const beacon = { beaconLat: 55.6533, beaconLng: 12.4194, radius: 50, now: nu, kunNaer: true };
   const taetPaa = { lat: 55.6533, lng: 12.4195, opdateretAt: nu - MINUT };
   const langtVaek = { lat: 55.6761, lng: 12.5683, opdateretAt: nu - MINUT };
 
@@ -1960,9 +1933,42 @@ console.log("\n[Logic] beacon-regler");
       ...beacon,
       erOpretter: false,
       alleredeVarslet: false,
-      position: { ...taetPaa, opdateretAt: nu - 30 * MINUT },
+      position: { ...taetPaa, opdateretAt: nu - 90 * MINUT },
     }),
     { varsl: false, aarsag: "position_foraeldet" },
+  );
+  check(
+    "går den til alle, kræves der ingen position",
+    beslutVarsling({
+      ...beacon,
+      kunNaer: false,
+      erOpretter: false,
+      alleredeVarslet: false,
+      position: undefined,
+    }).varsl,
+    true,
+  );
+  check(
+    "og opretteren får den stadig ikke",
+    beslutVarsling({
+      ...beacon,
+      kunNaer: false,
+      erOpretter: true,
+      alleredeVarslet: false,
+      position: taetPaa,
+    }).varsl,
+    false,
+  );
+  check(
+    "et ugyldigt punkt rammer ingen",
+    beslutVarsling({
+      ...beacon,
+      beaconLat: NaN,
+      erOpretter: false,
+      alleredeVarslet: false,
+      position: taetPaa,
+    }).varsl,
+    false,
   );
 }
 

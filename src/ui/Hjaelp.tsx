@@ -133,6 +133,10 @@ function SaadanVirkerDet() {
           som bevis. Se afsnittet om data for, hvem der kan se dem.
         </p>
         <p className="hjaelp">
+          Den tæller som en genstand. Bagefter spørger appen, hvad du drak, og
+          logger det. Har du allerede selv logget den, så sig det dér.
+        </p>
+        <p className="hjaelp">
           Du kan sende én Sladesh per halve døgn (00–12 og 12–24). Når du har
           brugt din, står det på stillingen.
         </p>
@@ -156,6 +160,10 @@ function SaadanVirkerDet() {
           Står der en tid under en nål, er det dér, personen sidst var, og så
           længe siden det er. Positionen opdateres kun, når man logger eller har
           kortet åbent.
+        </p>
+        <p className="hjaelp">
+          🚨 er en Stress Beacon: en admin kalder folk hen til et sted. Er du ude,
+          får du besked, og den bliver stående på kortet i to timer.
         </p>
       </div>
 

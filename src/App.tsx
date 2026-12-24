@@ -29,6 +29,7 @@ import {
 import { fejltekst } from "./lib/visning";
 import { Avisbjaelke } from "./ui/Aftenavis";
 import { AchievementOplaasning } from "./ui/AchievementOplaasning";
+import { Beaconbjaelke } from "./ui/Beaconbjaelke";
 import { Broadcastbjaelke } from "./ui/Broadcastbjaelke";
 import { Chat } from "./ui/Chat";
 import { Duelresultat, type Duel } from "./ui/Duelresultat";
@@ -53,6 +54,7 @@ import { Opstart } from "./ui/Opstart";
 import { Overhaling } from "./ui/Overhaling";
 import { Personkort } from "./ui/Personkort";
 import { SladeshOvertagelse } from "./ui/SladeshOvertagelse";
+import { huskGenstand, venterGenstand } from "./ui/sladeshgenstand";
 import { Sladeshudfald } from "./ui/Sladeshudfald";
 import { Stilling } from "./ui/Stilling";
 import { Straffehjul } from "./ui/Straffehjul";
@@ -302,6 +304,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   // det, man åbner appen for at se efter en genstand.
   const [fane, setFane] = useState<Fane>("mig");
   const [visning, setVisning] = useState<Visning>("stilling");
+  /** Den beacon, kortet skal lægge sig over. */
+  const [kortBeacon, setKortBeacon] = useState<string | undefined>();
   const [logAabent, setLogAabent] = useState(false);
   const [kanalAabent, setKanalAabent] = useState(false);
   const [hjulAabent, setHjulAabent] = useState(false);
@@ -454,6 +458,17 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const [minimeret, setMinimeret] = useState(false);
   /** En gennemført Sladesh, der vises frem. */
   const [duel, setDuel] = useState<Duel | undefined>();
+  /**
+   * Man har drukket en Sladesh, og den er ikke logget. Serveren kan ikke gøre
+   * det selv: den ved, AT der er drukket, men ikke hvad. Se sladeshgenstand.ts.
+   */
+  const [manglerGenstand, setManglerGenstand] = useState(() =>
+    venterGenstand(mig._id),
+  );
+  const saetManglerGenstand = (mangler: boolean) => {
+    huskGenstand(mig._id, mangler);
+    setManglerGenstand(mangler);
+  };
 
   // Ulæst-prikken på Chat-segmentet. Ét kald for alle ens Kanaler, så den
   // også kan bruges på kanalvælgeren, den dag den skal vise det.
@@ -489,6 +504,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const skiftVisning = (ny: Visning) => {
     window.scrollTo(0, 0);
     setVisning(ny);
+    setKortBeacon(undefined);
   };
   const skiftFane = (ny: Fane) => {
     window.scrollTo(0, 0);
@@ -532,6 +548,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     if (maal.sted === "sladesh") setMinimeret(false);
     skiftFane("kanal");
     skiftVisning(maal.sted === "sladesh" ? "stilling" : maal.sted);
+    setKortBeacon(maal.beacon);
     // Stod man allerede i chatten, tegnes den ikke forfra og ruller ikke selv.
     if (maal.sted === "chat") {
       window.scrollTo(0, document.documentElement.scrollHeight);
@@ -567,6 +584,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           }
           onKlaret={(nye) => {
             setDuel({ challengeId: aktivSladesh._id, modtagerId: mig._id });
+            saetManglerGenstand(true);
             fejr(nye);
           }}
         />
@@ -653,6 +671,17 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
       <main className={fane === "mig" ? "indhold glasrum" : "indhold"}>
         <Forbindelse />
         <Broadcastbjaelke />
+        {/* Ikke på kortet: dér er den selv. */}
+        {channelId !== undefined && !(fane === "kanal" && visning === "kort") && (
+          <Beaconbjaelke
+            channelId={channelId}
+            onVis={(beaconId) => {
+              skiftFane("kanal");
+              skiftVisning("kort");
+              setKortBeacon(beaconId);
+            }}
+          />
+        )}
         {/* Under broadcasten: admins besked gælder nu, opfordringerne kan
             vente de to sekunder.
 
@@ -748,7 +777,11 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
                 />
               ) : (
                 <Suspense fallback={<p className="midtstillet">Henter kortet …</p>}>
-                  <Kort channelId={channelId} onVaelgPerson={setValgtPerson} />
+                  <Kort
+                    channelId={channelId}
+                    beaconId={kortBeacon}
+                    onVaelgPerson={setValgtPerson}
+                  />
                 </Suspense>
               )}
             </div>
@@ -832,13 +865,24 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         />
       )}
 
+      {/* EFTER billederne og ikke før: kvitteringen med Fortryd skal kunne ses,
+          og den ville ligge under dem. */}
+      {manglerGenstand && duel === undefined && (
+        <LogArk
+          efterSladesh
+          channelId={channelId}
+          onLuk={() => saetManglerGenstand(false)}
+          onLogget={modtagLogning}
+        />
+      )}
+
       {/* Sætter `data-tema` på <html>, når Ballade har et festivaltema slået
           til. Tegner intet selv — se docs/kanaltemaer.md. */}
       <Kanaltema channelId={channelId} />
 
-      {/* Venter, til duellens resultat er lukket. Ellers ligger fejringen under
+      {/* Venter, til duellens resultat og spørgsmålet efter den er lukket. Ellers ligger fejringen under
           det og er væk igen, før man har set den. */}
-      {oplaasninger.length > 0 && duel === undefined && (
+      {oplaasninger.length > 0 && duel === undefined && !manglerGenstand && (
         <AchievementOplaasning
           achievementId={oplaasninger[0]}
           onLuk={() => setOplaasninger((koe) => koe.slice(1))}
@@ -853,6 +897,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         <Duelresultat
           duel={duel}
           minUserId={mig._id}
+          manglerGenstand={manglerGenstand}
           onLuk={() => setDuel(undefined)}
         />
       )}
