@@ -4,9 +4,11 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { BEACON_RADIUS_M, beaconVarsling } from "../../convex/beaconRules";
+import { BEACON_RADIUS_M } from "../../convex/beaconRules";
 import { alder, gradientFor, klokken } from "../lib/visning";
 import { gemPosition, kendtPosition } from "./positionsregler";
+import { Ark } from "./Ark";
+import { Beaconform, Beaconvisning } from "./Beacons";
 import { useMinut } from "./useMinut";
 
 /**
@@ -67,6 +69,9 @@ const ENKELT_ZOOM = 14;
 
 /** Tættere på en beacon: man skal finde døren og ikke bydelen. */
 const BEACON_ZOOM = 16;
+
+/** Hvor længe svaret på en ny beacon står øverst på kortet. */
+const KVITTERING_MS = 10_000;
 
 /**
  * Kortnålens diameter i pixels.
@@ -132,11 +137,14 @@ const FLISEKILDE =
 export default function Kort({
   channelId,
   beaconId,
+  erAdmin,
   onVaelgPerson,
 }: {
   channelId: Id<"kanaler">;
   /** Den beacon, man kom for at se. Kortet lægger sig over den. */
   beaconId?: string;
+  /** Må sætte og slukke beacons. Serveren tjekker det igen. */
+  erAdmin: boolean;
   onVaelgPerson: (userId: Id<"users">) => void;
 }) {
   const svar = useQuery(api.kort.getKanalPositioner, { channelId });
@@ -181,6 +189,19 @@ export default function Kort({
 
   /** Den beacon, kortet sidst lagde sig over. */
   const vistBeacon = useRef<string | undefined>(undefined);
+
+  /** Den beacon, der er trykket på. */
+  const [valgtBeacon, setValgtBeacon] = useState<string | undefined>();
+  /** En ny beacon: først flyttes kortet under nålen, så skrives beskeden. */
+  const [nyBeacon, setNyBeacon] = useState<
+    undefined | "placeres" | { lat: number; lng: number }
+  >();
+  const [kvittering, setKvittering] = useState<string | undefined>();
+  useEffect(() => {
+    if (kvittering === undefined) return;
+    const ur = setTimeout(() => setKvittering(undefined), KVITTERING_MS);
+    return () => clearTimeout(ur);
+  }, [kvittering]);
 
   // --- Egen position ------------------------------------------------------
   // Sendes med et fast mellemrum, mens kortet er åbent, frem for ved hver
@@ -299,11 +320,7 @@ export default function Kort({
         icon: naal("🚨", "kortnaal beacon", titel),
         zIndexOffset: 1000,
       })
-        .bindPopup(
-          tekstelement(
-            beaconVarsling(beacon.opretterNavn, beacon.message, beacon.title).tekst,
-          ),
-        )
+        .on("click", () => setValgtBeacon(beacon._id))
         .addTo(gruppe);
     }
 
@@ -390,15 +407,31 @@ export default function Kort({
   };
   const personer = svar?.personer ?? [];
   const status =
+    (nyBeacon !== undefined ? "Flyt kortet, så 🚨 står rigtigt" : kvittering) ??
     gpsFejl ??
     (forklaring(svar) ||
       (personer.length === 0 ? "Ingen deler deres position lige nu." : ""));
+  /** Alt, der er på kortet: folk og beacons. */
+  const punkter = [...personer, ...(beacons ?? [])];
   const visAlle = () => {
     kortet.current?.fitBounds(
-      L.latLngBounds(personer.map(({ lat, lng }) => [lat, lng])),
+      L.latLngBounds(punkter.map(({ lat, lng }) => [lat, lng])),
       { padding: [50, 50], maxZoom: ENKELT_ZOOM + 2 },
     );
   };
+
+  const startBeacon = () => {
+    const her = kendtPosition() ?? minPosition;
+    // Nu bestemmer fingeren. Et GPS-svar må ikke flytte kortet bagefter.
+    rammetEfterEgen.current = true;
+    if (her !== undefined) kortet.current?.setView([her.lat, her.lng], BEACON_ZOOM);
+    setNyBeacon("placeres");
+  };
+  const saetHer = () => {
+    const midt = kortet.current?.getCenter();
+    if (midt !== undefined) setNyBeacon({ lat: midt.lat, lng: midt.lng });
+  };
+  const aabenBeacon = beacons?.find((beacon) => beacon._id === valgtBeacon);
 
   return (
     <div className="kortvisning skaerm-ind">
@@ -411,11 +444,59 @@ export default function Kort({
         </p>
       )}
 
-      {(minPosition !== undefined || personer.length > 0) && (
-        <div className="kortvaerktoej glas">
-          {minPosition !== undefined && <button onClick={findMig}>Find mig</button>}
-          {personer.length > 0 && <button onClick={visAlle}>Vis alle</button>}
+      {nyBeacon !== undefined ? (
+        <>
+          <span className="kortnaal beacon kortsigte" aria-hidden="true">
+            🚨
+          </span>
+          <div className="kortvaerktoej">
+            <div className="glas">
+              <button onClick={() => setNyBeacon(undefined)}>Annullér</button>
+            </div>
+            <div className="glas">
+              <button onClick={saetHer}>Sæt den her</button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="kortvaerktoej">
+          {(minPosition !== undefined || punkter.length > 0) && (
+            <div className="glas">
+              {minPosition !== undefined && <button onClick={findMig}>Find mig</button>}
+              {punkter.length > 0 && <button onClick={visAlle}>Vis alle</button>}
+            </div>
+          )}
+          {erAdmin && (
+            <div className="glas">
+              <button aria-label="Sæt en beacon" onClick={startBeacon}>
+                🚨 Beacon
+              </button>
+            </div>
+          )}
         </div>
+      )}
+
+      {typeof nyBeacon === "object" && (
+        <Ark titel="Ny beacon" onLuk={() => setNyBeacon("placeres")}>
+          <div className="arkgruppe adminform">
+            <Beaconform
+              channelId={channelId}
+              findSted={async () => nyBeacon}
+              onSat={(svar) => {
+                setNyBeacon(undefined);
+                setKvittering(svar);
+              }}
+            />
+          </div>
+        </Ark>
+      )}
+
+      {aabenBeacon !== undefined && (
+        <Beaconvisning
+          beacon={aabenBeacon}
+          erAdmin={erAdmin}
+          onLuk={() => setValgtBeacon(undefined)}
+        />
       )}
     </div>
   );
@@ -455,8 +536,6 @@ function naal(
     html: rod,
     iconSize: [KORTNAAL_STOERRELSE, KORTNAAL_STOERRELSE],
     iconAnchor: [KORTNAAL_STOERRELSE / 2, KORTNAAL_STOERRELSE / 2],
-    // Boblen over nålen og ikke oven på den.
-    popupAnchor: [0, -KORTNAAL_STOERRELSE / 2],
   });
 }
 

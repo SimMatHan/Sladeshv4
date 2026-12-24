@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { ConvexError } from "convex/values";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { BEACON_RADIUS_M } from "../../convex/beaconRules";
 import { DRINK_CATEGORIES } from "../../convex/constants";
 import {
   FELT_EMOJI_MAX,
@@ -12,10 +10,12 @@ import {
   MIN_AKTIVE_FELTER,
   STANDARDFELTER,
 } from "../../convex/straffehjulRules";
-import { fejltekst, genstande, klokken } from "../lib/visning";
+import { genstande, klokken } from "../lib/visning";
 import { Ark } from "./Ark";
 import { Avatar } from "./Avatar";
+import { Beacons } from "./Beacons";
 import { Faner } from "./Faner";
+import { useHandling } from "./useHandling";
 
 /**
  * Admin.
@@ -99,44 +99,6 @@ export function Admin({
       </div>
     </Ark>
   );
-}
-
-/**
- * En handling der kan fejle, med sin egen knap og sin egen fejlbesked.
- *
- * Hver admin-fane havde i den gamle app sin egen `useState`-trio af
- * arbejder/fejl/kvittering plus et `toast`-kald. Det er samlet her, så
- * fanerne kun beskriver HVAD der skal ske.
- */
-function useHandling() {
-  const [arbejder, setArbejder] = useState(false);
-  const [fejl, setFejl] = useState<string | undefined>();
-  const [kvittering, setKvittering] = useState<string | undefined>();
-
-  const koer = async (navn: string, handling: () => Promise<string>) => {
-    setArbejder(true);
-    setFejl(undefined);
-    setKvittering(undefined);
-    try {
-      const svar = await handling();
-      console.log("[Admin] handling gennemfoert", { handling: navn });
-      setKvittering(svar);
-    } catch (error) {
-      console.log("[Admin] handling fejlede", { handling: navn });
-      setFejl(fejltekst(error));
-    } finally {
-      setArbejder(false);
-    }
-  };
-
-  const besked =
-    fejl !== undefined ? (
-      <p className="fejl">{fejl}</p>
-    ) : kvittering !== undefined ? (
-      <p className="kvitteringstekst">{kvittering}</p>
-    ) : null;
-
-  return { arbejder, koer, besked };
 }
 
 /* ------------------------------------------------------------ drikkevarer */
@@ -949,184 +911,6 @@ function Kanaler() {
       {besked}
     </>
   );
-}
-
-/* ---------------------------------------------------------------- beacons */
-
-/**
- * Beacons.
- *
- * Den gamle app kaldte det "Stress Beacon" og lagde knappen i brugerfanen.
- * Her har den sin egen, fordi der også skal kunne slukkes igen —
- * `deaktiverBeacon` findes, og uden den kunne en beacon kun sættes op.
- */
-function Beacons({ channelId }: { channelId: Id<"kanaler"> | undefined }) {
-  const beacons = useQuery(
-    api.beacons.getBeacons,
-    channelId === undefined ? {} : { channelId },
-  );
-  const opret = useMutation(api.beacons.opretBeacon);
-  const deaktiver = useMutation(api.beacons.deaktiverBeacon);
-  const { arbejder, koer, besked } = useHandling();
-
-  const [sted, setSted] = useState("");
-  const [beskedtekst, setBeskedtekst] = useState("");
-  const [kunNaer, setKunNaer] = useState(false);
-
-  return (
-    <>
-      <div className="arkgruppe adminform">
-        <h3>Ny beacon her</h3>
-        <p className="hjaelp">
-          Kalder folk hen, hvor du står. Den er tændt i to timer. Går nogen ud
-          imens, får de den også.
-        </p>
-        <input
-          className="felt"
-          value={sted}
-          placeholder="Sted, fx Ballade"
-          onChange={(event) => setSted(event.target.value)}
-        />
-        <input
-          className="felt"
-          value={beskedtekst}
-          placeholder="Besked (valgfri)"
-          onChange={(event) => setBeskedtekst(event.target.value)}
-        />
-
-        <h3>Hvem skal have den?</h3>
-        <div className="chips">
-          <button
-            className="chip"
-            aria-pressed={!kunNaer}
-            onClick={() => setKunNaer(false)}
-          >
-            Alle, der er ude
-          </button>
-          <button
-            className="chip"
-            aria-pressed={kunNaer}
-            onClick={() => setKunNaer(true)}
-          >
-            Kun inden for {BEACON_RADIUS_M} m
-          </button>
-        </div>
-        {kunNaer && (
-          <p className="hjaelp">
-            Kun dem, hvis telefon har delt sin position den seneste time.
-          </p>
-        )}
-        <button
-          className="knap primaer"
-          disabled={arbejder}
-          onClick={() =>
-            void koer("opretBeacon", async () => {
-              const position = await findPosition();
-              const svar = await opret({
-                kunNaer,
-                lat: position.coords.latitude,
-                lng: position.coords.longitude,
-                ...(sted.trim().length > 0
-                  ? { title: sted.trim(), venue: sted.trim() }
-                  : {}),
-                ...(beskedtekst.trim().length > 0 ? { message: beskedtekst.trim() } : {}),
-                ...(channelId !== undefined ? { channelId } : {}),
-              });
-              setSted("");
-              setBeskedtekst("");
-              return beaconSvar(svar, kunNaer);
-            })
-          }
-        >
-          Aktivér beacon
-        </button>
-      </div>
-
-      <div className="arkgruppe">
-        <h3>Aktive beacons</h3>
-        {beacons === undefined ? (
-          <p className="midtstillet">Henter …</p>
-        ) : beacons.length === 0 ? (
-          <p className="hjaelp">Ingen aktive beacons.</p>
-        ) : (
-          <div className="adminliste">
-            {beacons.map((beacon) => (
-              <div key={beacon._id} className="adminraekke">
-                <span className="adminnavn">
-                  📍 {beacon.title ?? beacon.venue ?? "Beacon"}
-                  <span className="hjaelp"> · {klokken(beacon.createdAt)}</span>
-                </span>
-                <button
-                  className="knap fare"
-                  disabled={arbejder}
-                  onClick={() =>
-                    void koer("deaktiverBeacon", async () => {
-                      await deaktiver({ beaconId: beacon._id });
-                      return "Beaconen er slukket.";
-                    })
-                  }
-                >
-                  Sluk
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {besked}
-    </>
-  );
-}
-
-/** Hvem fik den? Et "aktiv" alene sagde ikke, om nogen hørte den. */
-function beaconSvar(
-  { naaet, udenPush }: { naaet: number; udenPush: number },
-  kunNaer: boolean,
-): string {
-  if (naaet + udenPush === 0) {
-    return kunNaer
-      ? "Beaconen er tændt. Ingen i nærheden endnu, men kommer nogen tættere på, får de den."
-      : "Beaconen er tændt. Ingen andre er ude endnu, men går nogen ud, får de den.";
-  }
-  const andre =
-    udenPush === 0
-      ? ""
-      : ` ${udenPush} har ikke notifikationer slået til og ser den i appen.`;
-  return `Beaconen er tændt. ${naaet} får besked på telefonen nu.${andre}`;
-}
-
-/**
- * Hvor telefonen er lige nu, til at sætte en beacon.
- *
- * Først præcist, så groft. GPS'en når tit ikke igennem inde på en bar, og et
- * punkt nogle meter ved siden af er bedre end ingen beacon.
- */
-async function findPosition(): Promise<GeolocationPosition> {
-  const spoerg = (noejagtig: boolean) =>
-    new Promise<GeolocationPosition>((klar, fejl) =>
-      navigator.geolocation.getCurrentPosition(klar, fejl, {
-        enableHighAccuracy: noejagtig,
-        maximumAge: 30_000,
-        timeout: 10_000,
-      }),
-    );
-
-  try {
-    return await spoerg(true);
-  } catch {
-    try {
-      return await spoerg(false);
-    } catch (fejl) {
-      throw new ConvexError({
-        code: "INGEN_POSITION",
-        message:
-          (fejl as GeolocationPositionError).code === 1
-            ? "Appen må ikke se din position. Giv den lov i telefonens indstillinger, og prøv igen."
-            : "Telefonen kan ikke finde din position lige nu. Prøv igen ved et vindue eller udenfor.",
-      });
-    }
-  }
 }
 
 /* --------------------------------------------------------------- oversigt */

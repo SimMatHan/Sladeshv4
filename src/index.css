@@ -5412,7 +5412,6 @@ p.dagliste {
   position: absolute;
   z-index: 1;
   left: var(--luft-3);
-  border-radius: var(--radius-rund);
   font-size: var(--tekst-s);
 }
 
@@ -5425,14 +5424,39 @@ p.dagliste {
   pointer-events: none;
 }
 
+/* Hævet over OpenStreetMaps linje, som skal kunne læses. */
 .kortvaerktoej {
-  top: calc(max(var(--kort-hoejde), var(--kort-min-hoejde)) - var(--tryk) - var(--luft-3));
+  top: calc(max(var(--kort-hoejde), var(--kort-min-hoejde)) - var(--tryk) - var(--luft-5));
+  right: var(--luft-3);
   display: flex;
+  justify-content: space-between;
+  gap: var(--luft-2);
+  /* Kortet skal kunne trækkes imellem knapperne. */
+  pointer-events: none;
+}
+
+.kortvaerktoej > div {
+  display: flex;
+  border-radius: var(--radius-rund);
+  pointer-events: auto;
+}
+
+/* Beaconen, mens den bliver sat. Den står stille, og kortet flyttes under den. */
+.kortsigte {
+  position: absolute;
+  z-index: 1;
+  top: calc(max(var(--kort-hoejde), var(--kort-min-hoejde)) / 2);
+  left: 50%;
+  width: var(--tryk);
+  height: var(--tryk);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .kortvaerktoej button {
   min-height: var(--tryk);
-  padding: 0 var(--luft-4);
+  padding: 0 var(--luft-3);
+  white-space: nowrap;
   font-weight: var(--vaegt-medium);
 }
 
@@ -5853,6 +5877,11 @@ p.dagliste {
   display: flex;
   flex-direction: column;
   gap: var(--luft-3);
+}
+
+/* Formularen har `gap` og ejer selv al luft. */
+.adminform > p {
+  margin: 0;
 }
 
 .adminform > h3 {
