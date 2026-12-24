@@ -84,15 +84,21 @@ aldrig teksten. Ellers kunne et citat overleve, at den oprindelige blev slettet.
 
 | Funktion | Type | Bemærkning |
 |---|---|---|
-| `beacons.opretBeacon` | mutation | **Admin only.** Defaults ordret fra `createStressSignal`. |
-| `beacons.getBeacons` | query | Aktive til alle Kanalens medlemmer, inaktive kun til admins. |
+| `beacons.opretBeacon` | mutation | **Admin only.** Sender med det samme og svarer med, hvor mange der fik den. |
+| `beacons.getBeacons` | query | De aktive, til Kanalens medlemmer. Uden `notifiedUsers`. |
 | `beacons.deaktiverBeacon` | mutation | Admin only. Idempotent. |
 | `beacons.evaluerBeacons` | internalMutation | Cron hvert 5. minut. |
 
-Reglerne er uændrede fra Cloud Functionen: radius 50 m som default, højst 6
-varslingsrunder, levetid 2 timer, positioner ældre end 15 minutter tæller
-ikke, opretteren varsles aldrig om sin egen beacon, og hver bruger varsles
-højst én gang per beacon.
+**En beacon betyder "kom herhen".** Den går til alle i Kanalen, der er ude i
+aften, i det øjeblik den aktiveres. Cron-jobbet fanger dem, der går ud senere.
+Den er tændt i 2 timer, opretteren får den ikke selv, og hver får den én gang.
+Admin får at vide, hvor mange der fik den, og alle ser den som en bjælke i appen.
+
+Reglerne kom oprindeligt fra Cloud Functionen: 50 m radius, positioner højst 15
+minutter gamle, højst 6 runder, og første besked ved næste cron-kørsel. Telefonen
+sender kun positionen, når man logger eller har kortet åbent, så i praksis fik
+ingen noget. "Kun i nærheden" kan stadig vælges (`kunNaer`): 500 m og en time.
+Loftet på 6 runder er væk, for det slukkede bare beaconen, når den sjette gik ud.
 
 **Oprettelse er nu en serverregel.** Det var admin-only i praksis også før —
 admin-portalen og kortets admin-tilstand var de eneste to skriveveje — men
@@ -111,12 +117,8 @@ følges af sit eget tidsstempel.
 **Beacons kan bindes til en Kanal.** `beacons.channelId` fandtes i schemaet
 fra fase 1, men blev aldrig brugt. Er den sat, gælder beaconen kun Kanalens
 medlemmer — både når der varsles, og når kortet henter dem. `isAdmin` styrer
-kun om *slukkede* beacons er med i svaret, ikke om man må se på tværs af
-Kanaler; admins slipper bevidst ikke uden om kanalspærren, jf.
+ikke, om man må se på tværs af Kanaler; admins slipper bevidst ikke uden om kanalspærren, jf.
 `convex/identity.ts`.
-
-**Sidste runde slukker med det samme.** Før blev den 6. runde skrevet, og
-beaconen først slukket ved næste kørsel 5 minutter senere.
 
 **`lastLocation` er væk.** Legacy-felt, indgår ikke i Convex-schemaet.
 
@@ -138,28 +140,10 @@ indcheckede brugere på tværs af Kanaler; uden index ville den scanne hele
 
 ---
 
-## 3. Det der IKKE er bygget: selve leveringen
+## 3. Leveringen
 
-Push-notifikationer gik gennem Web Push og collectionen `pushSubscriptions`,
-som bevidst ligger uden for migreringens afgrænsning
-(`docs/eksisterende-datamodel.md`, afsnit 7.6). Der er derfor **ingen
-levering** i denne fase.
-
-Det der ER bygget, er hele **udvælgelsen** — den del hvor reglerne bor:
-
-- `messages.getVarslingsmodtagere` → Kanalens medlemmer minus afsenderen,
-  minus dem der har chatten åben.
-- `beacons.evaluerBeacons` → returnerer per beacon en titel, en tekst og en
-  liste af modtagere.
-
-Begge steder er der ét sted at koble en leveringskanal på, den dag der er en.
-Teksterne er ordret fra det gamle repo, inklusive emojis — brugerne kender
-dem.
-
-Bemærk at `evaluerBeacons` **markerer** modtagerne i `notifiedUsers`, selvom
-intet sendes. Det er med vilje: alternativet ville få alle til at blive
-varslet på én gang, den dag levering kobles på. I praksis er der ingen
-forskel, fordi enhver beacon slukkes efter to timer.
+Bygget. Både chat og beacons går gennem `push.sendTilBrugere`; hvem der får hvad,
+og hvor et tryk fører hen, står i `docs/notifikationer.md`.
 
 ---
 
@@ -168,7 +152,7 @@ forskel, fordi enhver beacon slukkes efter to timer.
 **`npm run test:logic`** (kræver intet deployment) dækker de rene regler:
 tekstvalidering, ulæst-detektionens grænsetilfælde, oprydningsgrænsen,
 Haversine mod kendte afstande, positionsopslagets forrang, forældelse, udløb,
-runder, titel-fallbacks og rækkefølgen af varslingsspærrerne.
+titel-fallbacks og rækkefølgen af varslingsspærrerne.
 
 **`npm run smoke-test`** dækker resten mod dev-deploymentet: adgangskontrol
 begge veje, snapshots, ulæst-status, tilstedeværelses-signalet, beacon-

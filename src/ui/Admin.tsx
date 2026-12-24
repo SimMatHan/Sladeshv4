@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { BEACON_RADIUS_M } from "../../convex/beaconRules";
 import { DRINK_CATEGORIES } from "../../convex/constants";
 import {
   FELT_EMOJI_MAX,
@@ -969,31 +971,15 @@ function Beacons({ channelId }: { channelId: Id<"kanaler"> | undefined }) {
 
   const [sted, setSted] = useState("");
   const [beskedtekst, setBeskedtekst] = useState("");
-
-  /**
-   * Positionen tages fra telefonen, ligesom i den gamle app.
-   *
-   * `getCurrentPosition` er callback-baseret, så den pakkes i et løfte —
-   * ellers kunne fejlen ikke fanges af `koer` sammen med selve mutationen.
-   */
-  const hentPosition = () =>
-    new Promise<GeolocationPosition>((klar, fejl) => {
-      if (navigator.geolocation === undefined) {
-        fejl(new Error("Din browser kan ikke oplyse din position."));
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(klar, fejl, {
-        enableHighAccuracy: true,
-        timeout: 10000,
-      });
-    });
+  const [kunNaer, setKunNaer] = useState(false);
 
   return (
     <>
       <div className="arkgruppe adminform">
         <h3>Ny beacon her</h3>
         <p className="hjaelp">
-          Beaconen placeres på din nuværende position.
+          Kalder folk hen, hvor du står. Den er tændt i to timer. Går nogen ud
+          imens, får de den også.
         </p>
         <input
           className="felt"
@@ -1007,13 +993,37 @@ function Beacons({ channelId }: { channelId: Id<"kanaler"> | undefined }) {
           placeholder="Besked (valgfri)"
           onChange={(event) => setBeskedtekst(event.target.value)}
         />
+
+        <h3>Hvem skal have den?</h3>
+        <div className="chips">
+          <button
+            className="chip"
+            aria-pressed={!kunNaer}
+            onClick={() => setKunNaer(false)}
+          >
+            Alle, der er ude
+          </button>
+          <button
+            className="chip"
+            aria-pressed={kunNaer}
+            onClick={() => setKunNaer(true)}
+          >
+            Kun inden for {BEACON_RADIUS_M} m
+          </button>
+        </div>
+        {kunNaer && (
+          <p className="hjaelp">
+            Kun dem, hvis telefon har delt sin position den seneste time.
+          </p>
+        )}
         <button
           className="knap primaer"
           disabled={arbejder}
           onClick={() =>
             void koer("opretBeacon", async () => {
-              const position = await hentPosition();
-              await opret({
+              const position = await findPosition();
+              const svar = await opret({
+                kunNaer,
                 lat: position.coords.latitude,
                 lng: position.coords.longitude,
                 ...(sted.trim().length > 0
@@ -1024,7 +1034,7 @@ function Beacons({ channelId }: { channelId: Id<"kanaler"> | undefined }) {
               });
               setSted("");
               setBeskedtekst("");
-              return "Beaconen er aktiv.";
+              return beaconSvar(svar, kunNaer);
             })
           }
         >
@@ -1067,6 +1077,56 @@ function Beacons({ channelId }: { channelId: Id<"kanaler"> | undefined }) {
       {besked}
     </>
   );
+}
+
+/** Hvem fik den? Et "aktiv" alene sagde ikke, om nogen hørte den. */
+function beaconSvar(
+  { naaet, udenPush }: { naaet: number; udenPush: number },
+  kunNaer: boolean,
+): string {
+  if (naaet + udenPush === 0) {
+    return kunNaer
+      ? "Beaconen er tændt. Ingen i nærheden endnu, men kommer nogen tættere på, får de den."
+      : "Beaconen er tændt. Ingen andre er ude endnu, men går nogen ud, får de den.";
+  }
+  const andre =
+    udenPush === 0
+      ? ""
+      : ` ${udenPush} har ikke notifikationer slået til og ser den i appen.`;
+  return `Beaconen er tændt. ${naaet} får besked på telefonen nu.${andre}`;
+}
+
+/**
+ * Hvor telefonen er lige nu, til at sætte en beacon.
+ *
+ * Først præcist, så groft. GPS'en når tit ikke igennem inde på en bar, og et
+ * punkt nogle meter ved siden af er bedre end ingen beacon.
+ */
+async function findPosition(): Promise<GeolocationPosition> {
+  const spoerg = (noejagtig: boolean) =>
+    new Promise<GeolocationPosition>((klar, fejl) =>
+      navigator.geolocation.getCurrentPosition(klar, fejl, {
+        enableHighAccuracy: noejagtig,
+        maximumAge: 30_000,
+        timeout: 10_000,
+      }),
+    );
+
+  try {
+    return await spoerg(true);
+  } catch {
+    try {
+      return await spoerg(false);
+    } catch (fejl) {
+      throw new ConvexError({
+        code: "INGEN_POSITION",
+        message:
+          (fejl as GeolocationPositionError).code === 1
+            ? "Appen må ikke se din position. Giv den lov i telefonens indstillinger, og prøv igen."
+            : "Telefonen kan ikke finde din position lige nu. Prøv igen ved et vindue eller udenfor.",
+      });
+    }
+  }
 }
 
 /* --------------------------------------------------------------- oversigt */

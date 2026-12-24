@@ -29,6 +29,7 @@ import {
 import { fejltekst } from "./lib/visning";
 import { Avisbjaelke } from "./ui/Aftenavis";
 import { AchievementOplaasning } from "./ui/AchievementOplaasning";
+import { Beaconbjaelke } from "./ui/Beaconbjaelke";
 import { Broadcastbjaelke } from "./ui/Broadcastbjaelke";
 import { Chat } from "./ui/Chat";
 import { Duelresultat, type Duel } from "./ui/Duelresultat";
@@ -303,6 +304,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   // det, man åbner appen for at se efter en genstand.
   const [fane, setFane] = useState<Fane>("mig");
   const [visning, setVisning] = useState<Visning>("stilling");
+  /** Den beacon, kortet skal lægge sig over. */
+  const [kortBeacon, setKortBeacon] = useState<string | undefined>();
   const [logAabent, setLogAabent] = useState(false);
   const [kanalAabent, setKanalAabent] = useState(false);
   const [hjulAabent, setHjulAabent] = useState(false);
@@ -501,6 +504,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const skiftVisning = (ny: Visning) => {
     window.scrollTo(0, 0);
     setVisning(ny);
+    setKortBeacon(undefined);
   };
   const skiftFane = (ny: Fane) => {
     window.scrollTo(0, 0);
@@ -544,6 +548,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     if (maal.sted === "sladesh") setMinimeret(false);
     skiftFane("kanal");
     skiftVisning(maal.sted === "sladesh" ? "stilling" : maal.sted);
+    setKortBeacon(maal.beacon);
     // Stod man allerede i chatten, tegnes den ikke forfra og ruller ikke selv.
     if (maal.sted === "chat") {
       window.scrollTo(0, document.documentElement.scrollHeight);
@@ -666,6 +671,17 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
       <main className={fane === "mig" ? "indhold glasrum" : "indhold"}>
         <Forbindelse />
         <Broadcastbjaelke />
+        {/* Ikke på kortet: dér er den selv. */}
+        {channelId !== undefined && !(fane === "kanal" && visning === "kort") && (
+          <Beaconbjaelke
+            channelId={channelId}
+            onVis={(beaconId) => {
+              skiftFane("kanal");
+              skiftVisning("kort");
+              setKortBeacon(beaconId);
+            }}
+          />
+        )}
         {/* Under broadcasten: admins besked gælder nu, opfordringerne kan
             vente de to sekunder.
 
@@ -761,7 +777,11 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
                 />
               ) : (
                 <Suspense fallback={<p className="midtstillet">Henter kortet …</p>}>
-                  <Kort channelId={channelId} onVaelgPerson={setValgtPerson} />
+                  <Kort
+                    channelId={channelId}
+                    beaconId={kortBeacon}
+                    onVaelgPerson={setValgtPerson}
+                  />
                 </Suspense>
               )}
             </div>

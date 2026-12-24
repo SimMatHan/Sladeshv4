@@ -23,11 +23,14 @@ export type Pushmaal = {
   sted: Pushsted;
   /** Kanalen, det handler om. Uden den er det den, man allerede står i. */
   kanal?: string;
+  /** Den beacon, kortet skal vise. */
+  beacon?: string;
 };
 
-export function pushUrl(sted: Pushsted, kanal?: string): string {
+export function pushUrl(sted: Pushsted, kanal?: string, beacon?: string): string {
   const felter = new URLSearchParams({ til: sted });
   if (kanal !== undefined) felter.set("kanal", kanal);
+  if (beacon !== undefined) felter.set("beacon", beacon);
   return `/?${felter}`;
 }
 
@@ -43,5 +46,9 @@ export function laesPushUrl(url: string): Pushmaal | undefined {
   const felter = new URLSearchParams(url.slice(start));
   const sted = PUSH_STEDER.find((kendt) => kendt === felter.get("til"));
   if (sted === undefined) return undefined;
-  return { sted, kanal: felter.get("kanal") ?? undefined };
+  return {
+    sted,
+    kanal: felter.get("kanal") ?? undefined,
+    beacon: felter.get("beacon") ?? undefined,
+  };
 }

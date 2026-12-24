@@ -184,7 +184,10 @@ skal testes for sig senere.
 - [ ] Ulæst-prikken kommer på Chat-fanen, når en anden skriver, og går væk,
       når du har set beskeden.
 - [ ] **Kort:** aktive beacons vises. Åbn en, og se hvad den siger.
-- [ ] Opret en beacon fra Admin → Beacons, og se den dukke op på kortet.
+- [ ] Opret en beacon fra Admin → Beacons. Admin skriver, hvor mange der fik den,
+      og en anden, der er ude, får en notifikation med det samme. Et tryk på den
+      åbner kortet lige over beaconen.
+- [ ] En, der ikke har notifikationer, ser beaconen som en bjælke i appen.
 - [ ] **Sladesh:** send en fra et personkort. Modtageren får bjælken
       "🍺 … har sladeshet dig" med et ur, der tæller ned.
 - [ ] Afsenderen ser "Venter på at … gennemfører".

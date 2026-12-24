@@ -478,8 +478,6 @@ Der skal stå **én** variabel: `VITE_FIREBASE_PROJECT_ID`.
 - **Stram CSP'en.** Den kører som `Report-Only` og blokerer derfor ingenting.
   Når appen har været brugt igennem uden violations i konsollen, omdøbes
   nøglen i `vercel.json` til `Content-Security-Policy`. Se afsnit 4.
-- **Levering af push-varslinger.** Udvælgelsen er bygget og testet
-  (`docs/beskeder-og-beacons.md`, afsnit 3); selve kanalen mangler.
 - **Holdbar skrivekø.** Convex' kø ligger i hukommelsen. Lukkes appen, mens en
   logning stadig venter på dækning, er den væk. Se `docs/offline.md`, afsnit 3.
 

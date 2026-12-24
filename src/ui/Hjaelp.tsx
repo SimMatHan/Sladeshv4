@@ -161,6 +161,10 @@ function SaadanVirkerDet() {
           længe siden det er. Positionen opdateres kun, når man logger eller har
           kortet åbent.
         </p>
+        <p className="hjaelp">
+          🚨 er en Stress Beacon: en admin kalder folk hen til et sted. Er du ude,
+          får du besked, og den bliver stående på kortet i to timer.
+        </p>
       </div>
 
       <div className="arkgruppe">
