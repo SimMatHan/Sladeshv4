@@ -245,6 +245,9 @@
   /* Tallet på Mig, og hvor langt overfladen kan flytte sig under det. */
   --talhoejde: clamp(132px, 25dvh, 212px);
   --stigning: clamp(28px, 9dvh, 80px);
+  /* Luften over profilen, når glasset er fuldt. Skummet står i den. Aldrig mere
+     end glasset kan give fra i bunden. */
+  --skumplads: min(40px, var(--stigning));
 
   /* -------------------------------------------------------- bevægelse */
 
@@ -3446,6 +3449,52 @@ p.midtstillet::before {
 .flydende {
   transform: translateY(var(--synk));
   transition: transform 900ms var(--kurve);
+}
+
+/*
+ * FULD: øllen når toppen, og alt på siden står i den.
+ *
+ * Profilen og tallet rykker ned, så skummet får sin egen plads og aldrig går hen
+ * over tekst. Glasset giver det samme fra i bunden, så resten af siden står
+ * stille. `--op` er afstanden fra glasset til toppen, målt i Glasset.tsx.
+ */
+.glasrum,
+.glasset {
+  transition: padding 1200ms var(--kurve);
+}
+
+.glasrum:has(.fuld) {
+  padding-top: var(--skumplads);
+}
+
+.glasset.fuld {
+  padding-bottom: calc(var(--stigning) - var(--skumplads));
+}
+
+.fuld .vaeske {
+  height: 400dvh;
+  transform: translateY(calc(-34px - var(--talhoejde) - var(--op, 0px)));
+  transition-duration: 1800ms;
+}
+
+/* Skummet ville slå op midt i øllen. */
+.fuld .plask {
+  display: none;
+}
+
+/* Blækket skifter, når øllen når det: tallet først og profilen til sidst. */
+.fuld .glastal {
+  color: var(--vaeske-tekst);
+  transition: color 200ms 150ms;
+}
+
+.glasrum:has(.fuld) :is(.navn, .undernavn, .aftentitel, .profilhandling) {
+  color: var(--vaeske-tekst);
+  transition: color 200ms 350ms;
+}
+
+.glasrum:has(.fuld) .profilhandling:active {
+  background: var(--vaeske-dyb);
 }
 
 /*
