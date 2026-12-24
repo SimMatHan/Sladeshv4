@@ -181,6 +181,8 @@ længe ikke ender med ti pip på én gang.
 | Beacon | Kortet |
 | Broadcast og de to påmindelser | Mig |
 
+Et tryk på én notifikation fjerner også resten af appens notifikationer.
+
 Er appen åben, skifter den skærm uden at genindlæse. Er den lukket, åbnes den
 med adressen. Kommer notifikationen fra en anden af ens Kanaler, skiftes der til
 den først. Vejen er `scripts/sw-skabelon.js` → `src/lib/notifikationsmaal.ts` →

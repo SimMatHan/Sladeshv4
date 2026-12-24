@@ -184,6 +184,15 @@ self.addEventListener("notificationclick", (event) => {
   // Notifikationer fra før `url` fandtes, har ingen.
   const url = event.notification.data?.url ?? "/";
 
+  // Resten ryddes også. Man er i appen nu, og fire gamle notifikationer på
+  // låseskærmen siger ikke noget, den ikke selv viser. For sig selv og ikke
+  // først: telefonen lader kun appen åbne lige efter trykket.
+  event.waitUntil(
+    self.registration.getNotifications().then((resten) => {
+      for (const notifikation of resten) notifikation.close();
+    }),
+  );
+
   event.waitUntil(
     (async () => {
       const [aaben] = await self.clients.matchAll({
