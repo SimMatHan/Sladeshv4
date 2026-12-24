@@ -33,6 +33,7 @@ import { Fejlgraense } from "./ui/Fejlgraense";
 import { HjulIkon, KanalIkon, MigIkon, PlusIkon, SkiftIkon } from "./ui/Ikoner";
 import { Sideundertekst } from "./ui/Sideundertekst";
 import { Forbindelse } from "./ui/Forbindelse";
+import { startHaptik } from "./ui/haptik";
 import { Historik } from "./ui/Historik";
 import { Kanaltema } from "./ui/Kanaltema";
 import { KanalVaelger } from "./ui/KanalVaelger";
@@ -83,6 +84,9 @@ type Visning = "stilling" | "chat" | "kort" | "historik";
 const KVITTERING_MS = 6000;
 
 export default function App() {
+  // Tænder for `data-tik` på hele siden, også login og ark. Se haptik.ts.
+  useEffect(startHaptik, []);
+
   return (
     <>
       {/*
@@ -724,6 +728,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         <div className="navpille glas" data-fane={fane}>
           <button
             className="navknap"
+            data-tik
             aria-current={fane === "mig" ? "page" : undefined}
             onClick={() => skiftFane("mig")}
           >
@@ -735,6 +740,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
 
           <button
             className="navknap"
+            data-tik
             aria-current={fane === "kanal" ? "page" : undefined}
             onClick={() => skiftFane("kanal")}
           >
@@ -747,6 +753,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
 
         <button
           className="logknap"
+          data-tik
           aria-label="Log en genstand"
           onClick={() => setLogAabent(true)}
         >
@@ -918,7 +925,7 @@ function Kvittering({
         )}
       </span>
       {fejl === undefined && (logId !== undefined || onFortryd !== undefined) && (
-        <button disabled={arbejder} onClick={() => void fortryd()}>
+        <button data-tik disabled={arbejder} onClick={() => void fortryd()}>
           Fortryd
         </button>
       )}

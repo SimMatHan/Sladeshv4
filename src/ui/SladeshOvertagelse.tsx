@@ -68,7 +68,7 @@ export function SladeshOvertagelse({
    * Tom afhængighedsliste, altså KUN ved montering. Overtagelsen monteres i
    * det øjeblik, udfordringen lander (se `jegErModtager` i App.tsx), og
    * afmonteres når man minimerer — så ét stød per gang, ikke ét per
-   * fasetryk. Kun Android; se haptik.ts.
+   * fasetryk. Tavs på nye iPhones; se haptik.ts.
    */
   useEffect(() => {
     slag();
@@ -291,6 +291,7 @@ export function SladeshOvertagelse({
           </>
         ) : (
           <>
+            {/* Uden `data-tik`: den åbner kameraet. Se haptik.ts. */}
             {trin !== undefined && (
               <button
                 className="knap primaer"

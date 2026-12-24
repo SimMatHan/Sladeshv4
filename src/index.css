@@ -657,6 +657,45 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/*
+ * Fladen, der giver en iPhone sit stød. Se haptik.ts.
+ *
+ * `:where` vejer ingenting: en knap, der selv er `absolute` eller `fixed`,
+ * bliver ved med at være det.
+ */
+:where([data-tik]) {
+  position: relative;
+}
+
+.tikflade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* En knap, der er slået fra, må ikke svare. */
+:disabled > .tikflade {
+  pointer-events: none;
+}
+
+/* `visibility` og ikke `display`: kontakten skal findes for at kunne slå. */
+.tikkontakt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tikflade {
+    pointer-events: none;
+  }
+}
+
 input {
   font: inherit;
   color: inherit;

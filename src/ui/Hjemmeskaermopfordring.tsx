@@ -6,7 +6,6 @@ import {
   type Hjemmeskaermplatform,
 } from "./hjemmeskaermregler";
 import { useHjemmeskaerm } from "./useHjemmeskaerm";
-import { tik } from "./haptik";
 
 /**
  * "Læg den på hjemmeskærmen" — bjælken, der fortæller at det kan lade sig
@@ -62,20 +61,16 @@ export function Hjemmeskaermopfordring() {
           {installer !== undefined ? (
             <button
               className="knap primaer"
-              onClick={() => {
-                tik();
-                installer();
-              }}
+              data-tik
+              onClick={installer}
             >
               Installér
             </button>
           ) : (
             <button
               className="knap primaer"
-              onClick={() => {
-                tik();
-                setAabent(true);
-              }}
+              data-tik
+              onClick={() => setAabent(true)}
             >
               Vis hvordan
             </button>

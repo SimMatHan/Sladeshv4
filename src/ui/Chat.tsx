@@ -234,6 +234,7 @@ export function Chat({
         />
         <button
           className="sendknap"
+          data-tik
           type="submit"
           disabled={tekst.trim().length === 0}
           aria-label="Send"

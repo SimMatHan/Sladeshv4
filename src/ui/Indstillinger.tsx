@@ -108,6 +108,7 @@ export function Indstillinger({
 
         <button
           className="knap"
+          data-tik
           aria-pressed={promilleTil}
           onClick={() => setPromilleTil(!promilleTil)}
         >
@@ -133,6 +134,7 @@ export function Indstillinger({
                 <button
                   key={id}
                   className="segment"
+                  data-tik
                   aria-selected={koen === id}
                   onClick={() => setKoen(id)}
                 >
@@ -174,6 +176,7 @@ export function Indstillinger({
         {((ugemt && !manglerNoget) || (gemt && promilleTil)) && (
           <button
             className="knap primaer"
+            data-tik
             disabled={arbejder || profil.displayName.trim().length === 0}
             onClick={() => void gem()}
           >
@@ -232,6 +235,7 @@ export function Indstillinger({
       <div className="arkgruppe">
         <button
           className="knap primaer"
+          data-tik
           disabled={arbejder || profil.displayName.trim().length === 0}
           onClick={() => void gem()}
         >

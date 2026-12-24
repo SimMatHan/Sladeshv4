@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DRINK_CATEGORIES } from "../../convex/constants";
 import { holdTabInde } from "./fokus";
-import { dunk, slag, tik } from "./haptik";
+import { dunk, slag } from "./haptik";
 import {
   kandidater,
   rullepause,
@@ -108,7 +108,7 @@ export function Tilfaeldig({
         harLogget.current = true;
         onValgt(vinder);
       }
-      // "Du skal handle NU" — se haptik.ts. Kun Android.
+      // "Du skal handle NU" — se haptik.ts.
       slag();
     };
 
@@ -187,10 +187,8 @@ export function Tilfaeldig({
             {harKandidater && (
               <button
                 className="knap primaer"
-                onClick={() => {
-                  tik();
-                  setRuller(true);
-                }}
+                data-tik
+                onClick={() => setRuller(true)}
               >
                 Rul
               </button>

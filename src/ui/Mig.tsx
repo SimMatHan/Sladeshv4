@@ -321,6 +321,7 @@ export function Mig({
 
             <button
               className="knap fare"
+              data-tik
               disabled={arbejder}
               onClick={() => void nulstil()}
             >
@@ -610,9 +611,6 @@ function Hero({
   const skift = (ny: Talvalg) => {
     if (ny === valg) return;
     setValg(ny);
-    // Kvitteringen for et valg, man har taget med fingeren. Gør intet på
-    // iOS — se haptik.ts.
-    tik();
   };
 
   /** Et skridt til siden. Standser i enderne frem for at rulle rundt: en
@@ -621,6 +619,8 @@ function Hero({
     const i = TALRAEKKEFOELGE.indexOf(valg) + retning;
     if (i < 0 || i >= TALRAEKKEFOELGE.length) return;
     skift(TALRAEKKEFOELGE[i]);
+    // Et swipe har ingen knap at sætte `data-tik` på. Det har fanerne.
+    tik();
   };
 
   const felter: Record<

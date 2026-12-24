@@ -9,7 +9,6 @@ import { vaegtForGenstand } from "../lib/optimistisk";
 import { useLogDrink } from "../lib/optimistiskeKald";
 import { Ark } from "./Ark";
 import { Faner } from "./Faner";
-import { tik } from "./haptik";
 import { PlusIkon } from "./Ikoner";
 import { Tilfaeldig } from "./Tilfaeldig";
 import { hentPosition, kendtPosition } from "./position";
@@ -158,14 +157,12 @@ export function LogArk({
    * Uden dækning fejler kaldet ikke — Convex lægger mutationen i kø og sender
    * den, når der er hul igennem. Den optimistiske +1 bliver stående så længe.
    */
+  // Knapperne har `data-tik`: telefonen kvitterer, INDEN serveren gør. Arket
+  // lukker på trykket, og et lille stød er den eneste bekræftelse, man får med
+  // telefonen løftet halvvejs ned i lommen igen.
   const log = (categoryId: string, variationName: string) => {
     if (harLogget.current || performance.now() - aabnet < DOBBELTTRYK_MS) return;
     harLogget.current = true;
-
-    // Telefonen kvitterer, INDEN serveren gør. Arket lukker på trykket, og
-    // et lille stød er den eneste bekræftelse, man får med telefonen løftet
-    // halvvejs ned i lommen igen. Kun Android — se haptik.ts.
-    tik();
 
     // Har vi ALLEREDE et friskt fix, kommer det med i samme kald og skrives
     // i samme transaktion som check-in'et. Det er ét kald i stedet for to,
@@ -243,10 +240,8 @@ export function LogArk({
           <button
             className="hjulknap"
             disabled={(katalog ?? []).length === 0}
-            onClick={() => {
-              tik();
-              setHjulAabent(true);
-            }}
+            data-tik
+            onClick={() => setHjulAabent(true)}
           >
             <span aria-hidden="true">🎲</span>
             Tilfældig
@@ -272,6 +267,7 @@ export function LogArk({
                   <button
                     key={`${variant.categoryId}::${variant.name}`}
                     className="chip"
+                    data-tik
                     onClick={() => log(variant.categoryId, variant.name)}
                   >
                     {/* Kategorien står med, fordi listen er flad: uden den
@@ -309,6 +305,7 @@ export function LogArk({
                       <button
                         key={navn}
                         className="chip stor"
+                        data-tik
                         onClick={() => log(aktivKategori, navn)}
                       >
                         {navn}
@@ -383,6 +380,7 @@ function Samme({
             <button
               key={`${vane.categoryId}::${vane.variationName}`}
               className="chip"
+              data-tik
               onClick={() => onLog(vane.categoryId, vane.variationName)}
             >
               <span className="emoji">{emojiFor(vane.categoryId)}</span>
@@ -394,6 +392,7 @@ function Samme({
 
       <button
         className="igen"
+        data-tik
         onClick={() => onLog(sidste.categoryId, sidste.variationName)}
       >
         <span className="igenemoji" aria-hidden="true">

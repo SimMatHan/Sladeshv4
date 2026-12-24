@@ -459,6 +459,7 @@ function SendSladesh({
     <div className="sendsladesh">
       <button
         className="knap primaer"
+        data-tik
         disabled={spaerre !== undefined}
         onClick={onSend}
       >

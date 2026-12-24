@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { HjulFelt } from "../../convex/straffehjul";
 import { MIN_AKTIVE_FELTER } from "../../convex/straffehjulRules";
 import { Ark } from "./Ark";
-import { dunk, slag, tik } from "./haptik";
+import { dunk, slag } from "./haptik";
 import { farveindeks, linjer, slutvinkel, vaelgPlads } from "./straffehjulValg";
 
 /**
@@ -85,7 +85,6 @@ export function Straffehjul({ onLuk }: { onLuk: () => void }) {
 
   const drej = () => {
     if (felter.length < MIN_AKTIVE_FELTER) return;
-    tik();
 
     const plads = vaelgPlads(felter.length);
     const vinder = felter[plads];
@@ -171,7 +170,12 @@ export function Straffehjul({ onLuk }: { onLuk: () => void }) {
             )}
           </div>
 
-          <button className="knap primaer" disabled={!kanDreje} onClick={drej}>
+          <button
+            className="knap primaer"
+            data-tik
+            disabled={!kanDreje}
+            onClick={drej}
+          >
             {tilstand.slags === "landet" ? "Drej igen" : "Drej"}
           </button>
         </div>

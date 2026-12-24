@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { findAchievement } from "../../convex/achievementRules";
+import { dunk } from "./haptik";
 import { Maerkebillede } from "./Maerkebillede";
 
 /**
@@ -46,6 +47,11 @@ export function AchievementOplaasning({
   // gentegnede — og fejringen ville i praksis aldrig lukke sig selv.
   const luk = useRef(onLuk);
   luk.current = onLuk;
+
+  const findes = def !== undefined;
+  useEffect(() => {
+    if (findes) dunk();
+  }, [achievementId, findes]);
 
   useEffect(() => {
     const timer = setTimeout(() => luk.current(), VIS_MS);
