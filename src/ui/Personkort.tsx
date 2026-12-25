@@ -89,6 +89,7 @@ export function Personkort({
     <Ark titel={bruger.displayName} onLuk={onLuk}>
       <div className="profiltop">
         <Avatar
+          userId={userId}
           emoji={bruger.emoji}
           navn={bruger.displayName}
           farve={bruger.avatarColor}

@@ -8,6 +8,7 @@ import { Ark } from "./Ark";
 import { tegnAvis, type Hoved } from "./avisbillede";
 import { lavAvis, type Avis } from "./avisregler";
 import { LukIkon } from "./Ikoner";
+import { useProfilbillede } from "./profilbilleder";
 
 /**
  * Aftenens avis: gårsdagens forside.
@@ -159,6 +160,9 @@ export function Aftenavis({
 }
 
 function Forside({ avis, hoved }: { avis: Avis; hoved: Hoved }) {
+  const foto = useProfilbillede(avis.billede.userId);
+  const [fejlet, setFejlet] = useState<string | undefined>();
+
   return (
     <div className="avisbord">
       <article className="avis">
@@ -173,7 +177,11 @@ function Forside({ avis, hoved }: { avis: Avis; hoved: Hoved }) {
 
         <figure className="avisfoto">
           <span aria-hidden="true">
-            {avis.billede.emoji ?? avis.billede.navn.charAt(0)}
+            {foto !== undefined && foto !== fejlet ? (
+              <img src={foto} alt="" onError={() => setFejlet(foto)} />
+            ) : (
+              (avis.billede.emoji ?? avis.billede.navn.charAt(0))
+            )}
           </span>
           <figcaption>{avis.billede.tekst}</figcaption>
         </figure>
@@ -215,12 +223,13 @@ function Delknap({
   hoved: Hoved;
   dayStart: number;
 }) {
+  const foto = useProfilbillede(avis.billede.userId);
   const [fil, setFil] = useState<File | undefined>();
   const [fejl, setFejl] = useState(false);
 
   useEffect(() => {
     let aktuel = true;
-    tegnAvis(avis, hoved).then(
+    tegnAvis(avis, hoved, foto).then(
       (billede) => {
         if (!aktuel) return;
         if (billede === null) return setFejl(true);
@@ -232,7 +241,7 @@ function Delknap({
     return () => {
       aktuel = false;
     };
-  }, [avis, hoved, dayStart]);
+  }, [avis, hoved, foto, dayStart]);
 
   const kanDele =
     fil !== undefined && navigator.canShare?.({ files: [fil] }) === true;

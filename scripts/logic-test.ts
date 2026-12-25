@@ -97,6 +97,8 @@ import {
 import { alder } from "../src/lib/visning.ts";
 import { avisVarsling, erUdgivelsestid, lavForside } from "../convex/avisRules.ts";
 import { lavAvis } from "../src/ui/avisregler.ts";
+import { erGyldigtBillede, PROFILBILLEDE_MAKS_BYTES } from "../convex/profilbilledeRules.ts";
+import { helt, klem, side } from "../src/ui/udsnit.ts";
 import { laesPushUrl, PUSH_STEDER, pushUrl } from "../convex/pushRules.ts";
 import { skalSpoerge } from "../src/ui/sladeshgenstand.ts";
 import { delLinks, erKunEmoji } from "../src/ui/beskedregler.ts";
@@ -1694,6 +1696,36 @@ console.log("\n[Logic] alderen på en position");
   check("minutter", alder(nu - 23.9 * 60_000, nu), "23 min");
   check("timer rundes ned", alder(nu - 119 * 60_000, nu), "1 t");
   check("et ur, der går forkert, giver ikke minus", alder(nu + 60_000, nu), "0 min");
+}
+
+console.log("\n[Logic] profilbilledet");
+{
+  const fil = (laengde: number, ...start: number[]) => {
+    const bytes = new Uint8Array(laengde);
+    bytes.set(start);
+    return bytes.buffer;
+  };
+  const jpeg = [0xff, 0xd8, 0xff];
+  check("en jpeg", erGyldigtBillede(fil(1000, ...jpeg)), true);
+  check("en png", erGyldigtBillede(fil(1000, 0x89, 0x50, 0x4e)), false);
+  check("tekst", erGyldigtBillede(fil(1000, 0x3c, 0x73, 0x76)), false);
+  check("tom", erGyldigtBillede(new ArrayBuffer(0)), false);
+  check("for stor", erGyldigtBillede(fil(PROFILBILLEDE_MAKS_BYTES + 1, ...jpeg)), false);
+
+  const maal = { bredde: 400, hoejde: 300 };
+  check("fra start midt i", helt(maal), { x: 200, y: 150, zoom: 1 });
+  check("så stort et kvadrat, der kan være", side(maal, 1), 300);
+  check(
+    "kan ikke trækkes ud over kanten",
+    klem(maal, { x: -50, y: 900, zoom: 1 }),
+    { x: 150, y: 150, zoom: 1 },
+  );
+  check(
+    "tættere på er der plads til mere",
+    klem(maal, { x: 0, y: 900, zoom: 2 }),
+    { x: 75, y: 225, zoom: 2 },
+  );
+  check("zoom har en ende", klem(maal, { x: 200, y: 150, zoom: 99 }).zoom, 4);
 }
 
 console.log("\n[Logic] avisen udkommer");

@@ -112,7 +112,13 @@ export function Mig({
           aften. Tandhjulet står i stedet dér, hvor man kigger efter sig
           selv, og tager en knap ud af bunken forneden. */}
       <div className="profiltop">
-        <Avatar emoji={mig.emoji} navn={mig.displayName} farve={mig.avatarColor} stor />
+        <Avatar
+          userId={mig._id}
+          emoji={mig.emoji}
+          navn={mig.displayName}
+          farve={mig.avatarColor}
+          stor
+        />
         <div className="navnblok">
           <div className="navn">{mig.displayName}</div>
           <Profilundertekst

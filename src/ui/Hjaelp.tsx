@@ -277,7 +277,7 @@ function DataOgSamtykke() {
         <p className="hjaelp">
           <strong>Din konto.</strong> Email og adgangskode håndteres af
           Firebase Authentication. Appen selv gemmer dit navn, din email, din
-          emoji og din farve.
+          emoji, din farve og dit profilbillede, hvis du har valgt et.
         </p>
         <p className="hjaelp">
           <strong>Hvad du logger.</strong> Hver genstand med tidspunkt,
@@ -307,7 +307,7 @@ function DataOgSamtykke() {
       <div className="arkgruppe">
         <h3>Hvem kan se hvad</h3>
         <p className="hjaelp">
-          <strong>Dem du deler Kanal med</strong> ser dit navn, din avatar,
+          <strong>Dem du deler Kanal med</strong> ser dit navn, dit billede eller din emoji,
           hvad du har logget i dag, dine mærker og — hvis du har slået den til
           — din promille.
         </p>
@@ -324,7 +324,7 @@ function DataOgSamtykke() {
         </p>
         <p className="hjaelp">
           <strong>Admins</strong> i appen kan se medlemslister, registrere
-          donationer og styre kataloget. De kan ikke læse dine private
+          donationer, styre kataloget og fjerne et profilbillede. De kan ikke læse dine private
           beskeder — chatten er Kanalens, ikke privat.
         </p>
       </div>

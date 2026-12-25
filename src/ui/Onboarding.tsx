@@ -168,7 +168,7 @@ export function Onboarding({ mig }: { mig: Doc<"users"> }) {
         <h1>Hvem er du?</h1>
         <p className="under">Du kan altid ændre det i indstillingerne.</p>
 
-        <ProfilFelter vaerdier={profil} onAendret={setProfil} />
+        <ProfilFelter userId={mig._id} vaerdier={profil} onAendret={setProfil} />
 
         <div className="arkgruppe">
           <button

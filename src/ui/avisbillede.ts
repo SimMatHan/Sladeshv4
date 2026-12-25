@@ -21,12 +21,19 @@ const SERIF = `Georgia, "Times New Roman", serif`;
 
 export type Hoved = { navn: string; dato: string; tal: string };
 
-export function tegnAvis(avis: Avis, hoved: Hoved): Promise<Blob | null> {
+export async function tegnAvis(
+  avis: Avis,
+  hoved: Hoved,
+  /** Profilbilledet af den på forsiden, hvis der er et. */
+  fotoUrl: string | undefined,
+): Promise<Blob | null> {
+  const foto = fotoUrl === undefined ? undefined : await hentFoto(fotoUrl);
+
   const laerred = document.createElement("canvas");
   laerred.width = BREDDE;
   laerred.height = HOEJDE;
   const pen = laerred.getContext("2d");
-  if (pen === null) return Promise.resolve(null);
+  if (pen === null) return null;
 
   const stil = getComputedStyle(document.documentElement);
   const papir = stil.getPropertyValue("--avis-papir").trim();
@@ -89,7 +96,15 @@ export function tegnAvis(avis: Avis, hoved: Hoved): Promise<Blob | null> {
   // Bunden er optaget af vejret, og billedet fylder resten af sin spalte.
   const bund = HOEJDE - 196;
   const billedhoejde = bund - y - 50;
-  tegnFoto(pen, avis.billede.emoji ?? avis.billede.navn.charAt(0), KANT, y, SPALTE, billedhoejde, raster);
+  tegnFoto(
+    pen,
+    foto ?? avis.billede.emoji ?? avis.billede.navn.charAt(0),
+    KANT,
+    y,
+    SPALTE,
+    billedhoejde,
+    raster,
+  );
   pen.fillStyle = blaek;
   skrift(24);
   skriv(avis.billede.tekst, KANT, y + billedhoejde + 12, SPALTE, 30);
@@ -117,10 +132,25 @@ export function tegnAvis(avis: Avis, hoved: Hoved): Promise<Blob | null> {
   return new Promise((klar) => laerred.toBlob(klar, "image/png"));
 }
 
-/** Emojien som avisfoto: gråtoner på et punktraster. */
+/**
+ * Uden om browserens gemte kopi. Den er hentet af et almindeligt `<img>`, og et
+ * lærred, der har tegnet sådan et, kan ikke gemmes som fil.
+ *
+ * Lykkes det ikke, står emojien på forsiden. Avisen skal kunne deles alligevel.
+ */
+async function hentFoto(url: string): Promise<ImageBitmap | undefined> {
+  try {
+    const svar = await fetch(url, { cache: "no-store" });
+    return svar.ok ? await createImageBitmap(await svar.blob()) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Billedet eller emojien som avisfoto: gråtoner på et punktraster. */
 function tegnFoto(
   pen: CanvasRenderingContext2D,
-  emoji: string,
+  motiv: string | ImageBitmap,
   x: number,
   y: number,
   b: number,
@@ -140,10 +170,18 @@ function tegnFoto(
       pen.fill();
     }
   }
-  pen.font = `250px ${SERIF}`;
-  pen.textAlign = "center";
-  pen.textBaseline = "middle";
-  pen.fillText(emoji, x + b / 2, y + h / 2 + 12);
+  if (typeof motiv === "string") {
+    pen.font = `250px ${SERIF}`;
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.fillText(motiv, x + b / 2, y + h / 2 + 12);
+  } else {
+    // Fylder feltet. Ganget ned i punkterne, så det ser trykt ud.
+    const skala = Math.max(b / motiv.width, h / motiv.height);
+    const [fb, fh] = [motiv.width * skala, motiv.height * skala];
+    pen.globalCompositeOperation = "multiply";
+    pen.drawImage(motiv, x + (b - fb) / 2, y + (h - fh) / 2, fb, fh);
+  }
   pen.restore();
 
   // `ctx.filter` findes ikke i ældre Safari, så gråtonerne regnes her.

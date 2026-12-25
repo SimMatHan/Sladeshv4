@@ -890,6 +890,22 @@ input {
   filter: grayscale(1) contrast(1.15);
 }
 
+/* Ganget ned i rasteret, så det ser trykt ud. */
+.avisfoto > span:has(img) {
+  height: auto;
+  aspect-ratio: 5 / 4;
+  /* Hvidt i billedet er papirets farve og ikke hvidt. */
+  mix-blend-mode: multiply;
+}
+
+.avisfoto img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
 .avisfoto figcaption {
   padding-top: var(--luft-1);
   font-size: var(--tekst-s);
@@ -2612,6 +2628,13 @@ input {
   width: var(--avatar-stor);
   height: var(--avatar-stor);
   font-size: var(--tekst-xxl);
+}
+
+.avatar > img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 /* --------------------------------------------------------------- mærkatet */
@@ -5346,6 +5369,14 @@ p.dagliste {
   content: none;
 }
 
+/* Leaflet sætter sin egen bredde på alle billeder i en nål. */
+.leaflet-container .leaflet-marker-pane .kortnaal > img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .kortnaal.beacon {
   background: var(--fare);
 }
@@ -5474,6 +5505,42 @@ p.dagliste {
  */
 
 /* ------------------------------------------------- profilfelter og onboarding */
+
+/*
+ * Det valgte billede, mens det trækkes på plads. Cirklen er præcis det, de andre
+ * kommer til at se, og resten af billedet er skåret væk.
+ */
+.beskaering {
+  position: relative;
+  width: min(100%, 260px);
+  aspect-ratio: 1;
+  margin: 0 auto var(--luft-3);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--flade-brik);
+  cursor: grab;
+  /* Ellers ruller arket, når man trækker i billedet. */
+  touch-action: none;
+}
+
+.beskaering img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.beskaering + .hjaelp {
+  text-align: center;
+}
+
+.zoom {
+  display: block;
+  width: 100%;
+  height: var(--tryk);
+  margin-bottom: var(--luft-2);
+  accent-color: var(--accent-forgrund);
+}
 
 .emojigitter {
   display: grid;

@@ -1,15 +1,16 @@
 import { AVATAR_COLORS, EMOJI_MAX, NAVN_MAX } from "../../convex/constants";
 import { gradientFor } from "../lib/visning";
 import { Avatar } from "./Avatar";
+import { Billedvaelger } from "./Billedvaelger";
 
 /**
- * Hvem er du: navn, emoji og farve.
+ * Hvem er du: billede, navn, emoji og farve.
  *
- * Delt mellem onboarding og indstillinger, fordi det er de samme tre felter —
+ * Delt mellem onboarding og indstillinger, fordi det er de samme felter —
  * første gang og hver gang. Havde de to skærme haft hver sin kopi, ville de
  * skride fra hinanden, første gang der kom et felt til.
  *
- * Komponenten gemmer ikke selv. Onboarding vil sige "Fortsæt" og
+ * Komponenten gemmer ikke selv, undtagen billedet. Onboarding vil sige "Fortsæt" og
  * indstillingerne "Gem", og hvad der sker bagefter er også forskelligt.
  */
 
@@ -35,9 +36,11 @@ export type Profilvaerdier = {
 };
 
 export function ProfilFelter({
+  userId,
   vaerdier,
   onAendret,
 }: {
+  userId: string;
   vaerdier: Profilvaerdier;
   onAendret: (naeste: Profilvaerdier) => void;
 }) {
@@ -50,6 +53,7 @@ export function ProfilFelter({
           at se, mens man vælger — ikke bagefter. */}
       <div className="profiltop">
         <Avatar
+          userId={userId}
           emoji={vaerdier.emoji}
           navn={vaerdier.displayName}
           farve={vaerdier.avatarColor}
@@ -60,6 +64,8 @@ export function ProfilFelter({
           <div className="email">Sådan ser du ud på stillingen</div>
         </div>
       </div>
+
+      <Billedvaelger userId={userId} />
 
       <div className="arkgruppe">
         <h3>Navn</h3>

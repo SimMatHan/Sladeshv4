@@ -61,7 +61,13 @@ function Hjoerne({
       {person === undefined ? (
         <div className="avatar stor" aria-hidden="true" />
       ) : (
-        <Avatar stor emoji={person?.emoji} navn={navn} farve={person?.avatarColor} />
+        <Avatar
+          stor
+          userId={userId}
+          emoji={person?.emoji}
+          navn={navn}
+          farve={person?.avatarColor}
+        />
       )}
       <div className="hjoernetekst">
         <span className="etiket">{rolle}</span>

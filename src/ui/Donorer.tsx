@@ -73,7 +73,12 @@ export function Donorer() {
       <div className="raekker">
         {donorer.map((donor) => (
           <div key={donor.userId} className="donor">
-            <Avatar emoji={donor.avatar} navn={donor.name} farve={donor.color} />
+            <Avatar
+              userId={donor.userId}
+              emoji={donor.avatar}
+              navn={donor.name}
+              farve={donor.color}
+            />
 
             <span className="donormidt">
               <span className="donornavn">{donor.name}</span>

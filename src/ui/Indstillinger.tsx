@@ -101,7 +101,7 @@ export function Indstillinger({
 
   return (
     <Ark titel="Indstillinger" onLuk={onLuk}>
-      <ProfilFelter vaerdier={profil} onAendret={setProfil} />
+      <ProfilFelter userId={mig._id} vaerdier={profil} onAendret={setProfil} />
 
       <div className="arkgruppe">
         <h3>Promille</h3>

@@ -24,7 +24,7 @@ export type Forside = {
   overskrift: string;
   manchet: string;
   /** Den på forsidebilledet. */
-  billede: { emoji?: string; navn: string; tekst: string };
+  billede: { userId: string; emoji?: string; navn: string; tekst: string };
 };
 
 /** Under det her er der ikke stof til en forside. */
@@ -125,7 +125,7 @@ function skrivForside(
   const [foerst, naest] = personer;
   const lige = personer.filter((person) => person.antal === foerst.antal);
   const antal = tal(foerst.antal);
-  const billede = { emoji: foerst.emoji, navn: foerst.navn };
+  const billede = { userId: foerst.userId, emoji: foerst.emoji, navn: foerst.navn };
 
   if (lige.length > 1) {
     const andre =

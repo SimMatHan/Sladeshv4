@@ -155,7 +155,12 @@ export function Stilling({
             >
               <span className={`plads p${plads + 1}`}>{plads + 1}</span>
 
-              <Avatar emoji={raekke.avatar} navn={raekke.name} farve={raekke.color} />
+              <Avatar
+                userId={raekke.userId}
+                emoji={raekke.avatar}
+                navn={raekke.name}
+                farve={raekke.color}
+              />
 
               <span className="midt">
                 <span className="navn">{navne[plads]}</span>

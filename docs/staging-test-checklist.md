@@ -196,6 +196,12 @@ skal testes for sig senere.
 - [ ] Kl. 10 dagen efter en aften med mindst to personer og fire genstande får
       alle i Kanalen »📰 <Kanal> Tidende« med overskriften. Et tryk slår avisen op.
 - [ ] Efter en stille aften kommer der ingen.
+- [ ] Under Indstillinger kan man tage et billede eller vælge et, trække og zoome
+      det på plads og trykke »Brug billedet«. Det ses med det samme på Mig,
+      Stilling, chatten, kortet, profilen og avisen, også hos de andre.
+- [ ] Et billede fra en iPhones kamerarulle (HEIC) kan vælges og vender rigtigt.
+- [ ] »Del forsiden« har billedet med, når den på forsiden har et.
+- [ ] »Fjern billedet« giver emojien tilbage. En admin kan fjerne andres i Admin.
 - [ ] **Sladesh:** send en fra et personkort. Modtageren får bjælken
       "🍺 … har sladeshet dig" med et ur, der tæller ned.
 - [ ] Afsenderen ser "Venter på at … gennemfører".
