@@ -95,6 +95,8 @@ import {
   type UdfordringLite,
 } from "../convex/sladeshRules.ts";
 import { alder } from "../src/lib/visning.ts";
+import { avisVarsling, erUdgivelsestid, lavForside } from "../convex/avisRules.ts";
+import { lavAvis } from "../src/ui/avisregler.ts";
 import { laesPushUrl, PUSH_STEDER, pushUrl } from "../convex/pushRules.ts";
 import { skalSpoerge } from "../src/ui/sladeshgenstand.ts";
 import { delLinks, erKunEmoji } from "../src/ui/beskedregler.ts";
@@ -1694,6 +1696,42 @@ console.log("\n[Logic] alderen på en position");
   check("et ur, der går forkert, giver ikke minus", alder(nu + 60_000, nu), "0 min");
 }
 
+console.log("\n[Logic] avisen udkommer");
+{
+  const tid = (iso: string) => erUdgivelsestid(Date.parse(iso));
+  check("kl. 10 om sommeren", tid("2026-08-15T08:00:00Z"), true);
+  check("kl. 9 om sommeren", tid("2026-08-15T07:00:00Z"), false);
+  check("kl. 10 om vinteren", tid("2026-12-25T09:00:00Z"), true);
+  check("kl. 9 om vinteren", tid("2026-12-25T08:00:00Z"), false);
+
+  const dag = Date.parse("2026-08-14T08:00:00Z");
+  const log = (userId: string, navn: string, vaegt: number, nr: number) => ({
+    logId: `${userId}${nr}`,
+    userId,
+    navn,
+    categoryId: "beer",
+    variationName: "Tuborg",
+    vaegt,
+    fortrudt: false,
+    timestamp: dag + nr * 60_000,
+  });
+  const logs = [
+    log("a", "Anna Berg", 1, 1),
+    log("a", "Anna Berg", 1.5, 2),
+    log("b", "Bo", 1, 3),
+    log("b", "Bo", 1, 4),
+  ];
+  const avis = lavAvis(logs, dag);
+  const stof = lavForside(logs, dag);
+  check(
+    "notifikationen siger det samme som forsiden",
+    stof && avisVarsling("Ballade", stof.forside),
+    { titel: "📰 Ballade Tidende", tekst: `${avis?.overskrift}. ${avis?.manchet}` },
+  );
+  check("dansk komma", avis?.manchet.includes("2,5 genstande"), true);
+  check("én person er ikke en avis", lavForside(logs.slice(0, 2), dag), undefined);
+}
+
 console.log("\n[Logic] hvor en notifikation fører hen");
 {
   check("chat i en Kanal", pushUrl("chat", "k1"), "/?til=chat&kanal=k1");
@@ -1705,9 +1743,15 @@ console.log("\n[Logic] hvor en notifikation fører hen");
   );
   check(
     "en beacon på kortet",
-    laesPushUrl(pushUrl("kort", "k1", "b1")),
+    laesPushUrl(pushUrl("kort", "k1", { beacon: "b1" })),
     { sted: "kort", kanal: "k1", beacon: "b1" },
   );
+  check(
+    "avisen fra en bestemt aften",
+    laesPushUrl(pushUrl("avis", "k1", { dag: 1_786_694_400_000 })),
+    { sted: "avis", kanal: "k1", dag: 1_786_694_400_000 },
+  );
+  check("en dag, der er vrøvl", laesPushUrl("/?til=avis&dag=x"), { sted: "avis" });
   check("et ukendt sted er ikke et mål", laesPushUrl("/?til=admin"), undefined);
   check("en almindelig adresse er ikke et mål", laesPushUrl("/"), undefined);
 }

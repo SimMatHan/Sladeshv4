@@ -15,6 +15,8 @@ export const PUSH_STEDER = [
   "kort",
   /** Udfordringen selv, også hvis man havde gjort den lille. */
   "sladesh",
+  /** Aftenens avis, åbnet. */
+  "avis",
 ] as const;
 
 export type Pushsted = (typeof PUSH_STEDER)[number];
@@ -25,19 +27,26 @@ export type Pushmaal = {
   kanal?: string;
   /** Den beacon, kortet skal vise. */
   beacon?: string;
+  /** Drikkedagen, avisen handler om. Man trykker måske først dagen efter. */
+  dag?: number;
 };
 
-export function pushUrl(sted: Pushsted, kanal?: string, beacon?: string): string {
+export function pushUrl(
+  sted: Pushsted,
+  kanal?: string,
+  { beacon, dag }: Pick<Pushmaal, "beacon" | "dag"> = {},
+): string {
   const felter = new URLSearchParams({ til: sted });
   if (kanal !== undefined) felter.set("kanal", kanal);
   if (beacon !== undefined) felter.set("beacon", beacon);
+  if (dag !== undefined) felter.set("dag", String(dag));
   return `/?${felter}`;
 }
 
 /**
  * Læser målet igen. `undefined`, når der ikke er et, vi kender.
  *
- * Alle kan skrive en adresse, så her kommer kun de fem steder igennem. Om man
+ * Alle kan skrive en adresse, så her kommer kun de kendte steder igennem. Om man
  * er med i Kanalen, afgør appen.
  */
 export function laesPushUrl(url: string): Pushmaal | undefined {
@@ -50,5 +59,7 @@ export function laesPushUrl(url: string): Pushmaal | undefined {
     sted,
     kanal: felter.get("kanal") ?? undefined,
     beacon: felter.get("beacon") ?? undefined,
+    // Tomt eller vrøvl bliver til 0 eller NaN, og så er der ingen dag.
+    dag: Number(felter.get("dag")) || undefined,
   };
 }

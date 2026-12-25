@@ -14,7 +14,7 @@ UI-redesign skal kunne gøre af sig selv.
 
 ## 1. Hvad der faktisk sender en notifikation i dag
 
-Ni. Syv af dem udløses af, at nogen GØR noget; de sidste to af klokken.
+Ti. Syv af dem udløses af, at nogen GØR noget; de tre andre (7, 8 og 10) af klokken.
 
 | # | Hvad udløser den | Hvor | Hvem får den | Tag |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ Ni. Syv af dem udløses af, at nogen GØR noget; de sidste to af klokken.
 | 7 | Fredag og lørdag kl. 20 | `paamindelser.ts`, `mindOmAtLogge` | Alle, der **ikke** er ude endnu i aften | `paamindelse` |
 | 8 | Hver time fra 14 til 02 | `paamindelser.ts`, `mindOmAktivitet` | Dem, der **er** ude — højst 4 per aften, og aldrig inden for en time efter en logning | `aktivitetspaamindelse` |
 | 9 | Man runder 5, 10, 15 eller 20 genstande i sit run | `kanaler.ts`, `varslingMilepael` (kaldt fra `drinkLogs.ts`) | Resten af Kanalen — **ikke** personen selv | `milepael-<kanal>-<person>-<tal>` |
+| 10 | Avisen om i går udkommer, kl. 10 | `aviser.ts`, `udgivAviser` | Hele Kanalen, også dem, der blev hjemme. Er man med i flere Kanaler, får man én fra hver | `avis-<kanal>` |
 
 Nummer 3 har to veje ind i samme tilstand — aftenens første genstand
 (`drinkLogs.ts`) og et manuelt Check In på kortet (`checkIns.ts`) — og begge
@@ -55,7 +56,15 @@ Listen er lukket ved 20. Over det er der ikke noget at hylde — `full_bender`
 findes allerede ved netop 20, og en notifikation ved 45 ville være en anden
 slags besked.
 
-### De to sidste er anderledes
+### Nummer 10 er avisen
+
+Cron'en kører hver time, og `erUdgivelsestid` afgør, om klokken er 10 i Danmark,
+som ved nummer 7 og 8. Overskriften skrives i `convex/avisRules.ts`, og appen
+bruger den samme, så notifikationen og forsiden siger det samme. Var der under to
+personer eller under fire genstande, er der ingen avis og ingen notifikation.
+`kanaler.sidsteAvis` husker aftenen, så en genkørsel ikke sender igen.
+
+### De to påmindelser er anderledes
 
 De seks første er reaktioner. 7 og 8 er tidsstyrede og hinandens spejlbillede:
 den ene henter folk ind, den anden holder dem i gang. `erUdeIDag` er grænsen
@@ -179,6 +188,7 @@ længe ikke ender med ti pip på én gang.
 | Du er blevet sladeshet | Udfordringen |
 | Sladesh afgjort eller i gang, "er ude i aften", milepæl | Stillingen i den Kanal |
 | Beacon | Kortet, lagt over beaconen |
+| Avisen | Avisen fra den aften, slået op |
 | Broadcast og de to påmindelser | Mig |
 
 Et tryk på én notifikation fjerner også resten af appens notifikationer.

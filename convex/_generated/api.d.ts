@@ -11,6 +11,8 @@
 import type * as achievementRules from "../achievementRules.js";
 import type * as achievements from "../achievements.js";
 import type * as admin from "../admin.js";
+import type * as avisRules from "../avisRules.js";
+import type * as aviser from "../aviser.js";
 import type * as beaconRules from "../beaconRules.js";
 import type * as beacons from "../beacons.js";
 import type * as broadcasts from "../broadcasts.js";
@@ -55,6 +57,8 @@ declare const fullApi: ApiFromModules<{
   achievementRules: typeof achievementRules;
   achievements: typeof achievements;
   admin: typeof admin;
+  avisRules: typeof avisRules;
+  aviser: typeof aviser;
   beaconRules: typeof beaconRules;
   beacons: typeof beacons;
   broadcasts: typeof broadcasts;

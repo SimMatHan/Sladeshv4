@@ -185,29 +185,38 @@ export const getKanalDag = query({
   handler: async (ctx, args): Promise<Historiklogning[]> => {
     const { kanal } = await requireKanalMedlem(ctx, args.channelId);
 
-    // Slutgrænsen udledes af starten, så kalderen ikke kan bede om et
-    // vilkårligt stort vindue ved at sende to løse tidspunkter.
-    const dagSlut = naesteDrikkedag(args.dayStart);
-
-    const logs = await hentKanalensLogninger(ctx, kanal, args.dayStart, dagSlut);
-
-    return logs
-      .filter((log) => log.isReset !== true)
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .map((log) => ({
-        logId: log._id,
-        userId: log.userId,
-        navn: log.userDisplayName ?? "Ukendt",
-        emoji: log.userEmoji,
-        categoryId: log.categoryId,
-        variationName: log.variationName,
-        sizeLabel: log.sizeLabel,
-        vaegt: log.sizeMultiplier ?? 1,
-        fortrudt: log.action === "remove",
-        timestamp: log.timestamp,
-      }));
+    return await hentKanaldag(ctx, kanal, args.dayStart);
   },
 });
+
+/** Dagens logninger, uden adgangstjek. Avisen udgives af et job uden bruger. */
+export async function hentKanaldag(
+  ctx: QueryCtx,
+  kanal: Doc<"kanaler">,
+  dayStart: number,
+): Promise<Historiklogning[]> {
+  // Slutgrænsen udledes af starten, så kalderen ikke kan bede om et
+  // vilkårligt stort vindue ved at sende to løse tidspunkter.
+  const dagSlut = naesteDrikkedag(dayStart);
+
+  const logs = await hentKanalensLogninger(ctx, kanal, dayStart, dagSlut);
+
+  return logs
+    .filter((log) => log.isReset !== true)
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .map((log) => ({
+      logId: log._id,
+      userId: log.userId,
+      navn: log.userDisplayName ?? "Ukendt",
+      emoji: log.userEmoji,
+      categoryId: log.categoryId,
+      variationName: log.variationName,
+      sizeLabel: log.sizeLabel,
+      vaegt: log.sizeMultiplier ?? 1,
+      fortrudt: log.action === "remove",
+      timestamp: log.timestamp,
+    }));
+}
 
 /**
  * Drikkedagen efter denne.

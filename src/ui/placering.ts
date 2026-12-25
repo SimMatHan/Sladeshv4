@@ -1,4 +1,7 @@
+import { kort } from "../../convex/avisRules";
 import { genstande } from "../lib/visning";
+
+export { kort };
 
 /**
  * Hvor man ligger, sagt som en sætning.
@@ -6,20 +9,6 @@ import { genstande } from "../lib/visning";
  * "Nr. 5" alene er et tal, man skal gøre noget ved. Det, folk faktisk vil
  * vide, er afstanden: hvem er den næste, og hvor meget mangler der.
  */
-
-/**
- * "Christoffer Bang-Andersen" → "Christoffer B."
- *
- * Kun i sætningen. Et afkortet "Lige med Christoffer Bang-An…" siger mindre
- * end et navn, der er skrevet kort med vilje.
- */
-export function kort(navn: string): string {
-  const [fornavn, ...resten] = navn.trim().split(/\s+/);
-  const efternavn = resten[resten.length - 1];
-  return efternavn === undefined
-    ? fornavn
-    : `${fornavn} ${efternavn.charAt(0).toLocaleUpperCase("da-DK")}.`;
-}
 
 /** Så langt et navn kan være på den smalleste telefon, før det bliver klippet. */
 const LANGT_NAVN = 16;

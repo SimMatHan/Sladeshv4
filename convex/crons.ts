@@ -9,9 +9,9 @@ import { internal } from "./_generated/api";
  * forkert det halve år. De job der bare skal køre jævnligt, har ingen grund
  * til at ligge på et bestemt tidspunkt, så problemet undgås helt.
  *
- * ÉN skal ligge på et klokkeslæt: fredags- og lørdagspåmindelsen kl. 20.
- * Den er derfor `hourly` og afgør SELV, om timen er den rigtige — regnet i
- * dansk tid, hvor sommertiden er kendt. Se paamindelser.ts.
+ * De, der skal ligge på et klokkeslæt, er derfor `hourly` og afgør SELV, om
+ * timen er den rigtige — regnet i dansk tid, hvor sommertiden er kendt. Se
+ * paamindelser.ts.
  */
 const crons = cronJobs();
 
@@ -92,5 +92,8 @@ crons.hourly(
   internal.paamindelser.mindOmAktivitet,
   {},
 );
+
+/** Aftenens avis kl. 10 dansk tid. Samme konstruktion som de to ovenfor. */
+crons.hourly("udgiv aftenens avis", { minuteUTC: 0 }, internal.aviser.udgivAviser, {});
 
 export default crons;

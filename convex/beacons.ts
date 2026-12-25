@@ -309,7 +309,7 @@ async function varslOmBeacon(
     title: varsling.titel,
     body: varsling.tekst,
     tag: `beacon-${beacon._id}`,
-    url: pushUrl("kort", beacon.channelId, beacon._id),
+    url: pushUrl("kort", beacon.channelId, { beacon: beacon._id }),
   });
 
   console.log("[Beacon] varslet", { beaconId: beacon._id, modtagere: modtagere.length });

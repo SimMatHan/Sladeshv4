@@ -193,6 +193,9 @@ skal testes for sig senere.
       ↔, så cirklen bliver større, og sæt den. Cirklen skal kunne ses af de andre. Tryk på den,
       og sluk den igen. En, der ikke er admin, ser hverken knap eller »Sluk«.
 - [ ] En, der ikke har notifikationer, ser beaconen som en bjælke i appen.
+- [ ] Kl. 10 dagen efter en aften med mindst to personer og fire genstande får
+      alle i Kanalen »📰 <Kanal> Tidende« med overskriften. Et tryk slår avisen op.
+- [ ] Efter en stille aften kommer der ingen.
 - [ ] **Sladesh:** send en fra et personkort. Modtageren får bjælken
       "🍺 … har sladeshet dig" med et ur, der tæller ned.
 - [ ] Afsenderen ser "Venter på at … gennemfører".
