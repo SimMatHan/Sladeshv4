@@ -13,6 +13,7 @@ import {
 import { genstande, klokken } from "../lib/visning";
 import { Ark } from "./Ark";
 import { Avatar } from "./Avatar";
+import { useProfilbilleder } from "./profilbilleder";
 import { Beacons } from "./Beacons";
 import { Faner } from "./Faner";
 import { useHandling } from "./useHandling";
@@ -510,6 +511,8 @@ function Brugere() {
   const definitioner = useQuery(api.achievements.getDefinitions, {});
 
   const tildel = useMutation(api.achievements.tildelManuelt);
+  const profilbilleder = useProfilbilleder();
+  const fjernProfilbillede = useMutation(api.profilbilleder.fjernProfilbillede);
   const genberegn = useMutation(api.achievements.genberegnForBruger);
   const nulstilRun = useMutation(api.admin.nulstilRunForBruger);
   const nulstilSladesh = useMutation(api.admin.nulstilSladeshForBruger);
@@ -558,6 +561,7 @@ function Brugere() {
               }}
             >
               <Avatar
+                userId={bruger._id}
                 emoji={bruger.emoji}
                 navn={bruger.displayName}
                 farve={bruger.avatarColor}
@@ -574,6 +578,24 @@ function Brugere() {
 
       {valgtBruger !== undefined && (
         <>
+          {profilbilleder[valgtBruger._id] !== undefined && (
+            <div className="arkgruppe">
+              <h3>Profilbillede</h3>
+              <button
+                className="knap"
+                disabled={arbejder}
+                onClick={() =>
+                  void koer("fjernProfilbillede", async () => {
+                    await fjernProfilbillede({ userId: valgtBruger._id });
+                    return `Billedet af ${valgtBruger.displayName} er fjernet.`;
+                  })
+                }
+              >
+                Fjern billedet
+              </button>
+            </div>
+          )}
+
           <div className="arkgruppe">
             <h3>Achievements for {valgtBruger.displayName}</h3>
 
@@ -1308,6 +1330,7 @@ function Donorer() {
                 onClick={() => setValgt(valgt === bruger._id ? undefined : bruger._id)}
               >
                 <Avatar
+                  userId={bruger._id}
                   emoji={bruger.emoji}
                   navn={bruger.displayName}
                   farve={bruger.avatarColor}
@@ -1399,6 +1422,7 @@ function Donorer() {
                 ) : (
                   <>
                     <Avatar
+                      userId={donation.userId}
                       emoji={donation.avatar}
                       navn={donation.name}
                       farve={donation.color}

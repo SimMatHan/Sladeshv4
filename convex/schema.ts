@@ -295,6 +295,12 @@ export default defineSchema({
     .index("by_default", ["isDefault"])
     .index("by_name", ["name"]),
 
+  /** Folks egne billeder. Højst ét per person. Se profilbilleder.ts. */
+  profilbilleder: defineTable({
+    userId: v.id("users"),
+    billede: v.id("_storage"),
+  }).index("by_user", ["userId"]),
+
   /** Check In. Afløser /users/{userId}/checkIns/{checkInId}. */
   checkIns: defineTable({
     userId: v.id("users"),

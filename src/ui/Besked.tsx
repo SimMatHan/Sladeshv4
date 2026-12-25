@@ -97,6 +97,7 @@ export function Besked({
       {!samlet && !min && (
         <button className="afsender" onClick={() => onVaelgPerson(besked.senderId)}>
           <Avatar
+            userId={besked.senderId}
             emoji={besked.senderEmoji}
             navn={besked.senderName}
             farve={besked.senderAvatarColor}

@@ -110,6 +110,7 @@ export function Overhaling({
         <div className="udfaldsbjaelke" role="status">
           <button className="udfaldstekst" onClick={onVisStilling}>
             <Avatar
+              userId={foran[0].userId}
               emoji={foran[0].avatar}
               navn={foran[0].name}
               farve={foran[0].color}
@@ -183,13 +184,20 @@ function Skilt({
           <span className="overhalet">
             <Avatar
               stor
+              userId={forbi[0].userId}
               emoji={forbi[0].avatar}
               navn={forbi[0].name}
               farve={forbi[0].color}
             />
           </span>
           <span className="overhaler">
-            <Avatar stor emoji={mig.avatar} navn={mig.name} farve={mig.color} />
+            <Avatar
+              stor
+              userId={mig.userId}
+              emoji={mig.avatar}
+              navn={mig.name}
+              farve={mig.color}
+            />
           </span>
         </div>
         <span className="etiket">Du overhalede</span>

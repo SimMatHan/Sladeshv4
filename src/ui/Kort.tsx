@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { BEACON_RADIUS_M } from "../../convex/beaconRules";
 import { alder, gradientFor, klokken } from "../lib/visning";
+import { useProfilbilleder } from "./profilbilleder";
 import { gemPosition, kendtPosition } from "./positionsregler";
 import { Ark } from "./Ark";
 import { Beaconform, Beaconvisning } from "./Beacons";
@@ -155,6 +156,7 @@ export default function Kort({
   const beacons = useQuery(api.beacons.getBeacons, { channelId });
   const opdaterPosition = useMutation(api.users.opdaterPosition);
 
+  const billeder = useProfilbilleder();
   const nu = useMinut();
 
   const [gpsFejl, setGpsFejl] = useState<string | undefined>();
@@ -343,6 +345,7 @@ export default function Kort({
         klasser,
         gammel ? alder(person.opdateretAt, nu) : undefined,
         gradientFor(person.farve),
+        billeder[person.userId],
       );
 
       // De friske øverst, når flere står samme sted.
@@ -405,7 +408,7 @@ export default function Kort({
       if (punkter.length === 1) kort.setView(punkter[0], ENKELT_ZOOM);
       else kort.fitBounds(L.latLngBounds(punkter), { padding: [50, 50] });
     }
-  }, [svar, beacons, beaconId, minPosition, nu, onVaelgPerson]);
+  }, [svar, beacons, beaconId, minPosition, nu, onVaelgPerson, billeder]);
 
   // --- En ny beacon, der trækkes på plads ----------------------------------
   // Nålen flytter det hele, grebet på kanten ændrer størrelsen. Leaflet tegner,
@@ -598,6 +601,7 @@ function naal(
   klasse: string,
   etiket: string | undefined,
   baggrund?: string,
+  billede?: string,
 ): L.DivIcon {
   const rod = document.createElement("div");
   const cirkel = document.createElement("div");
@@ -606,6 +610,14 @@ function naal(
   cirkel.style.height = `${KORTNAAL_STOERRELSE}px`;
   if (baggrund !== undefined) cirkel.style.background = baggrund;
   cirkel.textContent = tegn;
+  if (billede !== undefined) {
+    const foto = document.createElement("img");
+    foto.alt = "";
+    foto.src = billede;
+    // Oven på emojien, som i Avatar.tsx.
+    foto.onerror = () => foto.remove();
+    cirkel.append(foto);
+  }
   rod.append(cirkel);
 
   if (etiket !== undefined) {

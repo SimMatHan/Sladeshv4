@@ -28,6 +28,7 @@ import {
 } from "./lib/notifikationsmaal";
 import { fejltekst } from "./lib/visning";
 import { Avisbjaelke } from "./ui/Aftenavis";
+import { Profilbilleder } from "./ui/profilbilleder";
 import { AchievementOplaasning } from "./ui/AchievementOplaasning";
 import { Beaconbjaelke } from "./ui/Beaconbjaelke";
 import { Broadcastbjaelke } from "./ui/Broadcastbjaelke";
@@ -113,6 +114,9 @@ export default function App() {
     </>
   );
 }
+
+/** Det samme objekt hver gang, så avatarerne ikke tegnes om for ingenting. */
+const INGEN_BILLEDER = {};
 
 /** Hvor langt `Appen` er med profilen. Se `Indgang`. */
 type Profilstatus = "henter" | "opretter" | "klar";
@@ -273,6 +277,12 @@ function Appen({ onProfil }: { onProfil: (status: Profilstatus) => void }) {
   // det samme.
   const mig = useCachetQuery("mig", api.users.getMe, {});
   const createUser = useMutation(api.users.createUser);
+  const profilbilleder = useCachetQuery(
+    "profilbilleder",
+    api.profilbilleder.getProfilbilleder,
+    // Uden en profil afviser serveren.
+    mig == null ? "skip" : {},
+  );
   const profilstatus: Profilstatus =
     mig === undefined ? "henter" : mig === null ? "opretter" : "klar";
   useEffect(() => onProfil(profilstatus), [profilstatus, onProfil]);
@@ -290,7 +300,11 @@ function Appen({ onProfil }: { onProfil: (status: Profilstatus) => void }) {
     return <p className="midtstillet">Henter din profil …</p>;
   }
 
-  return <Skal mig={mig} />;
+  return (
+    <Profilbilleder value={profilbilleder ?? INGEN_BILLEDER}>
+      <Skal mig={mig} />
+    </Profilbilleder>
+  );
 }
 
 /** Skallen. Tegnes kun med en profil, der findes — se `Appen`. */
