@@ -614,9 +614,9 @@ function naal(
     const foto = document.createElement("img");
     foto.alt = "";
     foto.src = billede;
-    // Kan det ikke hentes, er emojien der igen.
-    foto.onerror = () => cirkel.replaceChildren(tegn);
-    cirkel.replaceChildren(foto);
+    // Oven på emojien, som i Avatar.tsx.
+    foto.onerror = () => foto.remove();
+    cirkel.append(foto);
   }
   rod.append(cirkel);
 

@@ -2612,6 +2612,7 @@ input {
 /* -------------------------------------------------------------- avataren */
 
 .avatar {
+  position: relative;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
@@ -2631,6 +2632,8 @@ input {
 }
 
 .avatar > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -5337,6 +5340,7 @@ p.dagliste {
  * den ENE kilde og skriver målet direkte i markørens inline style.
  */
 .kortnaal {
+  position: relative;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -5371,6 +5375,8 @@ p.dagliste {
 
 /* Leaflet sætter sin egen bredde på alle billeder i en nål. */
 .leaflet-container .leaflet-marker-pane .kortnaal > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   border-radius: 50%;

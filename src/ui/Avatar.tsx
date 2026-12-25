@@ -9,7 +9,8 @@ import { useProfilbillede } from "./profilbilleder";
  * `users.emoji`. Har brugeren ikke valgt en emoji, bruges forbogstavet i
  * navnet — det er stadig genkendeligt på en liste, hvor en tom cirkel ikke er.
  *
- * Kan billedet ikke hentes, står emojien der i stedet.
+ * Billedet ligger oven på emojien. Så er emojien der, mens billedet hentes, og
+ * hvis det ikke kan hentes.
  */
 export function Avatar({
   userId,
@@ -34,10 +35,9 @@ export function Avatar({
       style={{ background: gradientFor(farve) }}
       aria-hidden="true"
     >
-      {billede !== undefined && billede !== fejlet ? (
+      {tegn}
+      {billede !== undefined && billede !== fejlet && (
         <img src={billede} alt="" draggable={false} onError={() => setFejlet(billede)} />
-      ) : (
-        tegn
       )}
     </div>
   );
