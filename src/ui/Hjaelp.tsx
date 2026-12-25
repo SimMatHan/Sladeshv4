@@ -183,6 +183,7 @@ function SaadanVirkerDet() {
         <p className="hjaelp">
           Slå dem til under Indstillinger. Så får du besked, når nogen skriver
           i chatten, sladesher dig, går ud i aften, eller runder et rundt tal.
+          Kl. 10 får du besked, når avisen om i går er på gaden.
         </p>
         <p className="hjaelp">
           På iPhone virker de kun, når appen er føjet til hjemmeskærmen.

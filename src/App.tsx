@@ -306,6 +306,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const [visning, setVisning] = useState<Visning>("stilling");
   /** Den beacon, kortet skal lægge sig over. */
   const [kortBeacon, setKortBeacon] = useState<string | undefined>();
+  /** Aftenen, en notifikation om avisen handlede om. */
+  const [avisDag, setAvisDag] = useState<number | undefined>();
   const [logAabent, setLogAabent] = useState(false);
   const [kanalAabent, setKanalAabent] = useState(false);
   const [hjulAabent, setHjulAabent] = useState(false);
@@ -540,6 +542,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     setHjulAabent(false);
     setValgtPerson(undefined);
     setDuel(undefined);
+    setAvisDag(maal.sted === "avis" ? maal.dag : undefined);
 
     if (maal.sted === "mig") {
       skiftFane("mig");
@@ -547,7 +550,9 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     }
     if (maal.sted === "sladesh") setMinimeret(false);
     skiftFane("kanal");
-    skiftVisning(maal.sted === "sladesh" ? "stilling" : maal.sted);
+    skiftVisning(
+      maal.sted === "sladesh" || maal.sted === "avis" ? "stilling" : maal.sted,
+    );
     setKortBeacon(maal.beacon);
     // Stod man allerede i chatten, tegnes den ikke forfra og ruller ikke selv.
     if (maal.sted === "chat") {
@@ -732,6 +737,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
             key={`avis-${channelId}`}
             channelId={channelId}
             minUserId={mig._id}
+            visDag={avisDag}
+            onLukDag={() => setAvisDag(undefined)}
           />
         )}
 

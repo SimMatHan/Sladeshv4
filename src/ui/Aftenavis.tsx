@@ -28,11 +28,20 @@ const NOEGLE = "sladesh:avis:";
 export function Avisbjaelke({
   channelId,
   minUserId,
+  visDag,
+  onLukDag,
 }: {
   channelId: Id<"kanaler">;
   minUserId: Id<"users">;
+  /** Den aften, man har trykket på en notifikation om. Åbnes med det samme. */
+  visDag: number | undefined;
+  onLukDag: () => void;
 }) {
-  const dayStart = forrigeDrikkedag(getDrinkDayStart(Date.now()));
+  const idag = getDrinkDayStart(Date.now());
+  const igaar = forrigeDrikkedag(idag);
+  // Adressen kan være skrevet af hvem som helst. Kun aftener, der er slut.
+  const bedtOm = visDag !== undefined && visDag > 0 && visDag < idag ? visDag : undefined;
+  const dayStart = bedtOm ?? igaar;
   const [laest, setLaest] = useState(() => sidstLaest(channelId));
   const [aaben, setAaben] = useState(false);
 
@@ -43,10 +52,10 @@ export function Avisbjaelke({
     !stilling.some(
       (raekke) => raekke.userId === minUserId && raekke.drinksToday > 0,
     );
-  const viserBjaelke = hjemme && laest !== dayStart;
+  const viserBjaelke = hjemme && laest !== dayStart && bedtOm === undefined;
 
   // Hentes kun, når den skal bruges. Det er hele aftenens logninger.
-  const skalHentes = aaben || viserBjaelke;
+  const skalHentes = aaben || viserBjaelke || bedtOm !== undefined;
   const logninger = useQuery(
     api.historik.getKanalDag,
     skalHentes ? { channelId, dayStart } : "skip",
@@ -86,12 +95,16 @@ export function Avisbjaelke({
           </button>
         </div>
       )}
-      {aaben && (
+      {(aaben || bedtOm !== undefined) && (
         <Aftenavis
           avis={avis}
           channelId={channelId}
           dayStart={dayStart}
-          onLuk={() => setAaben(false)}
+          onLuk={() => {
+            if (dayStart === igaar) laes();
+            setAaben(false);
+            onLukDag();
+          }}
         />
       )}
     </>

@@ -285,6 +285,9 @@ export default defineSchema({
     archived: v.optional(v.boolean()),
     archivedAt: v.optional(v.number()),
 
+    /** Drikkedagen for den seneste avis, der er sendt ud. Se aviser.ts. */
+    sidsteAvis: v.optional(v.number()),
+
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
