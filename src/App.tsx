@@ -95,6 +95,9 @@ const KVITTERING_MS = 6000;
 export default function App() {
   // Tænder for `data-tik` på hele siden, også login og ark. Se haptik.ts.
   useEffect(startHaptik, []);
+  // Retter alt det faste, når iOS har gjort siden kortere end skærmen. Her og
+  // ikke i skallen: opstarten og login skal også nå helt ned.
+  useBundskaev();
 
   return (
     <>
@@ -309,10 +312,6 @@ function Appen({ onProfil }: { onProfil: (status: Profilstatus) => void }) {
 
 /** Skallen. Tegnes kun med en profil, der findes — se `Appen`. */
 function Skal({ mig }: { mig: Doc<"users"> }) {
-  // Retter den faste bundklynge, når iOS har efterladt layout-viewporten
-  // kortere end skærmen. Næsten altid en nul-operation — se bundskaev.ts.
-  useBundskaev();
-
   // MIG er startskærmen. Kanalen var det før, men den er noget, man går HEN
   // til — stillingen, chatten, kortet. Mig er, hvor man selv står, og det er
   // det, man åbner appen for at se efter en genstand.
@@ -349,9 +348,9 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
    * så den ene.
    */
   const [oplaasninger, setOplaasninger] = useState<string[]>([]);
-  const fejr = (nye: string[]) => {
+  const fejr = useCallback((nye: string[]) => {
     if (nye.length > 0) setOplaasninger((koe) => [...koe, ...nye]);
-  };
+  }, []);
 
   /**
    * En Sladesh, der er trykket afsted, men ikke sendt endnu.
@@ -803,6 +802,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
                     beaconId={kortBeacon}
                     erAdmin={mig.isAdmin === true}
                     onVaelgPerson={setValgtPerson}
+                    onOplaasninger={fejr}
                   />
                 </Suspense>
               )}
@@ -884,6 +884,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           channelId={channelId}
           onLuk={() => setLogAabent(false)}
           onLogget={modtagLogning}
+          onOplaasninger={fejr}
         />
       )}
 
@@ -895,6 +896,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
           channelId={channelId}
           onLuk={() => saetManglerGenstand(false)}
           onLogget={modtagLogning}
+          onOplaasninger={fejr}
         />
       )}
 

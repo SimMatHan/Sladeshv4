@@ -384,12 +384,12 @@
   --bund-sikker: env(safe-area-inset-bottom, 0px);
 
   /*
-   * Hvor meget den faste bundklynge skal skubbes NED.
+   * Hvor meget der mangler under alt det faste, før det når skærmens bund.
    *
-   * Næsten altid 0. Sættes af `useBundskaev`, når layout-viewporten er
-   * kortere end den flade, der faktisk er synlig — hvilket iOS kan
-   * efterlade den som, når tastaturet har været oppe. `position: fixed`
-   * regner fra layout-viewporten, så alt fast rykker med.
+   * Næsten altid 0. Sættes af `useBundskaev`, når iOS har gjort
+   * layout-viewporten kortere end skærmen. `position: fixed` regner fra den,
+   * så ALT, der står fast i bunden, skal trække den fra — ellers står der en
+   * mørk stribe under det. Også nyt, der kommer til.
    *
    * Standardværdien står HER og ikke kun i JavaScript: sker målingen
    * aldrig — ingen `visualViewport`, en browser der ikke melder — skal
@@ -1691,7 +1691,7 @@ input {
 
 .dug {
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(0px - var(--bundskaev));
   z-index: var(--lag-dug);
   background: rgb(0 0 0 / 0.55);
   /* Ingen sløring. Arkets ramme er glas og slører selv det, der ligger bag
@@ -1714,7 +1714,7 @@ input {
    * Højden trækkes fra i samme åndedrag. Uden det ville arket blot glide op
    * og få sin egen top skubbet ud over skærmkanten i stedet.
    */
-  bottom: var(--tastatur, 0px);
+  bottom: calc(var(--tastatur, 0px) - var(--bundskaev));
   z-index: var(--lag-ark);
   max-width: var(--bredde);
   margin: 0 auto;
@@ -3852,7 +3852,7 @@ p.midtstillet::before {
 
 .overtagelse {
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(0px - var(--bundskaev));
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -4689,7 +4689,7 @@ p.midtstillet::before {
 /* Bag beskeden og over alt andet, så den valgte boble står lyst. */
 .menudug {
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(0px - var(--bundskaev));
   z-index: -1;
   background: rgb(0 0 0 / 0.35);
   animation: ton-ind var(--fart) ease;
@@ -6800,7 +6800,7 @@ p.dagliste {
 @media (orientation: landscape) and (max-height: 520px) {
   .drejtilbage {
     position: fixed;
-    inset: 0;
+    inset: 0 0 calc(0px - var(--bundskaev));
     /* Over ALT, inklusive ark og dug — der er ikke noget under, man skal
        kunne nå, før telefonen er drejet tilbage. */
     z-index: var(--lag-drej);
@@ -6918,7 +6918,7 @@ p.dagliste {
 
 .opstart {
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(0px - var(--bundskaev));
   z-index: var(--lag-opstart);
   display: flex;
   flex-direction: column;

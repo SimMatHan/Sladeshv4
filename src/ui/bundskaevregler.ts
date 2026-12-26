@@ -26,49 +26,70 @@ const MINDSTE_PX = 4;
 const MEST_PX = 160;
 
 /**
- * Hvor mange pixels skal den faste bundklynge skubbes NED?
+ * Det mest, der kan mangle op til hele skaermen.
  *
- * ## Hvad der maales
- *
- * `position: fixed` regner fra LAYOUT-viewporten, ikke fra skaermen. Efter
- * tastaturet har vaeret oppe, kan iOS lade layout-viewporten blive staaende
- * kortere end den flade, der faktisk er synlig — og saa staar alt fast for
- * hoejt, med appens egen baggrund nedenunder.
- *
- * `window.innerHeight` ER layout-viewporten. `visualViewport.height` er den
- * synlige flade. Er den synlige stoerre end layoutet, er forskellen praecis
- * den stribe, navigationen mangler at blive skubbet ned.
- *
- * ## Hvorfor det ikke rammer tastaturet
- *
- * Med tastaturet oppe er det omvendt: den synlige flade er MINDRE end
- * layoutet, saa `skaev` bliver negativ, og der korrigeres ikke. Tastaturet
- * haandteres af `--tastatur` i tastatur.ts og skal blive ved med at vaere
- * det — to mekanismer, der skubber det samme element, ville laegge sig oven
- * i hinanden.
- *
- * ## Hvorfor `offsetTop` diskvalificerer maalingen
- *
- * Er den visuelle viewport forskudt — man har knebet ind, eller iOS har
- * flyttet den under en rulning med tastaturet oppe — beskriver de to hoejder
- * ikke laengere det samme. Saa er svaret 0: hellere den kendte skaevhed end
- * en korrektion, der bygger paa noget, vi ikke forstod.
+ * Det, iOS trækker fra, er statuslinjens hoejde: 47 til 62 px. Mangler der mere
+ * end det her, er det noget andet — en app i et vindue, eller et tastatur — og
+ * saa roerer vi ingenting.
  */
-export function bundskaev(maal: {
+const MEST_TIL_SKAERMEN_PX = 100;
+
+export type Bundmaal = {
   /** `window.innerHeight` — layout-viewporten. */
   innerHeight: number;
   /** `visualViewport.height` — den synlige flade. */
   visualHeight: number;
-  /** `visualViewport.offsetTop`. Alt andet end 0 gør maalingen ubrugelig. */
+  /** `visualViewport.offsetTop`. */
   offsetTop: number;
-}): number {
-  if (maal.offsetTop !== 0) return 0;
-  if (!Number.isFinite(maal.innerHeight) || !Number.isFinite(maal.visualHeight)) {
-    return 0;
+  /** `visualViewport.scale`. Er der zoomet ind, passer ingen af maalene. */
+  zoom: number;
+  /**
+   * `screen.height`, men KUN naar appen fylder hele skaermen: aabnet fra
+   * hjemmeskaermen, i portraet, og med indholdet oppe under statuslinjen.
+   * Ellers `undefined`. Se `helSkaerm` i bundskaev.ts.
+   */
+  skaermhoejde: number | undefined;
+};
+
+/**
+ * Hvor mange pixels mangler der under det faste, foer det naar skaermens bund?
+ *
+ * ## To maal, fordi der er to fejl
+ *
+ * `position: fixed` regner fra LAYOUT-viewporten (`innerHeight`), ikke fra
+ * skaermen. Er den for kort, staar alt fast for hoejt, med en stribe af appens
+ * baggrund nedenunder.
+ *
+ * 1. **Kun layoutet er for kort.** Den synlige flade er rigtig, og forskellen paa
+ *    de to er striben.
+ * 2. **BEGGE er for korte**, lige meget. Saa er der ingen forskel at maale, og
+ *    det foerste maal svarer 0, mens striben staar der. Det goer iOS med en app
+ *    fra hjemmeskaermen, der bruger `black-translucent`: den trækker
+ *    statuslinjens hoejde fra, selv om siden begynder helt oppe bag den. Den
+ *    findes i WebKits fejlliste som 313800. Her er skaermen selv den eneste, der
+ *    kender svaret.
+ *
+ * ## Tastaturet
+ *
+ * Med tastaturet oppe er den synlige flade mindre, og maal 1 svarer 0. Det
+ * andet gaelder stadig: i den fejl maales tastaturet ogsaa fra den for korte
+ * bund, saa `--tastatur` er lige saa meget for hoej, og korrektionen skal
+ * trækkes fra. `synligErRigtig` skiller de to fejl ad — er den synlige flade
+ * maalt rigtig foer, er tastaturets hoejde det ogsaa, og saa skal intet rettes.
+ */
+export function bundskaev(maal: Bundmaal, synligErRigtig: boolean): number {
+  const { innerHeight, visualHeight, offsetTop, zoom, skaermhoejde } = maal;
+  if (!Number.isFinite(innerHeight) || !Number.isFinite(visualHeight)) return 0;
+  if (Math.abs(zoom - 1) > 0.01) return 0;
+
+  // Er den synlige flade forskudt, beskriver de to hoejder ikke det samme.
+  if (offsetTop === 0) {
+    const skaev = visualHeight - innerHeight;
+    if (skaev >= MINDSTE_PX) return Math.round(Math.min(skaev, MEST_PX));
   }
 
-  const skaev = maal.visualHeight - maal.innerHeight;
-  if (skaev < MINDSTE_PX) return 0;
-
-  return Math.round(Math.min(skaev, MEST_PX));
+  if (skaermhoejde === undefined || synligErRigtig) return 0;
+  const mangler = skaermhoejde - innerHeight;
+  if (!(mangler >= MINDSTE_PX && mangler <= MEST_TIL_SKAERMEN_PX)) return 0;
+  return Math.round(mangler);
 }

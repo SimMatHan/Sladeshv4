@@ -114,7 +114,12 @@ import {
   trimBesked,
 } from "../convex/messageRules.ts";
 import {
+  BEACON_SIDSTE_TEKST,
   BEACON_STANDARD_TITEL,
+  BEACON_TEKSTER,
+  beaconRunde,
+  beaconRundetekst,
+  erIBeacon,
   afstandIMeter,
   BEACON_STANDARD_BESKED,
   beaconTitel,
@@ -415,8 +420,9 @@ console.log("\n[Logic] point");
 
 console.log("\n[Logic] skævheden i bunden");
 {
+  const maal = { offsetTop: 0, zoom: 1, skaermhoejde: undefined };
   const s = (innerHeight: number, visualHeight: number, offsetTop = 0) =>
-    bundskaev({ innerHeight, visualHeight, offsetTop });
+    bundskaev({ ...maal, innerHeight, visualHeight, offsetTop }, false);
 
   // Det normale: de to er ens, og intet flytter sig.
   check("ens højder", s(800, 800), 0);
@@ -452,6 +458,18 @@ console.log("\n[Logic] skævheden i bunden");
 
   // Afrundet: CSS faar hele pixels.
   check("broekdele rundes", s(800, 860.4), 60);
+
+  // Hele appen paa en iPhone 15 Pro: skaermen er 852, statuslinjen 59.
+  const h = (innerHeight: number, visualHeight: number, over = {}, synligErRigtig = false) =>
+    bundskaev({ ...maal, innerHeight, visualHeight, skaermhoejde: 852, ...over }, synligErRigtig);
+  check("fylder skaermen", h(852, 852), 0);
+  check("BEGGE er 59 for korte: kun skaermen ved det", h(793, 793), 59);
+  check("uden for hjemmeskaermen roeres den ikke", h(793, 793, { skaermhoejde: undefined }), 0);
+  check("ogsaa mens man skriver", h(793, 793 - 336), 59);
+  check("ogsaa naar iOS har flyttet siden op", h(793, 793 - 336, { offsetTop: 40 }), 59);
+  check("var den synlige flade rigtig, er tastaturets hoejde det ogsaa", h(793, 852 - 336, {}, true), 0);
+  check("det er ikke statuslinjen, der mangler, men et tastatur", h(516, 516), 0);
+  check("knebet ind", h(793, 400, { zoom: 2 }), 0);
 }
 
 console.log("\n[Logic] genstande tæller i alle Kanaler");
@@ -1894,21 +1912,49 @@ console.log("\n[Logic] beacon-regler");
   check("61 minutter er forældet", erPositionForaeldet(nu - 61 * MINUT, nu), true);
 
   const TIME = 60 * MINUT;
+  check("29 minutter lever", erBeaconUdloebet({ createdAt: nu - 29 * MINUT }, nu), false);
+  check("præcis en halv time er slut", erBeaconUdloebet({ createdAt: nu - 30 * MINUT }, nu), true);
   check(
-    "beacon på 1 time lever",
-    erBeaconUdloebet({ createdAt: nu - TIME }, nu),
-    false,
-  );
-  check(
-    "beacon på 3 timer er udløbet",
-    erBeaconUdloebet({ createdAt: nu - 3 * TIME }, nu),
-    true,
-  );
-  check(
-    "expiresAt vinder over 2-timers reglen",
+    "expiresAt vinder over den halve time",
     erBeaconUdloebet({ createdAt: nu - 3 * TIME, expiresAt: nu + TIME }, nu),
     false,
   );
+
+  // Runderne: en besked hvert femte minut, til den slukker.
+  check(
+    "runden skifter på minuttet",
+    [0, 4.99, 5, 29.99].map((m) => beaconRunde(nu, nu + m * MINUT)),
+    [0, 0, 1, 5],
+  );
+  const runder = (froe: string, titel?: string) =>
+    [1, 2, 3, 4, 5].map((r) => beaconRundetekst(r, (30 - 5 * r) * MINUT, froe, titel));
+  const enBeacon = runder("beacon-a", "Ballade");
+  check("ingen tekst to gange i samme beacon", new Set(enBeacon.map((r) => r.tekst)).size, 5);
+  check("der er flere tekster end runder", BEACON_TEKSTER.length >= 6, true);
+  check(
+    "titlen tæller ned",
+    enBeacon.map((r) => r.titel.split(" · ")[1]),
+    ["25 min. tilbage", "20 min. tilbage", "15 min. tilbage", "10 min. tilbage", "5 min. tilbage"],
+  );
+  check("den sidste er sidste udkald", enBeacon[4].tekst, `${BEACON_SIDSTE_TEKST} 📍 Ballade`);
+  check("uden sted står der ikke et", runder("a", BEACON_STANDARD_TITEL)[4].tekst, BEACON_SIDSTE_TEKST);
+  check("to beacons siger ikke det samme", runder("a")[0].tekst === runder("b")[0].tekst, false);
+  check(
+    "teksterne kan stå på en låst telefon",
+    BEACON_TEKSTER.every((t) => t.length <= 90),
+    true,
+  );
+
+  // Er man inde i den? 0,001 breddegrad er 111 m.
+  const her = { lat: 55.67, lng: 12.56, createdAt: nu - 10 * MINUT };
+  const paa = (grader: number, minSiden = 1) => ({ lat: 55.67 + grader, lng: 12.56, opdateretAt: nu - minSiden * MINUT });
+  check("111 m væk er inde", erIBeacon(her, paa(0.001), nu), true);
+  check("222 m væk er ikke", erIBeacon(her, paa(0.002), nu), false);
+  check("et trukket område gælder i stedet", erIBeacon({ ...her, radius: 300 }, paa(0.002), nu), true);
+  check("også når det er mindre", erIBeacon({ ...her, radius: 50 }, paa(0.001), nu), false);
+  check("en position på 16 minutter tæller ikke", erIBeacon(her, paa(0, 16), nu), false);
+  check("uden position er man ingen steder", erIBeacon(her, undefined, nu), false);
+  check("en slukket beacon giver intet", erIBeacon({ ...her, createdAt: nu - 31 * MINUT }, paa(0), nu), false);
 
   // Cirklen, man trækker i på kortet.
   const om = { lat: 55.67, lng: 12.56, radius: 200 };
@@ -1973,7 +2019,6 @@ console.log("\n[Logic] beacon-regler");
     beslutVarsling({
       ...beacon,
       erOpretter: false,
-      alleredeVarslet: false,
       position: taetPaa,
     }).varsl,
     true,
@@ -1983,7 +2028,6 @@ console.log("\n[Logic] beacon-regler");
     beslutVarsling({
       ...beacon,
       erOpretter: false,
-      alleredeVarslet: false,
       position: langtVaek,
     }),
     { varsl: false, aarsag: "uden_for_radius", afstand: afstandIMeter(55.6533, 12.4194, 55.6761, 12.5683) },
@@ -1994,27 +2038,15 @@ console.log("\n[Logic] beacon-regler");
     beslutVarsling({
       ...beacon,
       erOpretter: true,
-      alleredeVarslet: false,
       position: taetPaa,
     }),
     { varsl: false, aarsag: "er_opretter" },
-  );
-  check(
-    "allerede varslet gentages ikke",
-    beslutVarsling({
-      ...beacon,
-      erOpretter: false,
-      alleredeVarslet: true,
-      position: taetPaa,
-    }),
-    { varsl: false, aarsag: "allerede_varslet" },
   );
   check(
     "uden position varsles der ikke",
     beslutVarsling({
       ...beacon,
       erOpretter: false,
-      alleredeVarslet: false,
       position: undefined,
     }),
     { varsl: false, aarsag: "ingen_position" },
@@ -2024,7 +2056,6 @@ console.log("\n[Logic] beacon-regler");
     beslutVarsling({
       ...beacon,
       erOpretter: false,
-      alleredeVarslet: false,
       position: { ...taetPaa, opdateretAt: nu - 90 * MINUT },
     }),
     { varsl: false, aarsag: "position_foraeldet" },
@@ -2035,7 +2066,6 @@ console.log("\n[Logic] beacon-regler");
       ...beacon,
       kunNaer: false,
       erOpretter: false,
-      alleredeVarslet: false,
       position: undefined,
     }).varsl,
     true,
@@ -2046,7 +2076,6 @@ console.log("\n[Logic] beacon-regler");
       ...beacon,
       kunNaer: false,
       erOpretter: true,
-      alleredeVarslet: false,
       position: taetPaa,
     }).varsl,
     false,
@@ -2057,7 +2086,6 @@ console.log("\n[Logic] beacon-regler");
       ...beacon,
       beaconLat: NaN,
       erOpretter: false,
-      alleredeVarslet: false,
       position: taetPaa,
     }).varsl,
     false,
@@ -2252,11 +2280,12 @@ console.log("\n[Logic] achievements");
     haevn: 0,
     falderebet: 0,
     comeback: 0,
+    iBeacon: 0,
     ...over,
   });
 
   // Definitionerne selv.
-  check("alle sytten achievements er med", ACHIEVEMENTS.length, 17);
+  check("alle atten achievements er med", ACHIEVEMENTS.length, 18);
   check(
     "intet id bruges to gange",
     new Set(ACHIEVEMENTS.map((a) => a.id)).size,
@@ -2681,6 +2710,7 @@ console.log("\n[Logic] fem achievements om vand, venner og pauser");
     haevn: 0,
     falderebet: 0,
     comeback: 0,
+    iBeacon: 0,
     ...over,
   });
   const ids = (m: Maalinger, har = {}) => beregnOplaasninger(m, har).map((o) => o.achievementId);
@@ -2776,6 +2806,16 @@ console.log("\n[Logic] fem achievements om vand, venner og pauser");
     true,
   );
   check("Comeback låses op", ids(maal({ comeback: 1 })), ["comeback"]);
+
+  // Stressramt. Én gang pr. aften, også hvis man går ud og ind af den.
+  check("Stressramt låses op", ids(maal({ iBeacon: 1 })), ["stressramt"]);
+  const har = { stressramt: { count: 1, lastRunStart: dagStart } };
+  check("men ikke igen samme aften", ids(maal({ iBeacon: 1 }), har), []);
+  check(
+    "og igen den næste",
+    ids(maal({ iBeacon: 1, dagStart: dagStart + 86_400_000 }), har),
+    ["stressramt"],
+  );
 }
 
 console.log("\n[Logic] achievement-billeder");

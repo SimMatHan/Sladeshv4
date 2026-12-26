@@ -10,13 +10,18 @@ import {
   BEACON_RADIUS_MAKS_M,
   BEACON_RADIUS_MIN_M,
   BEACON_RADIUS_M,
+  BEACON_RUNDE_MS,
   BEACON_STANDARD_BESKED,
   BEACON_TYPE,
   BEACON_UKENDT_OPRETTER,
+  beaconRunde,
+  beaconRundetekst,
+  beaconSlutter,
   beaconTitel,
   beaconVarsling,
   beslutVarsling,
   erBeaconUdloebet,
+  erIBeacon,
   laesPosition,
 } from "./beaconRules";
 import { pushUrl } from "./pushRules";
@@ -34,7 +39,13 @@ import { pushUrl } from "./pushRules";
  * ## En beacon betyder "kom herhen"
  *
  * Den går til alle i Kanalen, der er ude i aften, i det øjeblik den aktiveres.
- * Går nogen ud bagefter, fanger cron-jobbet dem. Hver får besked én gang.
+ * Derefter melder den sig hvert femte minut med noget nyt, indtil den slukker
+ * efter en halv time. Går nogen ud imens, er de med fra næste runde.
+ *
+ * Runderne planlægger sig selv (`koerRunde`), så de falder præcis fem minutter
+ * efter hinanden. Cron-jobbet er kun et sikkerhedsnet: det kører på sine egne
+ * fem minutter og ville sende den anden besked et sted mellem nul og fem
+ * minutter efter den første.
  *
  * Før gik den kun til dem, hvis telefon havde sendt sin position inden for et
  * kvarter OG var inden for 50 meter, og først ved næste kørsel. Telefonen sender
@@ -122,7 +133,8 @@ export const opretBeacon = mutation({
 
     // Med det samme. "Kom herhen" er en dårlig besked fem minutter for sent.
     const beacon = (await ctx.db.get(beaconId))!;
-    const modtagere = await varslOmBeacon(ctx, beacon, await hentUde(ctx, now), now);
+    const modtagere = await varslOmBeacon(ctx, beacon, await hentUde(ctx, now), 0, now);
+    await planlaegNaeste(ctx, beacon, now);
 
     // Kun dem med notifikationer får den på telefonen. Resten ser bjælken, næste
     // gang de åbner appen, og det skal admin kunne kende forskel på.
@@ -257,7 +269,13 @@ async function hentUde(ctx: MutationCtx, now: number): Promise<Doc<"users">[]> {
 }
 
 /**
- * Sender én beacon til dem, der skal have den og ikke har fået den.
+ * Sender én runde af en beacon til alle, der skal have den.
+ *
+ * Den, der ikke har hørt om den før, får den første besked, uanset hvor langt den
+ * er. "Bordet vakler" er en gåde, hvis man ikke ved, hvad det handler om.
+ *
+ * Opretteren får ikke den første: de har lige trykket på knappen. De næste får de
+ * som alle andre.
  *
  * Mærket i `notifiedUsers` skrives, uanset om telefonen kan nås: push er
  * planlagt og ikke afventet, for en mutation kan ikke vente på en action.
@@ -266,9 +284,11 @@ async function varslOmBeacon(
   ctx: MutationCtx,
   beacon: Doc<"beacons">,
   ude: readonly Doc<"users">[],
+  runde: number,
   now: number,
 ): Promise<Id<"users">[]> {
-  const notificerede = { ...(beacon.notifiedUsers ?? {}) };
+  const kender = { ...(beacon.notifiedUsers ?? {}) };
+  if (runde > 0) kender[beacon.createdBy] = true;
   const kanal = beacon.channelId;
 
   const modtagere = ude
@@ -276,8 +296,7 @@ async function varslOmBeacon(
     .filter(
       (bruger) =>
         beslutVarsling({
-          erOpretter: bruger._id === beacon.createdBy,
-          alleredeVarslet: notificerede[bruger._id] === true,
+          erOpretter: runde === 0 && bruger._id === beacon.createdBy,
           // Rækker fra før feltet fandtes, var alle for dem i nærheden.
           kunNaer: beacon.kunNaer ?? true,
           position: laesPosition(bruger),
@@ -290,41 +309,122 @@ async function varslOmBeacon(
     .map((bruger) => bruger._id);
 
   if (modtagere.length === 0) return [];
-  for (const id of modtagere) notificerede[id] = true;
 
+  const tilbage = beaconSlutter(beacon) - now;
+  const send = async (
+    userIds: Id<"users">[],
+    varsling: { titel: string; tekst: string },
+  ) => {
+    if (userIds.length === 0) return;
+    await ctx.scheduler.runAfter(0, internal.push.sendTilBrugere, {
+      userIds,
+      title: varsling.titel,
+      body: varsling.tekst,
+      // Samme tag, så runderne afløser hinanden. Seks "kom nu" oven på hinanden
+      // er ikke sjovere end én.
+      tag: `beacon-${beacon._id}`,
+      bipIgen: true,
+      levetidMs: tilbage,
+      url: pushUrl("kort", beacon.channelId, { beacon: beacon._id }),
+    });
+  };
+
+  await send(
+    modtagere.filter((id) => kender[id] !== true),
+    beaconVarsling(
+      await opretterNavn(ctx, beacon.createdBy),
+      beacon.message,
+      beacon.title,
+    ),
+  );
+  await send(
+    modtagere.filter((id) => kender[id] === true),
+    beaconRundetekst(runde, tilbage, beacon._id, beacon.title),
+  );
+
+  for (const id of modtagere) kender[id] = true;
   await ctx.db.patch(beacon._id, {
     notificationsSent: (beacon.notificationsSent ?? 0) + 1,
     lastNotificationSentAt: now,
-    notifiedUsers: notificerede,
+    notifiedUsers: kender,
     updatedAt: now,
   });
 
-  const varsling = beaconVarsling(
-    await opretterNavn(ctx, beacon.createdBy),
-    beacon.message,
-    beacon.title,
-  );
-  await ctx.scheduler.runAfter(0, internal.push.sendTilBrugere, {
-    userIds: modtagere,
-    title: varsling.titel,
-    body: varsling.tekst,
-    tag: `beacon-${beacon._id}`,
-    url: pushUrl("kort", beacon.channelId, { beacon: beacon._id }),
+  console.log("[Beacon] varslet", {
+    beaconId: beacon._id,
+    runde,
+    modtagere: modtagere.length,
   });
-
-  console.log("[Beacon] varslet", { beaconId: beacon._id, modtagere: modtagere.length });
   return modtagere;
 }
 
+/** Den næste runde, eller slukningen, hvis den kommer først. */
+async function planlaegNaeste(
+  ctx: MutationCtx,
+  beacon: Doc<"beacons">,
+  now: number,
+): Promise<void> {
+  const naeste =
+    beacon.createdAt + (beaconRunde(beacon.createdAt, now) + 1) * BEACON_RUNDE_MS;
+  await ctx.scheduler.runAt(
+    Math.min(naeste, beaconSlutter(beacon)),
+    internal.beacons.koerRunde,
+    { beaconId: beacon._id },
+  );
+}
+
 /**
- * Slukker de udløbne og sender resten til dem, der er gået ud siden sidst.
+ * Bringer én beacon op til nu: slukker den, eller sender den runde, der mangler.
+ *
+ * Tåler at blive kaldt for tit. `sidsteRunde` siger, hvad der er sendt, så
+ * jobbet og cron ikke kan sende den samme runde to gange. Er en runde sprunget
+ * over, bliver den ikke hentet ind igen.
+ */
+async function bringAJour(
+  ctx: MutationCtx,
+  beacon: Doc<"beacons">,
+  hentDem: () => Promise<Doc<"users">[]>,
+  now: number,
+): Promise<{ slukket: boolean; modtagere: Id<"users">[] }> {
+  if (erBeaconUdloebet(beacon, now)) {
+    await ctx.db.patch(beacon._id, { active: false, deactivatedAt: now, updatedAt: now });
+    console.log("[Beacon] udløbet", { beaconId: beacon._id });
+    return { slukket: true, modtagere: [] };
+  }
+
+  const runde = beaconRunde(beacon.createdAt, now);
+  if (runde <= (beacon.sidsteRunde ?? 0)) return { slukket: false, modtagere: [] };
+
+  await ctx.db.patch(beacon._id, { sidsteRunde: runde });
+  return {
+    slukket: false,
+    modtagere: await varslOmBeacon(ctx, beacon, await hentDem(), runde, now),
+  };
+}
+
+/**
+ * Én runde af én beacon. Planlægger selv den næste, til den er slukket.
+ *
+ * Slukker admin den før tid, stopper kæden her.
+ */
+export const koerRunde = internalMutation({
+  args: { beaconId: v.id("beacons") },
+  handler: async (ctx, args): Promise<void> => {
+    const now = Date.now();
+    const beacon = await ctx.db.get(args.beaconId);
+    if (beacon === null || !beacon.active) return;
+
+    const { slukket } = await bringAJour(ctx, beacon, () => hentUde(ctx, now), now);
+    if (!slukket) await planlaegNaeste(ctx, beacon, now);
+  },
+});
+
+/**
+ * Slukker de udløbne og sender en runde, hvis dens eget job ikke gjorde det.
  *
  * Udløb kommer FØR brugerne. Det er også det, der gør de migrerede beacons
  * ufarlige: deres `notifiedUsers` er nøglet på Firebase-UID'er, men de er alle
- * ældre end 2 timer.
- *
- * Der var et loft på seks runder. Det skulle stoppe gentagelser, men hver får kun
- * besked én gang, så det slukkede bare beaconen, når den sjette gik i byen.
+ * for længst udløbet.
  *
  * En almindelig funktion, så cron-jobbet og smoke-testen kører den samme kode.
  */
@@ -342,23 +442,43 @@ export async function evaluerAlleBeacons(
     deaktiveret: 0,
     varslinger: [],
   };
-  if (aktive.length === 0) return resultat;
 
-  const ude = await hentUde(ctx, now);
+  // Kun hentet, hvis en runde mangler, og så kun én gang.
+  let ude: Promise<Doc<"users">[]> | undefined;
+  const hentDem = () => (ude ??= hentUde(ctx, now));
 
   for (const beacon of aktive) {
-    if (erBeaconUdloebet(beacon, now)) {
-      await ctx.db.patch(beacon._id, { active: false, deactivatedAt: now, updatedAt: now });
-      resultat.deaktiveret++;
-      console.log("[Beacon] udløbet", { beaconId: beacon._id });
-      continue;
-    }
-
-    const modtagere = await varslOmBeacon(ctx, beacon, ude, now);
+    const { slukket, modtagere } = await bringAJour(ctx, beacon, hentDem, now);
+    if (slukket) resultat.deaktiveret++;
     if (modtagere.length > 0) resultat.varslinger.push({ beaconId: beacon._id, modtagere });
   }
 
   return resultat;
+}
+
+/**
+ * Er brugeren inde i en tændt beacon lige nu?
+ *
+ * Kun beacons, de selv kan se: er den bundet til en Kanal, skal man være med i den.
+ */
+export async function erInde(
+  ctx: QueryCtx | MutationCtx,
+  bruger: Doc<"users">,
+  now: number,
+): Promise<boolean> {
+  const position = laesPosition(bruger);
+  if (position === undefined) return false;
+
+  const aktive = await ctx.db
+    .query("beacons")
+    .withIndex("by_active", (q) => q.eq("active", true))
+    .collect();
+  return aktive.some(
+    (beacon) =>
+      (beacon.channelId === undefined ||
+        bruger.joinedChannelIds.includes(beacon.channelId)) &&
+      erIBeacon(beacon, position, now),
+  );
 }
 
 /**

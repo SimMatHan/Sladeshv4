@@ -144,6 +144,7 @@ export default function Kort({
   beaconId,
   erAdmin,
   onVaelgPerson,
+  onOplaasninger,
 }: {
   channelId: Id<"kanaler">;
   /** Den beacon, man kom for at se. Kortet lægger sig over den. */
@@ -151,6 +152,8 @@ export default function Kort({
   /** Må sætte og slukke beacons. Serveren tjekker det igen. */
   erAdmin: boolean;
   onVaelgPerson: (userId: Id<"users">) => void;
+  /** Man stod i en Stress Beacon. Skal være stabil: GPS'en starter forfra ellers. */
+  onOplaasninger: (nye: string[]) => void;
 }) {
   const svar = useQuery(api.kort.getKanalPositioner, { channelId });
   const beacons = useQuery(api.beacons.getBeacons, { channelId });
@@ -250,10 +253,14 @@ export default function Kort({
         if (nu - sidsteSendt < HJERTESLAG_MS) return;
         sidsteSendt = nu;
 
+        // Fejler det, prøver næste hjerteslag igen.
         void opdaterPosition({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
-        });
+        }).then(
+          ({ nyeAchievements }) => onOplaasninger(nyeAchievements),
+          () => {},
+        );
       },
       (fejl) => {
         setGpsFejl(
@@ -266,7 +273,7 @@ export default function Kort({
     );
 
     return () => navigator.geolocation.clearWatch(vagt);
-  }, [opdaterPosition]);
+  }, [opdaterPosition, onOplaasninger]);
 
   // --- Kortet selv --------------------------------------------------------
   useEffect(() => {

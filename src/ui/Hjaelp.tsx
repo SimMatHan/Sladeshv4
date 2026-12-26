@@ -163,8 +163,9 @@ function SaadanVirkerDet() {
         </p>
         <p className="hjaelp">
           🚨 er en Stress Beacon: en admin kalder folk hen til et sted. Er du ude,
-          får du besked, og den bliver stående på kortet i to timer. Tryk på den for at
-          se mere.
+          får du besked, og så siger den noget nyt hvert femte minut, til den slukker
+          efter en halv time. Tryk på den for at se mere. Åbner du kortet, mens du er
+          der, får du et mærke.
         </p>
       </div>
 

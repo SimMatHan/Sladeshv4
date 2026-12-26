@@ -1,6 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { evaluerAchievements } from "./achievements";
+import { erInde } from "./beacons";
 import {
   AVATAR_COLOR_NAMES,
   EMOJI_MAX,
@@ -306,10 +308,17 @@ export const opdaterProfil = mutation({
  * Kaldet KASTER ikke, når man ikke er ude. Det bliver kaldt som et
  * regelmæssigt hjerteslag, mens kortet er åbent, og en fejl per minut ville
  * være støj frem for information.
+ *
+ * Står man i en tændt Stress Beacon, kan det give et mærke, og svaret siger
+ * hvilket. Motoren køres KUN der: ellers ville hvert eneste hjerteslag læse
+ * brugerens logninger igennem for ingenting.
  */
 export const opdaterPosition = mutation({
   args: { lat: v.number(), lng: v.number() },
-  handler: async (ctx, args): Promise<{ delt: boolean }> => {
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ delt: boolean; nyeAchievements: string[] }> => {
     const user = await requireCurrentUser(ctx);
 
     const gyldig =
@@ -330,7 +339,7 @@ export const opdaterPosition = mutation({
     const now = Date.now();
 
     if (!erUdeIDag(user, getDrinkDayStart(now))) {
-      return { delt: false };
+      return { delt: false, nyeAchievements: [] };
     }
 
     await ctx.db.patch(user._id, {
@@ -338,7 +347,11 @@ export const opdaterPosition = mutation({
       updatedAt: now,
     });
 
-    return { delt: true };
+    const opdateret = (await ctx.db.get(user._id))!;
+    const nyeAchievements = (await erInde(ctx, opdateret, now))
+      ? await evaluerAchievements(ctx, opdateret, now)
+      : [];
+    return { delt: true, nyeAchievements };
   },
 });
 

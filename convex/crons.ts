@@ -33,9 +33,8 @@ crons.interval(
 );
 
 /**
- * Beacon-evaluering. Samme 5-minutters kadence som det gamle repo — den er
- * en del af oplevelsen, ikke bare en implementeringsdetalje: varslingsteksten
- * lover selv brugeren at "næste tjek er om 5 minutter".
+ * Beacons. Hver beacon planlægger selv sine runder og sin slukning, præcis på
+ * minuttet. Dette job er kun et sikkerhedsnet, ligesom det ovenfor.
  */
 crons.interval("evaluer beacons", { minutes: 5 }, internal.beacons.evaluerBeacons, {});
 

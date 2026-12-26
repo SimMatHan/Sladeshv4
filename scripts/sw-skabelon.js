@@ -141,11 +141,14 @@ self.addEventListener("fetch", (event) => {
 });
 
 /*
- * Push. Nyttelasten er JSON sat af convex/push.ts: { title, body, tag, url }.
+ * Push. Nyttelasten er JSON sat af convex/push.ts: { title, body, tag, url, bipIgen }.
  * `tag` grupperer beskeder fra samme kilde (fx "chat-<kanalId>"), så en
  * telefon der har været væk længe ikke ender med ét pip per besked — en ny
  * notifikation med samme tag erstatter den forrige i stedet for at lægge sig
  * oveni.
+ *
+ * En afløser kommer i stilhed, medmindre den har `bipIgen`. `renotify` uden et
+ * tag er en fejl i browseren, og så ville beskeden slet ikke blive vist.
  *
  * `url` er, hvor et tryk fører hen, fx "/?til=chat&kanal=…". Den gemmes på
  * notifikationen, fordi worker'en kan være lukket ned, før nogen trykker.
@@ -165,6 +168,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title || "Sladesh", {
       body: data.body,
       tag: data.tag,
+      renotify: data.bipIgen === true && data.tag !== undefined,
       icon: "/ikon-192.png",
       badge: "/ikon-192.png",
       data: { url: data.url },

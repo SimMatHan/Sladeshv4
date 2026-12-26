@@ -33,6 +33,7 @@ type Modtagelse = { abonnement: Doc<"pushAbonnementer">; behold: boolean };
 async function sendTilAbonnement(
   abonnement: Doc<"pushAbonnementer">,
   payload: string,
+  ttl: number | undefined,
 ): Promise<Modtagelse> {
   try {
     await webpush.sendNotification(
@@ -41,6 +42,7 @@ async function sendTilAbonnement(
         keys: { p256dh: abonnement.p256dh, auth: abonnement.auth },
       },
       payload,
+      ttl === undefined ? undefined : { TTL: ttl },
     );
     return { abonnement, behold: true };
   } catch (fejl) {
@@ -76,6 +78,13 @@ export const sendTilBrugere = internalAction({
     tag: v.optional(v.string()),
     /** Hvor et tryk fører hen. Se `pushUrl` i pushRules.ts. */
     url: v.optional(v.string()),
+    /** Bip, også når den afløser en med samme `tag`. Ellers skifter den i stilhed. */
+    bipIgen: v.optional(v.boolean()),
+    /**
+     * Så længe er beskeden værd at få. Er telefonen slukket, gemmer push-tjenesten
+     * den ellers i fire uger, og så kommer "kom nu" dagen efter.
+     */
+    levetidMs: v.optional(v.number()),
   },
   handler: async (ctx, args): Promise<void> => {
     const publicKey = process.env.VAPID_PUBLIC_KEY;
@@ -97,7 +106,12 @@ export const sendTilBrugere = internalAction({
       body: args.body,
       tag: args.tag,
       url: args.url,
+      bipIgen: args.bipIgen,
     });
+    const ttl =
+      args.levetidMs === undefined
+        ? undefined
+        : Math.max(0, Math.round(args.levetidMs / 1000));
 
     const modtagelser: Modtagelse[] = [];
     for (const userId of args.userIds) {
@@ -106,7 +120,7 @@ export const sendTilBrugere = internalAction({
         { userId },
       );
       const svar = await Promise.all(
-        abonnementer.map((abonnement) => sendTilAbonnement(abonnement, payload)),
+        abonnementer.map((abonnement) => sendTilAbonnement(abonnement, payload, ttl)),
       );
       modtagelser.push(...svar);
     }

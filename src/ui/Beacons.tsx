@@ -3,7 +3,12 @@ import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { BEACON_LEVETID_MS, BEACON_RADIUS_M, beaconVarsling } from "../../convex/beaconRules";
+import {
+  BEACON_RADIUS_M,
+  BEACON_TILSTEDE_M,
+  beaconSlutter,
+  beaconVarsling,
+} from "../../convex/beaconRules";
 import type { Synligbeacon } from "../../convex/beacons";
 import { klokken } from "../lib/visning";
 import { Ark } from "./Ark";
@@ -160,7 +165,8 @@ export function Beaconform({
         Aktivér beacon
       </button>
       <p className="hjaelp">
-        Den er tændt i to timer. Går nogen ud imens, får de den også.
+        Den er tændt i en halv time og siger noget nyt hvert femte minut. Går nogen ud
+        imens, får de den også.
       </p>
       {besked}
     </>
@@ -179,14 +185,17 @@ export function Beaconvisning({
 }) {
   const deaktiver = useMutation(api.beacons.deaktiverBeacon);
   const { arbejder, koer, besked } = useHandling();
-  const slutter = beacon.expiresAt ?? beacon.createdAt + BEACON_LEVETID_MS;
 
   return (
     <Ark titel={`🚨 ${beacon.title ?? "Stress Beacon"}`} onLuk={onLuk}>
       <div className="arkgruppe adminform">
         <p>{beaconVarsling(beacon.opretterNavn, beacon.message, beacon.title).tekst}</p>
         <p className="hjaelp">
-          Tændt kl. {klokken(beacon.createdAt)} · slukker kl. {klokken(slutter)}
+          Tændt kl. {klokken(beacon.createdAt)} · slukker kl. {klokken(beaconSlutter(beacon))}
+        </p>
+        <p className="hjaelp">
+          Er du inden for {meter(beacon.radius ?? BEACON_TILSTEDE_M)}, mens kortet er
+          åbent, får du mærket Stressramt.
         </p>
         {erAdmin && (
           <button
