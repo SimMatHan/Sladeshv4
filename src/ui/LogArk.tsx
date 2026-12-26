@@ -59,6 +59,7 @@ export function LogArk({
   efterSladesh = false,
   onLuk,
   onLogget,
+  onOplaasninger,
 }: {
   channelId: Id<"kanaler"> | undefined;
   /**
@@ -76,6 +77,8 @@ export function LogArk({
      */
     svar: Promise<LogDrinkResultat>,
   ) => void;
+  /** Positionen landede bagefter, og man stod i en Stress Beacon. */
+  onOplaasninger: (nye: string[]) => void;
 }) {
   // Kataloget skifter næsten aldrig og er det, arket ikke kan vise noget uden.
   // Gemt lokalt er ( + ) fyldt ud i det øjeblik, det åbner — også på et net,
@@ -141,7 +144,11 @@ export function LogArk({
       // Afventer logningen, saa check-in'et er landet. Fejler den, er der
       // heller ingen position at dele — man er ikke ude.
       void logningen.then(
-        () => void opdaterPosition(position).catch(() => {}),
+        () =>
+          void opdaterPosition(position).then(
+            ({ nyeAchievements }) => onOplaasninger(nyeAchievements),
+            () => {},
+          ),
         () => {},
       );
     });

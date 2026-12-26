@@ -507,12 +507,15 @@ export default defineSchema({
     // Notifikations-tilstand, skrevet af den planlagte Cloud Function.
     notificationsSent: v.optional(v.number()),
     lastNotificationSentAt: v.optional(v.number()),
-    // Per-bruger-deduplikering: hvilke brugere der allerede er notificeret.
+    /** Den runde, der sidst er sendt for. Mangler, indtil runde 1. */
+    sidsteRunde: v.optional(v.number()),
+    // Hvem har fået mindst én besked? De får rundens tekst; de andre får den
+    // første, for ellers ved de ikke, hvad det handler om.
     //
     // Nøglen er et Convex `users`-id som streng for alt hvad denne app selv
     // skriver. De MIGREREDE rækker bærer derimod Firebase-UID'er, fordi
     // migreringen kopierede map'et ordret. De to kan ikke forveksles i
-    // praksis: hver migreret beacon er ældre end 2 timer, og evalueringen
+    // praksis: hver migreret beacon er for længst udløbet, og evalueringen
     // deaktiverer en udløbet beacon FØR den ser på `notifiedUsers`. Ingen
     // migreret række kan altså nå varslingsstien.
     //

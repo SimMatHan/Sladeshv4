@@ -87,11 +87,35 @@ aldrig teksten. Ellers kunne et citat overleve, at den oprindelige blev slettet.
 | `beacons.opretBeacon` | mutation | **Admin only.** Sender med det samme og svarer med, hvor mange der fik den. |
 | `beacons.getBeacons` | query | De aktive, til Kanalens medlemmer. Uden `notifiedUsers`. |
 | `beacons.deaktiverBeacon` | mutation | Admin only. Idempotent. |
-| `beacons.evaluerBeacons` | internalMutation | Cron hvert 5. minut. |
+| `beacons.koerRunde` | internalMutation | Én runde af én beacon. Planlægger selv den næste. |
+| `beacons.evaluerBeacons` | internalMutation | Cron hvert 5. minut. Sikkerhedsnet for `koerRunde`. |
 
 **En beacon betyder "kom herhen".** Den går til alle i Kanalen, der er ude i
-aften, i det øjeblik den aktiveres. Cron-jobbet fanger dem, der går ud senere.
-Den er tændt i 2 timer, opretteren får den ikke selv, og hver får den én gang.
+aften, i det øjeblik den aktiveres. Den er tændt i en halv time og melder sig hvert
+femte minut med noget nyt (`BEACON_TEKSTER` i `beaconRules.ts`), til den slukker:
+
+| Minut | Besked |
+|---|---|
+| 0 | Den første: hvem, hvor, og adminens egen besked |
+| 5, 10, 15, 20 | En ny tekst hver gang, med hvor lang tid der er tilbage |
+| 25 | Sidste udkald |
+| 30 | Slukket. Ingen besked |
+
+- Går nogen ud imens, er de med fra næste runde og får den FØRSTE besked, så de ved,
+  hvad det handler om.
+- Opretteren får ikke den første, men de næste.
+- Runderne har samme `tag` og afløser hinanden på telefonen, men bipper hver gang
+  (`bipIgen`). De udløber hos push-tjenesten sammen med beaconen, så en slukket
+  telefon ikke får "kom nu" dagen efter.
+- Hver runde planlægger den næste. `sidsteRunde` på beaconen gør, at jobbet og cron
+  ikke kan sende den samme to gange.
+
+**Mærket Stressramt** får man ved at være inde i en tændt beacon: inden for dens
+område, eller 200 m hvis den ikke har et (`erIBeacon`). Det afgøres på serveren, når
+telefonen sender sin position (`users.opdaterPosition`, mens kortet er åbent), og ved
+hver logning. Positionen skal være højst et kvarter gammel. Telefonen sender ikke
+sin position, mens appen er lukket, så man skal åbne den, mens man er der.
+
 En admin sætter den fra Admin (hvor man står) eller fra kortet (hvor man vil) og
 slukker den begge steder. Man får at vide, hvor mange der fik den, og alle ser den som en bjælke i appen.
 
@@ -130,7 +154,7 @@ Map'et er nøglet på **Convex-bruger-id** for alt denne app selv skriver, men
 de migrerede rækker bærer **Firebase-UID'er**, fordi migreringen kopierede
 map'et ordret. De to kan ikke forveksles i praksis: evalueringen slukker en
 udløbet beacon **før** den ser på `notifiedUsers`, og hver migreret beacon er
-for længst ældre end 2 timer. Ingen migreret række kan nå varslingsstien.
+for længst udløbet. Ingen migreret række kan nå varslingsstien.
 Derfor er feltet `v.record(v.string(), …)` — så begge former rummes uden at
 skulle omskrive migreret data.
 

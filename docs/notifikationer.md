@@ -23,7 +23,7 @@ Ti. Syv af dem udløses af, at nogen GØR noget; de tre andre (7, 8 og 10) af kl
 | 3 | Aftenens FØRSTE genstand, eller et Check In | `kanaler.ts`, `varslingUdeIAften` | Resten af Kanalen | `ude-<kanal>-<person>` |
 | 4 | En Sladesh sendes | `sladesh.ts`, `sendSladesh` | Kun modtageren | `sladesh-<id>` |
 | 5 | En Sladesh afgøres | `sladesh.ts`, `varslAfsender` | Kun afsenderen | `sladesh-<id>` |
-| 6 | En beacon aktiveres (og hvert 5. min for dem, der går ud senere) | `beacons.ts`, `varslOmBeacon` | Alle i Kanalen, der er ude i aften — eller kun dem i nærheden, hvis det er valgt. Én gang per beacon | `beacon-<id>` |
+| 6 | En beacon aktiveres, og derefter hvert 5. min, til den slukker efter en halv time | `beacons.ts`, `varslOmBeacon` | Alle i Kanalen, der er ude i aften — eller kun dem i nærheden, hvis det er valgt. Ny tekst hver gang | `beacon-<id>` |
 | 7 | Fredag og lørdag kl. 20 | `paamindelser.ts`, `mindOmAtLogge` | Alle, der **ikke** er ude endnu i aften | `paamindelse` |
 | 8 | Hver time fra 14 til 02 | `paamindelser.ts`, `mindOmAktivitet` | Dem, der **er** ude — højst 4 per aften, og aldrig inden for en time efter en logning | `aktivitetspaamindelse` |
 | 9 | Man runder 5, 10, 15 eller 20 genstande i sit run | `kanaler.ts`, `varslingMilepael` (kaldt fra `drinkLogs.ts`) | Resten af Kanalen — **ikke** personen selv | `milepael-<kanal>-<person>-<tal>` |

@@ -30,7 +30,7 @@
  *
  * ADVARSEL, ny fra fase 7: beacon-afsnittet kalder evalueringen, og den ser
  * på ALLE aktive beacons i deploymentet — ikke kun testens egne. Beacons
- * ældre end 2 timer bliver slukket, og sidste kørsel bruger endda et `now`
+ * ældre end en halv time bliver slukket, og sidste kørsel bruger endda et `now`
  * tre timer frem. Det er den samme oprydning som cron-jobbet foretager af
  * sig selv hvert 5. minut, så virkningen er kun at den sker med det samme.
  * Kør alligevel aldrig scriptet mod produktion.
@@ -1113,7 +1113,19 @@ async function main(): Promise<void> {
 
     // Cron-jobbet bagefter: B har fået den, så der sker ingenting.
     const runde1 = await klientA.mutation(api.testing.koerBeaconEvaluering, {});
-    check("ingen gentagen varsling", varslingFor(runde1, beaconId), undefined);
+    check("ingen ny besked, før der er gået fem minutter", varslingFor(runde1, beaconId), undefined);
+
+    // Seks minutter inde: runde 1. Og den samme runde sendes kun én gang.
+    const seksMinutter = { now: Date.now() + 6 * 60 * 1000 };
+    const runde2 = await klientA.mutation(api.testing.koerBeaconEvaluering, seksMinutter);
+    check("runde 1 når B igen", (varslingFor(runde2, beaconId)?.modtagere.length ?? 0) >= 1, true);
+    const sammeRunde = await klientA.mutation(api.testing.koerBeaconEvaluering, seksMinutter);
+    check("samme runde sendes ikke to gange", varslingFor(sammeRunde, beaconId), undefined);
+    const inde = await klientB.mutation(api.users.opdaterPosition, {
+      lat: braendbyLat,
+      lng: braendbyLng + 0.0001,
+    });
+    check("B står i den og får Stressramt", inde.nyeAchievements.includes("stressramt"), true);
 
     // En beacon langt væk (Rådhuspladsen, ca. 10 km) rammer ingen.
     const { beaconId: fjernId, udenPush: fjerne } = await klientA.mutation(api.beacons.opretBeacon, {
@@ -1139,7 +1151,7 @@ async function main(): Promise<void> {
     });
     check("udløbne beacons varsler ikke", varslingFor(runde4, beaconId), undefined);
     // Heller ikke admin ser de slukkede.
-    check("beaconen er slukket efter 2 timer", await findBeacon(beaconId), undefined);
+    check("beaconen er slukket efter en halv time", await findBeacon(beaconId), undefined);
     check("den fjerne beacon er også slukket", await findBeacon(fjernId), undefined);
 
     check(

@@ -16,6 +16,7 @@ import {
   type Fremdrift,
   type Maalinger,
 } from "./achievementRules";
+import { erInde } from "./beacons";
 import { getDrinkDayStart, isDrinkCategory, localWallClock } from "./constants";
 import { beregnRunStart, byggAggregat, type LogLite } from "./drinkRules";
 import { SLADESH_TIME_LIMIT_MS } from "./sladeshRules";
@@ -196,6 +197,7 @@ export async function hentMaalinger(
     haevn: taelHaevn(sendte, modtagne, dayStart),
     falderebet: taelFalderebet(modtagne, dayStart),
     comeback: comeback ? 1 : 0,
+    iBeacon: (await erInde(ctx, user, now)) ? 1 : 0,
     run: byggAggregat(runLogs),
     livstid: byggAggregat(livstidsLogs),
     sladeshFejlet: user.sladeshFailedCount ?? 0,
@@ -252,8 +254,9 @@ async function hentEksisterende(
 /**
  * Evaluerer og skriver nye oplåsninger for én bruger.
  *
- * Kaldes fra `logDrink`, `resetRun` og Sladesh i samme transaktion, så en oplåsning
- * enten lander sammen med den handling der udløste den, eller slet ikke.
+ * Kaldes fra `logDrink`, `resetRun`, Sladesh og `opdaterPosition` i samme
+ * transaktion, så en oplåsning enten lander sammen med den handling der udløste
+ * den, eller slet ikke.
  *
  * Returnerer id'erne på det der blev låst op — så klienten kan vise en
  * animation uden først at skulle gætte hvad der ændrede sig.

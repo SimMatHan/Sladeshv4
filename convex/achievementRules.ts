@@ -60,6 +60,7 @@ export type AchievementType =
   | "sladesh_haevn"
   | "sladesh_falderebet"
   | "comeback"
+  | "i_beacon"
   | "manual";
 
 /** "På falderebet": så lidt må der højst være tilbage af fristen. */
@@ -339,6 +340,16 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     emoji: "🧟",
     repeatable: true,
   },
+  {
+    id: "stressramt",
+    type: "i_beacon",
+    threshold: 1,
+    title: "Stressramt",
+    description: "Alarmen gik, og du mødte op. Det var ikke en øvelse.",
+    howToGet: "Åbn kortet, eller log noget, mens du er inde i en Stress Beacon.",
+    emoji: "🚨",
+    repeatable: true,
+  },
 ] as const;
 
 /**
@@ -416,6 +427,8 @@ export type Maalinger = {
   falderebet: number;
   /** 1, hvis i dag er første gang ude efter en lang pause. Ellers 0. */
   comeback: number;
+  /** 1, hvis man er inde i en tændt Stress Beacon lige nu. Ellers 0. */
+  iBeacon: number;
 };
 
 /** Den del af en Sladesh, reglerne nedenfor ser på. */
@@ -515,7 +528,8 @@ export function erDagbaseret(def: Achievement): boolean {
     def.type === "dag_alkoholfri" ||
     def.type === "sladesh_haevn" ||
     def.type === "sladesh_falderebet" ||
-    def.type === "comeback"
+    def.type === "comeback" ||
+    def.type === "i_beacon"
   );
 }
 
@@ -599,6 +613,9 @@ export function maalFor(def: Achievement, maal: Maalinger): number {
 
     case "comeback":
       return maal.comeback;
+
+    case "i_beacon":
+      return maal.iBeacon;
 
     case "manual":
       return 0;

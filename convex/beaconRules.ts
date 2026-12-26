@@ -22,8 +22,24 @@ export const BEACON_RADIUS_M = 500;
 export const BEACON_RADIUS_MIN_M = 50;
 export const BEACON_RADIUS_MAKS_M = 5000;
 
-/** En beacon deaktiveres 2 timer efter oprettelsen. BEACON_EXPIRY_MS. */
-export const BEACON_LEVETID_MS = 2 * 60 * 60 * 1000;
+/**
+ * En beacon er tændt i en halv time.
+ *
+ * Den var to timer. Nu melder den sig hvert femte minut, og 24 beskeder på en
+ * aften er en grund til at slå notifikationer fra.
+ */
+export const BEACON_LEVETID_MS = 30 * 60 * 1000;
+
+/** Så langt er der mellem beskederne, mens den er tændt. */
+export const BEACON_RUNDE_MS = 5 * 60 * 1000;
+
+/**
+ * Så tæt på er man "i" en beacon, der ikke har et område.
+ *
+ * Mindre end `BEACON_RADIUS_M`: det er forskellen på at være i nærheden og at
+ * være der. Men ikke 50, for telefonen rammer tit ved siden af inde på en bar.
+ */
+export const BEACON_TILSTEDE_M = 200;
 
 /**
  * En position ældre end en time siger ikke, om man er i nærheden.
@@ -125,15 +141,47 @@ export function erPositionForaeldet(opdateretAt: number, now: number): boolean {
 /**
  * Er beaconen løbet ud?
  *
- * `expiresAt` respekteres hvis den er sat; ellers er grænsen 2 timer efter
- * oprettelsen, som i Cloud Functionen.
+ * `expiresAt` respekteres hvis den er sat; ellers er grænsen en halv time efter
+ * oprettelsen. PÅ grænsen er den slut: det job, der slukker den, kører præcis der.
  */
 export function erBeaconUdloebet(
   beacon: { createdAt: number; expiresAt?: number },
   now: number,
 ): boolean {
-  const udloeb = beacon.expiresAt ?? beacon.createdAt + BEACON_LEVETID_MS;
-  return now > udloeb;
+  return now >= beaconSlutter(beacon);
+}
+
+/** Hvornår slukker den af sig selv? */
+export function beaconSlutter(beacon: { createdAt: number; expiresAt?: number }): number {
+  return beacon.expiresAt ?? beacon.createdAt + BEACON_LEVETID_MS;
+}
+
+/** Hvilken runde er den i? 0 er den første besked, den, der sendes med det samme. */
+export function beaconRunde(createdAt: number, now: number): number {
+  return Math.max(0, Math.floor((now - createdAt) / BEACON_RUNDE_MS));
+}
+
+/**
+ * Er man inde i beaconen?
+ *
+ * Kræver en position fra det seneste kvarter. En time er nok til at afgøre, hvem
+ * der skal have besked, men ikke til at sige, at nogen ER et sted.
+ */
+export function erIBeacon(
+  beacon: {
+    lat: number;
+    lng: number;
+    radius?: number;
+    createdAt: number;
+    expiresAt?: number;
+  },
+  position: Position | undefined,
+  now: number,
+): boolean {
+  if (position === undefined || erBeaconUdloebet(beacon, now)) return false;
+  if (now - position.opdateretAt > POSITION_FORAELDET_MS) return false;
+  const afstand = afstandIMeter(beacon.lat, beacon.lng, position.lat, position.lng);
+  return afstand <= (beacon.radius ?? BEACON_TILSTEDE_M);
 }
 
 /** Titlen falder tilbage til stedet og derefter til standardtitlen. */
@@ -150,8 +198,7 @@ export function beaconTitel(
  * Skriver admin selv en besked, er det den, der står. Ellers er det en
  * indbydelse. Stedet er altid med, for uden det ved ingen, hvor de skal hen.
  *
- * Den gamle tekst sagde "Log en drink NU – næste tjek er om 5 minutter". Der er
- * ikke noget næste tjek: man får besked én gang per beacon.
+ * Det er den FØRSTE besked. De næste står i `beaconRundetekst`.
  */
 export function beaconVarsling(
   opretterNavn: string,
@@ -171,6 +218,59 @@ export function beaconVarsling(
 }
 
 /**
+ * Det, en beacon siger, mens man venter på folk.
+ *
+ * De skal kunne læses både af den, der er på vej, og af den, der allerede sidder
+ * der. Ingen af dem beder nogen om at drikke: beaconen kalder folk HEN.
+ */
+export const BEACON_TEKSTER = [
+  "Nogen har sat sig på din plads. Den er lun nu.",
+  "Playlisten er faldet i de forkerte hænder.",
+  "Der bliver fortalt en historie om dig. Den er ikke helt rigtig.",
+  "Jakkebunken vokser. Der er stadig plads til én til.",
+  "Bordet vakler. Vi mangler en, der kan folde en ølbrik.",
+  "Nogen er begyndt at synge. Send hjælp.",
+  "Stemningen er 7 ud af 10. Den kan reddes.",
+  "Der er lige blevet en stol ledig. Det varer ikke ved.",
+  "Nogen har sagt »bare lige én hurtig«. Det tror ingen på.",
+  "Vi har lovet bartenderen, at I alle sammen kommer.",
+  "Der diskuteres pizza. Det er ved at blive personligt.",
+  "Nogen påstår, de er bedst til bordfodbold. Det skal afprøves.",
+] as const;
+
+/** Den sidste besked, før den slukker. */
+export const BEACON_SIDSTE_TEKST = "Sidste udkald. Om lidt må vi klare os selv.";
+
+/**
+ * Beskeden i en senere runde.
+ *
+ * `froe` er beaconens id. Det afgør, hvor i listen den begynder, så to beacons
+ * samme aften ikke siger det samme i samme rækkefølge. Inden for én beacon
+ * gentages intet: der er flere tekster end runder.
+ */
+export function beaconRundetekst(
+  runde: number,
+  tilbageMs: number,
+  froe: string,
+  titel: string | undefined,
+): { titel: string; tekst: string } {
+  let start = 0;
+  for (const tegn of froe) start = (start * 31 + tegn.charCodeAt(0)) % BEACON_TEKSTER.length;
+
+  const tekst =
+    tilbageMs <= BEACON_RUNDE_MS
+      ? BEACON_SIDSTE_TEKST
+      : BEACON_TEKSTER[(start + runde) % BEACON_TEKSTER.length];
+  const sted = titel === BEACON_STANDARD_TITEL ? undefined : titel?.trim();
+  const minutter = Math.max(1, Math.round(tilbageMs / 60_000));
+
+  return {
+    titel: `🚨 Stress Beacon · ${minutter} min. tilbage`,
+    tekst: `${tekst}${sted ? ` 📍 ${sted}` : ""}`,
+  };
+}
+
+/**
  * Skal denne bruger varsles om denne beacon?
  *
  * Samlet i én funktion, så rækkefølgen af spærrer kan afprøves isoleret.
@@ -183,7 +283,6 @@ export type Varslingsbeslutning =
       varsl: false;
       aarsag:
         | "er_opretter"
-        | "allerede_varslet"
         | "ingen_position"
         | "position_foraeldet"
         | "uden_for_radius";
@@ -192,7 +291,6 @@ export type Varslingsbeslutning =
 
 export function beslutVarsling(input: {
   erOpretter: boolean;
-  alleredeVarslet: boolean;
   /** Kun dem i nærheden. Ellers alle, der er ude. */
   kunNaer: boolean;
   position: Position | undefined;
@@ -202,7 +300,6 @@ export function beslutVarsling(input: {
   now: number;
 }): Varslingsbeslutning {
   if (input.erOpretter) return { varsl: false, aarsag: "er_opretter" };
-  if (input.alleredeVarslet) return { varsl: false, aarsag: "allerede_varslet" };
   // Går den til alle, er positionen ligegyldig. Mange har ikke givet lov til den.
   if (!input.kunNaer) return { varsl: true };
   if (input.position === undefined) {

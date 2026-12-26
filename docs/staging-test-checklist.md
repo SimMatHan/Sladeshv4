@@ -193,6 +193,13 @@ skal testes for sig senere.
       ↔, så cirklen bliver større, og sæt den. Cirklen skal kunne ses af de andre. Tryk på den,
       og sluk den igen. En, der ikke er admin, ser hverken knap eller »Sluk«.
 - [ ] En, der ikke har notifikationer, ser beaconen som en bjælke i appen.
+- [ ] Lad beaconen stå. Hvert femte minut kommer der en ny tekst, som afløser den
+      forrige og bipper igen. Efter en halv time er den væk fra kortet og bjælken.
+- [ ] Åbn kortet, mens du er inden for beaconen: Stressramt låses op.
+- [ ] **Bunden, på en iPhone fra hjemmeskærmen:** luk appen helt og åbn den. Øllet på
+      opstartsskærmen går helt ned. Skriv i chatten, og luk tastaturet igen.
+      Skriveren sidder lige over tastaturet, og bagefter er der ingen mørk stribe
+      under menuen. Prøv det samme med et ark.
 - [ ] Kl. 10 dagen efter en aften med mindst to personer og fire genstande får
       alle i Kanalen »📰 <Kanal> Tidende« med overskriften. Et tryk slår avisen op.
 - [ ] Efter en stille aften kommer der ingen.

@@ -81,6 +81,7 @@ runnet, eller en kumulativ, der havde en pukkel til gode.
 | Hævneren | Sladesh sendt til en, man fik en af | **Aftenen** | Ét pr. aften |
 | På falderebet | Sladesh gennemført med højst 2 min. tilbage | **Aftenen** | Ét pr. aften |
 | Comeback | Drikkedage siden forrige genstand (30) | **Aftenen** | Ét pr. aften |
+| Stressramt | Inde i en tændt Stress Beacon | **Aftenen** | Ét pr. aften |
 | Top Donor | — | — | Kun i hånden |
 
 De livstids-baserede er dem, der kan overraske: de måler på ALT hvad brugeren
@@ -114,6 +115,10 @@ FØRST. Opgav eller missede man selv den Sladesh, tæller hævnen stadig.
 **Comeback** finder den forrige genstand i `drinkLogs`. `users.lastDrinkAt` er
 allerede flyttet til nu, når motoren kører. Vand, cigaretter og fortrudte
 genstande tæller ikke som at have været ude.
+
+**Stressramt** er det eneste, der ikke behøver en logning: `users.opdaterPosition`
+evaluerer også, men kun når man står i en beacon. Reglen står i
+`docs/beskeder-og-beacons.md`.
 
 Vandmanden og Chaufføren kender `Vand` og `Sodavand` på NAVNET, ligesom
 Puffminister kender `Cigaret`. Omdøbes de i kataloget, holder mærkerne op med at
