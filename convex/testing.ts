@@ -4,6 +4,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { evaluerAlleBeacons, type Evalueringsresultat } from "./beacons";
 import { requireCurrentUser } from "./identity";
+import { sletStory } from "./stories";
 
 /**
  * Understøttelse af smoke-testen.
@@ -81,6 +82,7 @@ export const cleanupSmokeTest = mutation({
       sladeshChallenges: 0,
       messages: 0,
       beacons: 0,
+      stories: 0,
       achievements: 0,
       kanaler: 0,
       users: 0,
@@ -134,6 +136,15 @@ export const cleanupSmokeTest = mutation({
       .collect()) {
       await ctx.db.delete(besked._id);
       deleted.messages++;
+    }
+
+    // Egne billeder, og filerne med.
+    for (const story of await ctx.db
+      .query("stories")
+      .withIndex("by_user_and_dag", (q) => q.eq("userId", user._id))
+      .collect()) {
+      await sletStory(ctx, story);
+      deleted.stories++;
     }
 
     // Egne beacons.

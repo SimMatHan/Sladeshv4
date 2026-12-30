@@ -151,6 +151,15 @@ export function HjulIkon() {
   );
 }
 
+/** Skraldespanden, der fjerner et billede. */
+export function SkraldIkon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...streg}>
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+    </svg>
+  );
+}
+
 /** Krydset, der lukker et ark. */
 export function LukIkon() {
   return (

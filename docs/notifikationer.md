@@ -28,6 +28,7 @@ Ti. Syv af dem udløses af, at nogen GØR noget; de tre andre (7, 8 og 10) af kl
 | 8 | Hver time fra 14 til 02 | `paamindelser.ts`, `mindOmAktivitet` | Dem, der **er** ude — højst 4 per aften, og aldrig inden for en time efter en logning | `aktivitetspaamindelse` |
 | 9 | Man runder 5, 10, 15 eller 20 genstande i sit run | `kanaler.ts`, `varslingMilepael` (kaldt fra `drinkLogs.ts`) | Resten af Kanalen — **ikke** personen selv | `milepael-<kanal>-<person>-<tal>` |
 | 10 | Avisen om i går udkommer, kl. 10 | `aviser.ts`, `udgivAviser` | Hele Kanalen, også dem, der blev hjemme. Er man med i flere Kanaler, får man én fra hver | `avis-<kanal>` |
+| 11 | Aftenens FØRSTE billede i en Kanal | `stories.ts`, `saetStory` | Resten af Kanalen, også dem derhjemme | `story-<kanal>` |
 
 Nummer 3 har to veje ind i samme tilstand — aftenens første genstand
 (`drinkLogs.ts`) og et manuelt Check In på kortet (`checkIns.ts`) — og begge
@@ -63,6 +64,12 @@ som ved nummer 7 og 8. Overskriften skrives i `convex/avisRules.ts`, og appen
 bruger den samme, så notifikationen og forsiden siger det samme. Var der under to
 personer eller under fire genstande, er der ingen avis og ingen notifikation.
 `kanaler.sidsteAvis` husker aftenen, så en genkørsel ikke sender igen.
+
+### Nummer 11 er kun det første billede
+
+Alle kan tage ét hver, så en notifikation pr. billede ville være ti på en aften.
+`kanaler.sidsteStory` husker aftenen, så det heller ikke bipper igen, når nogen
+fjerner deres og tager et nyt. Den udløber kl. 10, når billedet er væk.
 
 ### De to påmindelser er anderledes
 
@@ -189,6 +196,7 @@ længe ikke ender med ti pip på én gang.
 | Sladesh afgjort eller i gang, "er ude i aften", milepæl | Stillingen i den Kanal |
 | Beacon | Kortet, lagt over beaconen |
 | Avisen | Avisen fra den aften, slået op |
+| Aftenens første billede | Billederne i den Kanal, åbnet |
 | Broadcast og de to påmindelser | Mig |
 
 Et tryk på én notifikation fjerner også resten af appens notifikationer.

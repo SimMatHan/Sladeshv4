@@ -15,8 +15,11 @@ export const PROFILBILLEDE_MAKS_BYTES = 600_000;
  * De første tre bytes og ikke det, afsenderen siger, den er. Filen bliver vist
  * hos alle andre.
  */
-export function erGyldigtBillede(billede: ArrayBuffer): boolean {
-  if (billede.byteLength > PROFILBILLEDE_MAKS_BYTES) return false;
+export function erGyldigtBillede(
+  billede: ArrayBuffer,
+  maksBytes: number = PROFILBILLEDE_MAKS_BYTES,
+): boolean {
+  if (billede.byteLength > maksBytes) return false;
   const [a, b, c] = new Uint8Array(billede);
   return a === 0xff && b === 0xd8 && c === 0xff;
 }

@@ -2,13 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { kort } from "../../convex/avisRules";
 import { forrigeDrikkedag, getDrinkDayStart } from "../../convex/constants";
+import type { Avisbillede } from "../../convex/stories";
 import { useCachetQuery } from "../lib/oejebliksbillede";
+import { klokken } from "../lib/visning";
 import { Ark } from "./Ark";
 import { tegnAvis, type Hoved } from "./avisbillede";
 import { lavAvis, type Avis } from "./avisregler";
 import { LukIkon } from "./Ikoner";
 import { useProfilbillede } from "./profilbilleder";
+import { Storyviser } from "./Storyviser";
+import { fototekst } from "./storyvisning";
 
 /**
  * Aftenens avis: gårsdagens forside.
@@ -126,6 +131,8 @@ export function Aftenavis({
   const kanal = useCachetQuery(`kanal:${channelId}`, api.kanaler.getKanal, {
     channelId,
   });
+  const billeder = useQuery(api.stories.getAvisbilleder, { channelId, dayStart });
+  const [vist, setVist] = useState<string | undefined>();
   const navn = kanal?.name;
   const hoved = useMemo<Hoved | undefined>(
     () =>
@@ -146,22 +153,51 @@ export function Aftenavis({
   );
 
   return (
-    <Ark titel="Aftenens avis" onLuk={onLuk}>
-      {hoved === undefined ? (
-        <p className="hjaelp">Henter …</p>
-      ) : (
-        <>
-          <Forside avis={avis} hoved={hoved} />
-          <Delknap avis={avis} hoved={hoved} dayStart={dayStart} />
-        </>
+    <>
+      <Ark titel="Aftenens avis" onLuk={onLuk}>
+        {hoved === undefined || billeder === undefined ? (
+          <p className="hjaelp">Henter …</p>
+        ) : (
+          <>
+            <Forside avis={avis} hoved={hoved} billeder={billeder} onVis={setVist} />
+            <Delknap
+              avis={avis}
+              hoved={hoved}
+              pressefoto={billeder[0]}
+              dayStart={dayStart}
+            />
+          </>
+        )}
+      </Ark>
+      {/* Ved siden af arket og ikke i det. Glasset ville ellers være skærmen. */}
+      {billeder !== undefined && vist !== undefined && (
+        <Storyviser
+          billeder={billeder}
+          start={vist}
+          iAvisen
+          onLuk={() => setVist(undefined)}
+        />
       )}
-    </Ark>
+    </>
   );
 }
 
-function Forside({ avis, hoved }: { avis: Avis; hoved: Hoved }) {
-  const foto = useProfilbillede(avis.billede.userId);
+function Forside({
+  avis,
+  hoved,
+  billeder,
+  onVis,
+}: {
+  avis: Avis;
+  hoved: Hoved;
+  /** Aftenens billeder. Det første er forsidens, i stedet for arkivfotoet. */
+  billeder: readonly Avisbillede[];
+  onVis: (storyId: string) => void;
+}) {
+  const arkivfoto = useProfilbillede(avis.billede.userId);
   const [fejlet, setFejlet] = useState<string | undefined>();
+  const pressefoto = billeder[0]?.url === fejlet ? undefined : billeder[0];
+  const foto = pressefoto?.url ?? arkivfoto;
 
   return (
     <div className="avisbord">
@@ -183,7 +219,10 @@ function Forside({ avis, hoved }: { avis: Avis; hoved: Hoved }) {
               (avis.billede.emoji ?? avis.billede.navn.charAt(0))
             )}
           </span>
-          <figcaption>{avis.billede.tekst}</figcaption>
+          <figcaption>
+            {pressefoto === undefined ? avis.billede.tekst : billedtekst(pressefoto)}
+          </figcaption>
+          {pressefoto !== undefined && <Seknap billede={pressefoto} onVis={onVis} />}
         </figure>
 
         <div className="avisspalter">
@@ -194,6 +233,20 @@ function Forside({ avis, hoved }: { avis: Avis; hoved: Hoved }) {
             </section>
           ))}
         </div>
+
+        {billeder.length > 1 && (
+          <div className="avisspalter avisbund">
+            {billeder.slice(1).map((billede) => (
+              <figure key={billede.storyId} className="avisfoto lille">
+                <span aria-hidden="true">
+                  <img src={billede.url} alt="" />
+                </span>
+                <figcaption>{billedtekst(billede)}</figcaption>
+                <Seknap billede={billede} onVis={onVis} />
+              </figure>
+            ))}
+          </div>
+        )}
 
         <div className="avisspalter avisbund">
           <section>
@@ -210,6 +263,26 @@ function Forside({ avis, hoved }: { avis: Avis; hoved: Hoved }) {
   );
 }
 
+/** Billedet i farver og fuld størrelse. Det er også dér, det kan fjernes. */
+function Seknap({
+  billede,
+  onVis,
+}: {
+  billede: Avisbillede;
+  onVis: (storyId: string) => void;
+}) {
+  return (
+    <button
+      className="avissebillede"
+      aria-label={`Se billedet fra ${billede.navn}`}
+      onClick={() => onVis(billede.storyId)}
+    />
+  );
+}
+
+const billedtekst = ({ navn, createdAt, tekst }: Avisbillede) =>
+  fototekst(kort(navn), klokken(createdAt), tekst);
+
 /**
  * Billedet tegnes, når avisen åbnes, og ikke på trykket. Safari kræver, at
  * delingen sker i samme øjeblik som trykket, og et billede tager tid.
@@ -217,19 +290,25 @@ function Forside({ avis, hoved }: { avis: Avis; hoved: Hoved }) {
 function Delknap({
   avis,
   hoved,
+  pressefoto,
   dayStart,
 }: {
   avis: Avis;
   hoved: Hoved;
+  pressefoto: Avisbillede | undefined;
   dayStart: number;
 }) {
-  const foto = useProfilbillede(avis.billede.userId);
+  const arkivfoto = useProfilbillede(avis.billede.userId);
+  const foto = pressefoto?.url ?? arkivfoto;
+  const tekst = pressefoto === undefined ? undefined : billedtekst(pressefoto);
   const [fil, setFil] = useState<File | undefined>();
   const [fejl, setFejl] = useState(false);
 
   useEffect(() => {
     let aktuel = true;
-    tegnAvis(avis, hoved, foto).then(
+    // Den gamle er måske med et billede, der lige er fjernet.
+    setFil(undefined);
+    tegnAvis(avis, hoved, foto, tekst).then(
       (billede) => {
         if (!aktuel) return;
         if (billede === null) return setFejl(true);
@@ -241,7 +320,7 @@ function Delknap({
     return () => {
       aktuel = false;
     };
-  }, [avis, hoved, foto, dayStart]);
+  }, [avis, hoved, foto, tekst, dayStart]);
 
   const kanDele =
     fil !== undefined && navigator.canShare?.({ files: [fil] }) === true;

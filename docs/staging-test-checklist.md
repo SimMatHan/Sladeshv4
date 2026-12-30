@@ -206,6 +206,17 @@ skal testes for sig senere.
 - [ ] Under Indstillinger kan man tage et billede eller vælge et, trække og zoome
       det på plads og trykke »Brug billedet«. Det ses med det samme på Mig,
       Stilling, chatten, kortet, profilen og avisen, også hos de andre.
+- [ ] **Aftenens billeder:** er man ude, står der en cirkel med + øverst på
+      Stilling. Et tryk åbner KAMERAET og ikke kamerarullen, på iPhone og Android.
+- [ ] Skriv en linje og del. De andre i Kanalen får »📸 … har taget aftenens
+      første billede«, og et tryk åbner det. Det næste billede giver ingen besked.
+- [ ] Man kan ikke tage et til, heller ikke i en anden Kanal. Fjerner man sit,
+      kan man. Den Åbne Kanal har ingen cirkler.
+- [ ] Billederne skifter selv, står stille, mens man holder, og lukker, når man
+      trækker ned. Den, der tog et, kan se, hvem der har set det.
+- [ ] En anden i Kanalen kan fjerne et billede, og det er væk hos alle.
+- [ ] Kl. 10 har avisen op til tre af dem, og cirklerne er væk. Efter en stille
+      aften uden avis er de også væk. Se efter i Convex under Files.
 - [ ] Et billede fra en iPhones kamerarulle (HEIC) kan vælges og vender rigtigt.
 - [ ] »Del forsiden« har billedet med, når den på forsiden har et.
 - [ ] »Fjern billedet« giver emojien tilbage. En admin kan fjerne andres i Admin.

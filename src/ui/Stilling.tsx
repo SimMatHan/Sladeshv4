@@ -11,6 +11,7 @@ import { useFlip } from "./flip";
 import { Livesladesh } from "./Livesladesh";
 import { Rulletal } from "./Rulletal";
 import { listenavne, minPlacering, type Placering } from "./placering";
+import { Stories } from "./Stories";
 import { Ur } from "./Ur";
 
 /**
@@ -54,11 +55,16 @@ export function Stilling({
   minUserId,
   onVaelgPerson,
   onLog,
+  visStories,
+  onStoriesVist,
 }: {
   channelId: Id<"kanaler">;
   minUserId: Id<"users"> | undefined;
   onVaelgPerson: (userId: Id<"users">) => void;
   onLog: () => void;
+  /** Åbn aftenens billeder: man har trykket på notifikationen om dem. */
+  visStories: boolean;
+  onStoriesVist: () => void;
 }) {
   // Reaktiv af sig selv: logger en anden en genstand, flytter rækken sig her
   // uden at nogen skal hente noget igen.
@@ -94,9 +100,19 @@ export function Stilling({
     return <p className="midtstillet">Henter stillingen …</p>;
   }
 
+  const stories = (
+    <Stories
+      channelId={channelId}
+      minUserId={minUserId}
+      aabn={visStories}
+      onAabnet={onStoriesVist}
+    />
+  );
+
   if (raekker.length === 0) {
     return (
       <>
+        {stories}
         <Livesladesh channelId={channelId} />
         <div className="tom">
           <div className="stort">🍺</div>
@@ -119,6 +135,7 @@ export function Stilling({
 
   return (
     <>
+      {stories}
       {placering !== undefined && (
         <div className="placering" ref={hovedet}>
           <span className="placeringstal">

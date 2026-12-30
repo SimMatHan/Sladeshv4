@@ -122,6 +122,19 @@ function SaadanVirkerDet() {
       </div>
 
       <div className="arkgruppe">
+        <h3>Aftenens billeder</h3>
+        <p className="hjaelp">
+          Er du ude, kan du tage ét billede pr. aften. Det står øverst på stillingen i
+          den Kanal, du lægger det op i, til kl. 10. Den Åbne Kanal har dem ikke.
+        </p>
+        <p className="hjaelp">
+          Avisen bruger op til tre, og flest reaktioner kommer på forsiden. Resten
+          slettes. Er du på et billede, du ikke vil have liggende, så tryk på
+          skraldespanden. Det kan alle i Kanalen.
+        </p>
+      </div>
+
+      <div className="arkgruppe">
         <h3>Sladesh</h3>
         <p className="hjaelp">
           En udfordring til én bestemt person: drik en genstand nu. Du sender
@@ -183,7 +196,8 @@ function SaadanVirkerDet() {
         <h3>Notifikationer</h3>
         <p className="hjaelp">
           Slå dem til under Indstillinger. Så får du besked, når nogen skriver
-          i chatten, sladesher dig, går ud i aften, eller runder et rundt tal.
+          i chatten, sladesher dig, går ud i aften, tager aftenens første billede,
+          eller runder et rundt tal.
           Kl. 10 får du besked, når avisen om i går er på gaden.
         </p>
         <p className="hjaelp">
@@ -295,8 +309,9 @@ function DataOgSamtykke() {
         </p>
         <p className="hjaelp">
           <strong>Beskeder og billeder.</strong> Chatbeskeder og reaktioner, som
-          slettes efter et døgn, og de to bevisbilleder fra en gennemført
-          Sladesh.
+          slettes efter et døgn, de to bevisbilleder fra en gennemført Sladesh, og
+          aftenens billede med din tekst, reaktionerne på det, og hvem der har set
+          det. Hvor et billede er taget, bliver fjernet, før det sendes.
         </p>
         <p className="hjaelp">
           <strong>Notifikationer.</strong> Slår du dem til, gemmes en
@@ -324,8 +339,13 @@ function DataOgSamtykke() {
           udfordringen.
         </p>
         <p className="hjaelp">
+          <strong>Aftenens billede</strong> kan ses af den Kanal, du lagde det op i.
+          Kun du kan se, hvem der har set det. Kommer det på avisens forside, kan
+          alle i Kanalen dele forsiden med andre.
+        </p>
+        <p className="hjaelp">
           <strong>Admins</strong> i appen kan se medlemslister, registrere
-          donationer, styre kataloget og fjerne et profilbillede. De kan ikke læse dine private
+          donationer, styre kataloget og fjerne billeder. De kan ikke læse dine private
           beskeder — chatten er Kanalens, ikke privat.
         </p>
       </div>
@@ -335,6 +355,10 @@ function DataOgSamtykke() {
         <p className="hjaelp">
           <strong>Chatbeskeder slettes automatisk efter et døgn.</strong> Det
           er der ikke noget at gøre ved — også for dig selv.
+        </p>
+        <p className="hjaelp">
+          <strong>Aftenens billeder slettes kl. 10.</strong> Op til tre bliver i avisen,
+          så længe den findes. Du kan fjerne dit eget når som helst, også derfra.
         </p>
         <p className="hjaelp">
           Logninger, mærker og Sladesh-historik bliver stående, så længe din
@@ -377,7 +401,7 @@ function DataOgSamtykke() {
           <br />
           <strong>Notifikationer</strong> — slås til i Indstillinger.
           <br />
-          <strong>Kamera</strong> — kun når du gennemfører en Sladesh.
+          <strong>Kamera</strong> — kun når du selv tager et billede.
         </p>
         <p className="hjaelp">
           Du kan trække hvert af dem tilbage i din browsers eller telefons

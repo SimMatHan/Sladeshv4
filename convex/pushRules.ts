@@ -17,6 +17,8 @@ export const PUSH_STEDER = [
   "sladesh",
   /** Aftenens avis, åbnet. */
   "avis",
+  /** Aftenens billeder, åbnet. */
+  "story",
 ] as const;
 
 export type Pushsted = (typeof PUSH_STEDER)[number];

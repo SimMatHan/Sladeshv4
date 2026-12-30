@@ -287,6 +287,8 @@ export default defineSchema({
 
     /** Drikkedagen for den seneste avis, der er sendt ud. Se aviser.ts. */
     sidsteAvis: v.optional(v.number()),
+    /** Drikkedagen for det seneste "aftenens første billede". Se stories.ts. */
+    sidsteStory: v.optional(v.number()),
 
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
@@ -300,6 +302,35 @@ export default defineSchema({
     userId: v.id("users"),
     billede: v.id("_storage"),
   }).index("by_user", ["userId"]),
+
+  /**
+   * Aftenens billeder. Ét pr. person pr. drikkedag.
+   *
+   * Slettes kl. 10, undtagen dem, avisen bruger. De har en `avisplads`, og 0 er
+   * forsiden.
+   */
+  stories: defineTable({
+    userId: v.id("users"),
+    channelId: v.id("kanaler"),
+    dayStart: v.number(),
+    billede: v.id("_storage"),
+    tekst: v.optional(v.string()),
+    createdAt: v.number(),
+    avisplads: v.optional(v.number()),
+
+    // Som de var den aften. Avisen skal ikke ændre sig bagefter.
+    navn: v.string(),
+    emoji: v.optional(v.string()),
+    farve: v.optional(v.string()),
+
+    set: v.array(v.object({ userId: v.id("users"), navn: v.string() })),
+    reaktioner: v.array(
+      v.object({ userId: v.id("users"), navn: v.string(), emoji: v.string() }),
+    ),
+  })
+    .index("by_kanal_and_dag", ["channelId", "dayStart"])
+    .index("by_user_and_dag", ["userId", "dayStart"])
+    .index("by_avisplads_and_dag", ["avisplads", "dayStart"]),
 
   /** Check In. Afløser /users/{userId}/checkIns/{checkInId}. */
   checkIns: defineTable({
