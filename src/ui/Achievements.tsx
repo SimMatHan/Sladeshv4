@@ -56,8 +56,13 @@ export function Achievements({
       : achievements.find((a) => a.achievementId === valgt);
 
   if (detalje !== undefined) {
+    // Samme ark som listen, så den ikke kører ind forfra.
     return (
-      <Ark titel={detalje.title} onLuk={onLuk}>
+      <Ark
+        titel={detalje.title}
+        onLuk={onLuk}
+        onTilbage={() => setValgt(undefined)}
+      >
         <Detalje
           achievement={detalje}
           onTilbage={() => setValgt(undefined)}

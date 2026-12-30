@@ -112,6 +112,9 @@ gør det samme, og `Check ins`-tallet på Mig tælles derfra.
 ## Achievements
 
 - [ ] Mig → trofæhylden åbner.
+- [ ] Åbn et trofæ, og luk det: man er tilbage på hylden, samme sted på listen.
+- [ ] Android: telefonens tilbage-knap lukker det øverste og ikke appen.
+- [ ] Tryk på profilbilledet på Mig og på et personkort: det vokser op.
 - [ ] Låste og oplåste trofæer kan skelnes fra hinanden.
 - [ ] Fremdriften på et lukket trofæ passer med dine rigtige tal.
 - [ ] Intet mærke står under »Mangler« med fuldt tal (fx 5/5).

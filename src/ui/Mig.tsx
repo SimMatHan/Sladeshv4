@@ -13,7 +13,7 @@ import { aftentitel } from "./aftentitel";
 import { Achievements } from "./Achievements";
 import { Admin } from "./Admin";
 import { Ark } from "./Ark";
-import { Avatar } from "./Avatar";
+import { Avatarknap } from "./Avatarknap";
 import { Donorer } from "./Donorer";
 import { Faner, type Fanevalg } from "./Faner";
 import { TandhjulIkon, VinkelIkon } from "./Ikoner";
@@ -115,12 +115,11 @@ export function Mig({
           aften. Tandhjulet står i stedet dér, hvor man kigger efter sig
           selv, og tager en knap ud af bunken forneden. */}
       <div className="profiltop">
-        <Avatar
+        <Avatarknap
           userId={mig._id}
           emoji={mig.emoji}
           navn={mig.displayName}
           farve={mig.avatarColor}
-          stor
         />
         <div className="navnblok">
           <div className="navn">{mig.displayName}</div>

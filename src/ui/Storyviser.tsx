@@ -15,6 +15,7 @@ import { Avatar } from "./Avatar";
 import { holdTabInde } from "./fokus";
 import { LukIkon, SkraldIkon } from "./Ikoner";
 import { useOverlag } from "./overlag";
+import { useTilbageknap } from "./tilbageknap";
 
 /** Holder man længere end det, er det for at kigge og ikke for at skifte. */
 const HOLD_MS = 250;
@@ -50,6 +51,7 @@ export function Storyviser<B extends Avisbillede>({
 }) {
   const flade = useRef<HTMLDivElement>(null);
   useOverlag(flade);
+  useTilbageknap(onLuk);
 
   // Rækkefølgen fra da man åbnede. Ellers byttede de rundt, når de blev set.
   const [orden] = useState(() => billeder.map((b) => b.storyId as string));
@@ -107,6 +109,7 @@ export function Storyviser<B extends Avisbillede>({
     if (event.key === "Escape") {
       // Under avisens billeder ligger avisen, og den lytter også.
       event.stopPropagation();
+      event.preventDefault();
       if (spoerger) setSpoerger(false);
       else onLuk();
     } else if (event.key === "ArrowRight") naeste();
