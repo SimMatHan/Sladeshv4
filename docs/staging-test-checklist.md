@@ -114,6 +114,7 @@ gør det samme, og `Check ins`-tallet på Mig tælles derfra.
 - [ ] Mig → trofæhylden åbner.
 - [ ] Låste og oplåste trofæer kan skelnes fra hinanden.
 - [ ] Fremdriften på et lukket trofæ passer med dine rigtige tal.
+- [ ] Intet mærke står under »Mangler« med fuldt tal (fx 5/5).
 - [ ] Billederne er der — ingen brudte ikoner.
 - [ ] Log noget, der låser et trofæ op, hvis du kan: oplåsningen vises.
 

@@ -51,6 +51,7 @@ import { Stimestribe } from "./Stimestribe";
 export function Mig({
   channelId,
   onOplaasninger,
+  onHylde,
 }: {
   channelId: Id<"kanaler"> | undefined;
   /**
@@ -60,6 +61,8 @@ export function Mig({
    * nulstillinger — så en nulstilling herfra skal fejres som en logning.
    */
   onOplaasninger: (ider: string[]) => void;
+  /** Hylden åbnes. Skallen henter de mærker, der er nået, men ikke givet. */
+  onHylde: () => void;
 }) {
   useBundfarve();
   const mig = useQuery(api.users.getMe, {});
@@ -234,7 +237,10 @@ export function Mig({
 
       <AchievementRaekke
         achievements={achievements}
-        onAaben={() => setHyldeAaben(true)}
+        onAaben={() => {
+          setHyldeAaben(true);
+          onHylde();
+        }}
       />
 
       {/* Et kort som mærkernes og ikke endnu en knap i rækken nedenfor: det er

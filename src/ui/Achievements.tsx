@@ -239,30 +239,11 @@ function Detalje({
       <p>{achievement.description}</p>
 
       <div className="arkgruppe">
-        <h3>Sådan får du den</h3>
+        <h3>{achievement.unlocked ? "Sådan får man den" : "Sådan får du den"}</h3>
         <p className="uden-luft">{achievement.howToGet}</p>
       </div>
 
-      {/* Manuelle achievements har ingen målbar betingelse — det er netop
-          derfor et menneske tildeler dem. En fremdriftsbjælke på 0 % ville
-          antyde, at man selv kunne gøre noget. */}
-      {!achievement.manual &&
-        achievement.current !== undefined &&
-        achievement.threshold !== undefined && (
-          <div className="arkgruppe">
-            <h3>Fremdrift</h3>
-            <div className="bjaelke">
-              <div
-                className="fyld"
-                style={{ width: `${achievement.percentage ?? 0}%` }}
-              />
-            </div>
-            <p className="hjaelp fremdriftnote">
-              {achievement.current} af {achievement.threshold}
-              {achievement.repeatable && " · kan optjenes igen"}
-            </p>
-          </div>
-        )}
+      <Fremdrift achievement={achievement} />
 
       {achievement.firstUnlockedAt !== undefined && (
         <div className="arkgruppe">
@@ -280,6 +261,51 @@ function Detalje({
         Tilbage til hylden
       </button>
     </>
+  );
+}
+
+/**
+ * Hvor langt man er — mod mærket, eller mod at få det igen.
+ *
+ * Har man et mærke, der kun gives én gang, er der ingen fremdrift. Tallet
+ * følger nuet, så en brudt stime stod som "0 af 7" lige under "Optjent", og det
+ * lignede, at man havde mistet det. Et mærke, der kan gentages, siger i stedet,
+ * at tallet gælder næste gang.
+ *
+ * Manuelle har ingen målbar betingelse — det er netop derfor et menneske
+ * tildeler dem. En bjælke på 0 % ville antyde, at man selv kunne gøre noget.
+ */
+function Fremdrift({ achievement }: { achievement: Visning }) {
+  const { unlocked, repeatable, manual, current, threshold } = achievement;
+  if (manual || current === undefined || threshold === undefined) return null;
+  if (unlocked && !repeatable) return null;
+
+  // Nået og givet. Den tæller først igen i et nyt run eller en ny aften.
+  if (unlocked && current >= threshold) {
+    return (
+      <div className="arkgruppe">
+        <h3>Næste gang</h3>
+        <p className="hjaelp uden-luft">
+          Du har den for i aften. Den kan optjenes igen en anden aften.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="arkgruppe">
+      <h3>{unlocked ? "Mod næste gang" : "Fremdrift"}</h3>
+      <div className="bjaelke">
+        <div
+          className="fyld"
+          style={{ width: `${achievement.percentage ?? 0}%` }}
+        />
+      </div>
+      <p className="hjaelp fremdriftnote">
+        {current} af {threshold}
+        {!unlocked && repeatable && " · kan optjenes igen"}
+      </p>
+    </div>
   );
 }
 

@@ -373,6 +373,7 @@ allerede skrevet på dansk til et menneske.
 | `getDefinitions` | query | `—` | |
 | `getAchievementsForUser` | query | `userId: v.optional(v.id("users")), now: v.optional(v.number())` | |
 | `getNaesteMilepael` | query | `now: v.optional(v.number())` |  ⚠️ INGEN UI I DAG |
+| `indhentAchievements` | mutation | `—` | Kaldes, når appen og hylden åbnes |
 | `tildelManuelt` | mutation | `userId: v.id("users"), achievementId: v.string()` | 🔒admin |
 | `genberegnForBruger` | mutation | `userId: v.id("users"), now: v.optional(v.number())` | 🔒admin |
 

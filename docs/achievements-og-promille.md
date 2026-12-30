@@ -43,6 +43,7 @@ nulstillede altså ikke stillingen. Det gør den nu.
 | `achievements.getAchievementsForUser` | query | Definitioner + tilstand + fremdrift i ét svar. |
 | `achievements.getNaesteMilepael` | query | Den man er tættest på. |
 | `achievements.getDefinitions` | query | De statiske definitioner. |
+| `achievements.indhentAchievements` | mutation | Giver en selv det, man har nået, men ikke fået. Tilføjer kun. |
 | `achievements.tildelManuelt` | mutation | Admin. Kun for `manual`-typen. |
 | `achievements.genberegnForBruger` | mutation | Admin. Tilføjer kun, fjerner aldrig. |
 | `achievements.genberegnForAlle` | mutation | Admin. Samme, for hele brugertabellen i én transaktion. |
@@ -182,8 +183,23 @@ Run-baserede rører ikke `count`: den tæller runs gennem tiden, og runnet er
 allerede startet forfra af sig selv.
 
 Er der en pukkel til gode — flere hele tærskler end oplåsninger — vises den
-som fuld ("5 af 5"), ikke som "27 af 5". Bjælken er fyldt, og det passer:
-oplåsningen ligger og venter på den næste logning.
+som fuld ("5 af 5"), ikke som "27 af 5". Den bliver ikke stående: se næste
+afsnit.
+
+**Nået er det samme som givet.** Fremdriften er altid frisk, men mærket blev
+kun givet, når nogen loggede noget. Var målet nået på en anden måde — med
+historikken fra den gamle app eller efter en ny regel — stod det som "5/5" under
+"Mangler". Appen kalder derfor `indhentAchievements`, når den åbnes, og igen, når
+man åbner hylden. Andre ser først mærket, når man selv har åbnet appen.
+
+**En række er ikke det samme som et mærke.** Rækkerne fra den gamle app er
+kopieret, som de stod, og nogle kan have et tidspunkt, men tallet 0. Dem tæller
+`optjentAntal` som optjent én gang. En række med hverken tal eller tidspunkt
+tæller som ingen række, så mærket stadig kan gives.
+
+**Et mærke, man har, viser ikke, hvor langt man er.** Tallet følger nuet, så en
+brudt stime stod som "0 af 7" under "Optjent". Kan mærket gentages, står der
+"Mod næste gang". Ellers står der intet.
 
 > **Efter en ændring i reglerne:** tryk Admin → Oversigt → **Genberegn for
 > alle brugere**. Den afvikler puklen stille, uden at nogen får en oplåsning

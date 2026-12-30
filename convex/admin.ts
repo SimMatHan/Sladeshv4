@@ -165,10 +165,9 @@ export const nulstilSladeshForBruger = mutation({
  * logrækkerne. Det er den eneste måde at fjerne en oplåsning, der er givet
  * ved en fejl — fx et manuelt tildelt Top Donor.
  *
- * `genberegn` er bevidst IKKE et automatisk næste skridt her. Nulstiller man
- * for at fjerne noget forkert, og motoren straks gav det tilbage, ville
- * handlingen ikke virke; er hensigten "byg op igen", er det ét klik mere i
- * samme fane.
+ * Kun de MANUELLE bliver væk. Det, brugeren stadig har nået efter reglerne,
+ * giver motoren tilbage, næste gang de åbner appen eller logger noget. Se
+ * `achievements.indhentAchievements`.
  */
 export const nulstilAchievementsForBruger = mutation({
   args: { userId: v.id("users") },

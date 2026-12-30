@@ -9,9 +9,11 @@ import {
   erComeback,
   findAchievement,
   naesteMilepael,
+  optjentAntal,
   NATTETIMER,
   taelFalderebet,
   taelHaevn,
+  type Achievement,
   type EksisterendeRaekke,
   type Fremdrift,
   type Maalinger,
@@ -227,7 +229,12 @@ export async function hentMaalinger(
   };
 }
 
-/** Brugerens rækker, slået op på achievement-id. */
+/**
+ * Brugerens rækker, slået op på achievement-id.
+ *
+ * `somKort` har kun dem, der faktisk er optjent. En række, der står på nul,
+ * tæller som ingen række, så motoren kan give mærket. Se `optjentAntal`.
+ */
 async function hentEksisterende(
   ctx: QueryCtx | MutationCtx,
   userId: Id<"users">,
@@ -242,8 +249,10 @@ async function hentEksisterende(
 
   const somKort: Record<string, EksisterendeRaekke> = {};
   for (const raekke of raekker) {
+    const count = optjentAntal(raekke);
+    if (count === 0) continue;
     somKort[raekke.achievementId] = {
-      count: raekke.count,
+      count,
       lastRunStart: raekke.lastRunStart,
     };
   }
@@ -367,6 +376,7 @@ export const getAchievementsForUser = query({
     return ACHIEVEMENTS.map((def) => {
       const raekke = raekkeEfterId.get(def.id);
       const fremdrift = fremdriftEfterId.get(def.id);
+      const count = somKort[def.id]?.count ?? 0;
 
       return {
         achievementId: def.id,
@@ -377,8 +387,8 @@ export const getAchievementsForUser = query({
         emoji: def.emoji,
         repeatable: def.repeatable === true,
         manual: def.type === "manual",
-        count: raekke?.count ?? 0,
-        unlocked: (raekke?.count ?? 0) > 0,
+        count,
+        unlocked: count > 0,
         firstUnlockedAt: raekke?.firstUnlockedAt,
         lastUnlockedAt: raekke?.lastUnlockedAt,
         current: fremdrift?.current,
@@ -386,6 +396,25 @@ export const getAchievementsForUser = query({
         percentage: fremdrift?.percentage,
       };
     });
+  },
+});
+
+/**
+ * Skriver det ned, man allerede har nået.
+ *
+ * Fremdriften på hylden er altid frisk, men selve mærket gives kun, når nogen
+ * GØR noget. Var målet nået på en anden måde — med historikken fra den gamle
+ * app, efter en ny regel, eller fordi en beacon blev tændt om ørerne på en —
+ * stod det som "5/5" under "Mangler", til man tilfældigvis loggede igen.
+ *
+ * Klienten kalder den, når appen og hylden åbnes. Den kan kun tilføje, og er
+ * der intet at hente, skriver den ingenting.
+ */
+export const indhentAchievements = mutation({
+  args: {},
+  handler: async (ctx): Promise<string[]> => {
+    const user = await requireCurrentUser(ctx);
+    return await evaluerAchievements(ctx, user, Date.now());
   },
 });
 
@@ -402,6 +431,50 @@ export const getNaesteMilepael = query({
     return naesteMilepael(maal, somKort) ?? null;
   },
 });
+
+/**
+ * Skriver et manuelt mærke. Falsk, hvis modtageren allerede har det.
+ *
+ * Fælles for `tildelManuelt` og en registreret donation. De havde hver sin
+ * kopi, og begge troede, at en række er det samme som et mærke — så stod
+ * rækken på nul, kunne ingen af dem give det.
+ */
+export async function givManuelt(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  def: Achievement,
+  now: number,
+): Promise<boolean> {
+  const eksisterende = await ctx.db
+    .query("achievements")
+    .withIndex("by_user_and_achievement", (q) =>
+      q.eq("userId", userId).eq("achievementId", def.id),
+    )
+    .unique();
+
+  if (eksisterende === null) {
+    await ctx.db.insert("achievements", {
+      userId,
+      achievementId: def.id,
+      count: 1,
+      unlockedAt: now,
+      firstUnlockedAt: now,
+      lastUnlockedAt: now,
+    });
+    return true;
+  }
+
+  const antal = optjentAntal(eksisterende);
+  if (antal > 0 && def.repeatable !== true) return false;
+
+  await ctx.db.patch(eksisterende._id, {
+    count: antal + 1,
+    unlockedAt: now,
+    firstUnlockedAt: eksisterende.firstUnlockedAt ?? now,
+    lastUnlockedAt: now,
+  });
+  return true;
+}
 
 /**
  * Tildeler en manuel achievement, fx "Top Donor".
@@ -442,35 +515,9 @@ export const tildelManuelt = mutation({
       });
     }
 
-    const now = Date.now();
-    const eksisterende = await ctx.db
-      .query("achievements")
-      .withIndex("by_user_and_achievement", (q) =>
-        q.eq("userId", args.userId).eq("achievementId", args.achievementId),
-      )
-      .unique();
-
-    if (eksisterende === null) {
-      await ctx.db.insert("achievements", {
-        userId: args.userId,
-        achievementId: args.achievementId,
-        count: 1,
-        unlockedAt: now,
-        firstUnlockedAt: now,
-        lastUnlockedAt: now,
-      });
-    } else if (def.repeatable === true) {
-      await ctx.db.patch(eksisterende._id, {
-        count: eksisterende.count + 1,
-        unlockedAt: now,
-        firstUnlockedAt: eksisterende.firstUnlockedAt ?? now,
-        lastUnlockedAt: now,
-      });
-    } else {
-      // Ikke-gentagelig og allerede tildelt — kaldet er et no-op frem for en
-      // fejl, så en admin kan trykke to gange uden konsekvens.
-      return;
-    }
+    // Ikke-gentagelig og allerede tildelt: et no-op frem for en fejl, så en
+    // admin kan trykke to gange uden konsekvens.
+    if (!(await givManuelt(ctx, args.userId, def, Date.now()))) return;
 
     console.log("[Achievement] tildelt manuelt", {
       userId: args.userId,
