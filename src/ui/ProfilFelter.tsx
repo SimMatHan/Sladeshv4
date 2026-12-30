@@ -1,6 +1,6 @@
 import { AVATAR_COLORS, EMOJI_MAX, NAVN_MAX } from "../../convex/constants";
 import { gradientFor } from "../lib/visning";
-import { Avatar } from "./Avatar";
+import { Avatarknap } from "./Avatarknap";
 import { Billedvaelger } from "./Billedvaelger";
 
 /**
@@ -52,12 +52,11 @@ export function ProfilFelter({
       {/* Forhåndsvisning øverst: man skal kunne se, hvad de andre kommer til
           at se, mens man vælger — ikke bagefter. */}
       <div className="profiltop">
-        <Avatar
+        <Avatarknap
           userId={userId}
           emoji={vaerdier.emoji}
           navn={vaerdier.displayName}
           farve={vaerdier.avatarColor}
-          stor
         />
         <div>
           <div className="navn">{vaerdier.displayName || "Dit navn"}</div>

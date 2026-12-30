@@ -344,6 +344,9 @@
   /* Komponentmål. Ikke afstand — det er tingenes egen størrelse. */
   --avatar: 42px;
   --avatar-stor: 68px;
+  /* Profilbilledet, når man trykker på det. Målt på begge led, så det også
+     kan være på en lav skærm. */
+  --profilbillede: min(82vw, 62dvh, 420px);
   /* Pladstallets bredde i Stilling. Fast, så tocifrede placeringer (10+)
      ikke skubber navnet, når rækken renderer om. */
   --plads: 24px;
@@ -2085,6 +2088,15 @@ input {
   background: var(--glas-knap);
 }
 
+.arktilbage {
+  margin-right: var(--luft-3);
+}
+
+/* Vinklen peger mod højre. Her fører den tilbage. */
+.arktilbage svg {
+  transform: scaleX(-1);
+}
+
 .arkluk svg {
   width: var(--ikon);
   height: var(--ikon);
@@ -2945,6 +2957,94 @@ input {
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
+}
+
+/* Avataren på en profil. Et tryk viser den stort. */
+.avatarknap {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--fart-hurtig) ease;
+}
+
+.avatarknap:active {
+  transform: scale(0.94);
+}
+
+.avatarknap.aaben {
+  opacity: 0;
+}
+
+.stortbillede {
+  position: fixed;
+  inset: 0 0 calc(0px - var(--bundskaev));
+  z-index: var(--lag-viser);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--luft-5);
+  color: var(--viser-tekst);
+  outline: none;
+}
+
+/* Fladen er mørk for sig selv, så den kan tone, uden at billedet gør det. */
+.stortbilledeflade {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--viser) 90%, transparent);
+  animation: ton-ind var(--fart) ease;
+  transition: opacity var(--fart) ease;
+}
+
+.stortbillede .storyknap {
+  position: absolute;
+  top: calc(var(--top-sikker) + var(--luft-3));
+  right: var(--luft-3);
+}
+
+.stortbilledefoto {
+  position: relative;
+  width: var(--profilbillede);
+  height: var(--profilbillede);
+  overflow: hidden;
+  border-radius: var(--radius-stor);
+  pointer-events: none;
+}
+
+.stortbilledefoto .avatar {
+  width: 100%;
+  height: 100%;
+  font-size: calc(var(--profilbillede) / 2);
+}
+
+.stortbilledefoto .avatar,
+.stortbilledefoto .avatar > img {
+  border-radius: 0;
+}
+
+.stortbilledenavn {
+  position: relative;
+  margin: 0;
+  padding: 0 var(--luft-5);
+  font-size: var(--tekst-xl);
+  font-weight: var(--vaegt-fed);
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: ton-ind var(--fart) ease;
+  transition: opacity var(--fart) ease;
+}
+
+.stortbillede.lukker .stortbilledeflade,
+.stortbillede.lukker .stortbilledenavn,
+.stortbillede.lukker .storyknap {
+  opacity: 0;
 }
 
 /* --------------------------------------------------------------- mærkatet */

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -7,9 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import { holdTabInde } from "./fokus";
-import { LukIkon } from "./Ikoner";
+import { LukIkon, VinkelIkon } from "./Ikoner";
 import { useOverlag } from "./overlag";
 import { useTastaturhoejde } from "./tastatur";
+import { useTilbageknap } from "./tilbageknap";
 
 /**
  * Bundark — appens ene måde at vise noget "oven på" det, man er i gang med.
@@ -17,6 +19,9 @@ import { useTastaturhoejde } from "./tastatur";
  * Log, kanalvælger og personkort bruger alle det samme ark. Det er med vilje:
  * ét mønster, man lærer én gang. Man lukker det ved at trykke ved siden af,
  * trykke på krydset, trykke Escape — eller trække det ned.
+ *
+ * Er man gået et trin ind i arket, fører de alle sammen ét trin tilbage i
+ * stedet. Se `onTilbage`.
  */
 
 /**
@@ -39,14 +44,39 @@ const LUKKEFART = 0.5;
 export function Ark({
   titel,
   onLuk,
+  onTilbage,
   children,
 }: {
   titel: string;
   onLuk: () => void;
+  /**
+   * Sat, når arket viser én ting fra en liste. Så går man tilbage til listen,
+   * dér hvor man slap den, og lukker først arket derfra.
+   */
+  onTilbage?: () => void;
   children: ReactNode;
 }) {
   const arket = useRef<HTMLDivElement>(null);
+  const indhold = useRef<HTMLDivElement>(null);
   useOverlag(arket);
+
+  const luk = onTilbage ?? onLuk;
+  useTilbageknap(onLuk);
+  useTilbageknap(onTilbage);
+
+  // Hvor langt listen var rullet, da man gik ind i noget fra den.
+  const inde = onTilbage !== undefined;
+  const listeplads = useRef(0);
+  const varInde = useRef(inde);
+  useLayoutEffect(() => {
+    if (varInde.current === inde) return;
+    varInde.current = inde;
+    if (indhold.current !== null) {
+      indhold.current.scrollTop = inde ? 0 : listeplads.current;
+    }
+    // Knappen, man trykkede på, er væk nu, og fokus røg med den.
+    arket.current?.focus({ preventScroll: true });
+  }, [inde]);
 
   /**
    * Hvor langt arket er trukket ned lige nu, i pixels. `undefined` = ikke i
@@ -75,12 +105,15 @@ export function Ark({
 
   useEffect(() => {
     const paaTast = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onLuk();
+      if (event.key !== "Escape") return;
+      // Ellers giver browseren også Escape til `useTilbageknap`.
+      event.preventDefault();
+      luk();
     };
     window.addEventListener("keydown", paaTast);
 
     return () => window.removeEventListener("keydown", paaTast);
-  }, [onLuk]);
+  }, [luk]);
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     // `setPointerCapture` gør, at vi bliver ved med at få bevægelser, også
@@ -120,11 +153,9 @@ export function Ark({
     const tid = Math.max(1, t.sidstTid - t.tid);
     const fart = (t.sidst - t.start) / tid;
 
-    if (afstand > hoejde * LUKKEANDEL || fart > LUKKEFART) {
-      onLuk();
-      return;
-    }
+    // Også når det lukker: er man et trin inde, bliver arket stående.
     setTrukket(undefined);
+    if (afstand > hoejde * LUKKEANDEL || fart > LUKKEFART) luk();
   };
 
   const traekker = trukket !== undefined;
@@ -141,7 +172,7 @@ export function Ark({
         aria-label="Luk"
         // Krydset i arket er tastaturets vej ud. Dugen er fingerens.
         tabIndex={-1}
-        onClick={onLuk}
+        onClick={luk}
         style={
           traekker
             ? { opacity: Math.max(0, 1 - trukket / 400), transition: "none" }
@@ -173,6 +204,11 @@ export function Ark({
           selv at rulle eller trække-for-at-genindlæse midt i bevægelsen.
         */}
         <div className="arktop">
+          {inde && (
+            <button className="arkluk arktilbage" aria-label="Tilbage" onClick={luk}>
+              <VinkelIkon />
+            </button>
+          )}
           <div
             className="arkgreb"
             onPointerDown={start}
@@ -187,12 +223,22 @@ export function Ark({
           {/* UDEN FOR `.arkgreb` med vilje. Grebet tager
               `setPointerCapture`, så længe man trækker, og en knap inden i
               ville aldrig få sit klik. */}
-          <button className="arkluk" aria-label="Luk" onClick={onLuk}>
-            <LukIkon />
-          </button>
+          {!inde && (
+            <button className="arkluk" aria-label="Luk" onClick={luk}>
+              <LukIkon />
+            </button>
+          )}
         </div>
 
-        <div className="arkindhold">{children}</div>
+        <div
+          ref={indhold}
+          className="arkindhold"
+          onScroll={(event) => {
+            if (!inde) listeplads.current = event.currentTarget.scrollTop;
+          }}
+        >
+          {children}
+        </div>
       </div>
     </>
   );

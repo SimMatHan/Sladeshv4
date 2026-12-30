@@ -497,6 +497,26 @@ export function erComeback(dagStart: number, forrigeGenstand?: number): boolean 
 
 const DOEGN_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * Hvor mange gange er mærket optjent ifølge rækken? Nul betyder slet ikke.
+ *
+ * `count` alene er ikke nok: rækkerne fra den gamle app er kopieret, som de
+ * stod, og nogle af dem har et tidspunkt, men tallet 0. De har fået mærket, men
+ * det stod som låst — og for et engangsmærke blev det stående, for der findes jo
+ * en række. En række uden både tal og tidspunkt er til gengæld ingenting.
+ */
+export function optjentAntal(raekke: {
+  count: number;
+  unlockedAt?: number;
+  firstUnlockedAt?: number;
+  lastUnlockedAt?: number;
+}): number {
+  if (raekke.count >= 1) return raekke.count;
+  const tidspunkt =
+    raekke.unlockedAt ?? raekke.firstUnlockedAt ?? raekke.lastUnlockedAt;
+  return tidspunkt === undefined ? 0 : 1;
+}
+
 /** Den tilstand der allerede står i `achievements`-tabellen. */
 export type EksisterendeRaekke = {
   count: number;

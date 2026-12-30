@@ -4,6 +4,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireAdmin, requireCurrentUser } from "./identity";
 import { findAchievement } from "./achievementRules";
+import { givManuelt } from "./achievements";
 
 /**
  * Donationer og donorlisten.
@@ -166,11 +167,6 @@ export const sletDonation = mutation({
 /**
  * Tildeler Top Donor, hvis brugeren ikke allerede har det.
  *
- * Skrevet her frem for at kalde `achievements.tildelManuelt`: en mutation kan
- * ikke kalde en anden mutation i Convex, og at trække logikken ud i en delt
- * hjælper ville lade `tildelManuelt` — som har sine egne admin- og
- * type-tjek — se ud som om den kunne genbruges bredere, end den kan.
- *
  * `top_donor` er ikke `repeatable`, så anden donation låser ikke op igen.
  */
 async function tildelTopDonor(
@@ -182,23 +178,7 @@ async function tildelTopDonor(
   // Forsvinder definitionen en dag, skal donationen stadig kunne registreres.
   if (def === undefined) return;
 
-  const eksisterende = await ctx.db
-    .query("achievements")
-    .withIndex("by_user_and_achievement", (q) =>
-      q.eq("userId", userId).eq("achievementId", "top_donor"),
-    )
-    .unique();
-
-  if (eksisterende !== null) return;
-
-  await ctx.db.insert("achievements", {
-    userId,
-    achievementId: "top_donor",
-    count: 1,
-    unlockedAt: now,
-    firstUnlockedAt: now,
-    lastUnlockedAt: now,
-  });
-
-  console.log("[Achievement] Top Donor tildelt via donation", { userId });
+  if (await givManuelt(ctx, userId, def, now)) {
+    console.log("[Achievement] Top Donor tildelt via donation", { userId });
+  }
 }

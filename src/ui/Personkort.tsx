@@ -8,7 +8,7 @@ import { Polaroider } from "./Polaroider";
 import { aftentitel } from "./aftentitel";
 import { Maerkebillede } from "./Maerkebillede";
 import { Ark } from "./Ark";
-import { Avatar } from "./Avatar";
+import { Avatarknap } from "./Avatarknap";
 
 /**
  * Hvor mange logninger der hentes for at finde aftenens.
@@ -88,12 +88,11 @@ export function Personkort({
   return (
     <Ark titel={bruger.displayName} onLuk={onLuk}>
       <div className="profiltop">
-        <Avatar
+        <Avatarknap
           userId={userId}
           emoji={bruger.emoji}
           navn={bruger.displayName}
           farve={bruger.avatarColor}
-          stor
         />
         <div>
           {/* Kaldenavnet er arkets titel. Her står det fulde, hvis det findes. */}

@@ -13,7 +13,7 @@ import { aftentitel } from "./aftentitel";
 import { Achievements } from "./Achievements";
 import { Admin } from "./Admin";
 import { Ark } from "./Ark";
-import { Avatar } from "./Avatar";
+import { Avatarknap } from "./Avatarknap";
 import { Donorer } from "./Donorer";
 import { Faner, type Fanevalg } from "./Faner";
 import { TandhjulIkon, VinkelIkon } from "./Ikoner";
@@ -51,6 +51,7 @@ import { Stimestribe } from "./Stimestribe";
 export function Mig({
   channelId,
   onOplaasninger,
+  onHylde,
 }: {
   channelId: Id<"kanaler"> | undefined;
   /**
@@ -60,6 +61,8 @@ export function Mig({
    * nulstillinger — så en nulstilling herfra skal fejres som en logning.
    */
   onOplaasninger: (ider: string[]) => void;
+  /** Hylden åbnes. Skallen henter de mærker, der er nået, men ikke givet. */
+  onHylde: () => void;
 }) {
   useBundfarve();
   const mig = useQuery(api.users.getMe, {});
@@ -112,12 +115,11 @@ export function Mig({
           aften. Tandhjulet står i stedet dér, hvor man kigger efter sig
           selv, og tager en knap ud af bunken forneden. */}
       <div className="profiltop">
-        <Avatar
+        <Avatarknap
           userId={mig._id}
           emoji={mig.emoji}
           navn={mig.displayName}
           farve={mig.avatarColor}
-          stor
         />
         <div className="navnblok">
           <div className="navn">{mig.displayName}</div>
@@ -234,7 +236,10 @@ export function Mig({
 
       <AchievementRaekke
         achievements={achievements}
-        onAaben={() => setHyldeAaben(true)}
+        onAaben={() => {
+          setHyldeAaben(true);
+          onHylde();
+        }}
       />
 
       {/* Et kort som mærkernes og ikke endnu en knap i rækken nedenfor: det er

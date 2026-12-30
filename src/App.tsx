@@ -356,6 +356,21 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   }, []);
 
   /**
+   * Mærker, man har nået, uden at de er givet endnu. Se `indhentAchievements`.
+   *
+   * Først når Convex har godkendt login: skallen kan være tegnet fra sidste
+   * besøg, og så ville kaldet blive afvist. Fejler det, prøver hylden igen.
+   */
+  const { isAuthenticated } = useConvexAuth();
+  const indhentAchievements = useMutation(api.achievements.indhentAchievements);
+  const indhentMaerker = useCallback(() => {
+    indhentAchievements({}).then(fejr, () => {});
+  }, [indhentAchievements, fejr]);
+  useEffect(() => {
+    if (isAuthenticated) indhentMaerker();
+  }, [isAuthenticated, indhentMaerker]);
+
+  /**
    * En Sladesh, der er trykket afsted, men ikke sendt endnu.
    *
    * Ét tryk brugte den ene Sladesh, man har i en halv dag, og modtagerens
@@ -825,9 +840,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
         ) : (
           <Mig
             channelId={channelId}
-            onOplaasninger={(ider) =>
-              setOplaasninger((koe) => [...koe, ...ider])
-            }
+            onOplaasninger={fejr}
+            onHylde={indhentMaerker}
           />
         )}
       </main>

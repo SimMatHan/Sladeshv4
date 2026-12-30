@@ -158,6 +158,7 @@ import {
   ACHIEVEMENTS,
   beregnFremdrift,
   beregnOplaasninger,
+  optjentAntal,
   erOpnaaet,
   erComeback,
   erDagbaseret,
@@ -2598,6 +2599,11 @@ console.log("\n[Logic] achievements");
     }),
     [],
   );
+  // Rækkerne fra den gamle app: et tidspunkt uden et tal er stadig et mærke.
+  check("en række med tal tæller tallet", optjentAntal({ count: 3 }), 3);
+  check("tidspunkt, men nul: optjent én gang", optjentAntal({ count: 0, unlockedAt: 5 }), 1);
+  check("kun sidste gang kendt: også optjent", optjentAntal({ count: 0, lastUnlockedAt: 5 }), 1);
+  check("hverken tal eller tidspunkt: ikke optjent", optjentAntal({ count: 0 }), 0);
   check(
     "og den kan ikke optjenes to gange",
     beregnOplaasninger(maalinger({ aktuelStime: 14 }), {
