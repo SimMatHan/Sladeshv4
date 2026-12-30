@@ -191,6 +191,11 @@
    */
   --paa-farve: #ffffff;
 
+  /* Billeder i fuld skærm. Mørkt i alle temaer: det er fotoet, der skal ses. */
+  --viser: #0b0c0f;
+  --viser-tekst: #ffffff;
+  --viser-knap: #2a2d35;
+
   /*
    * AVISEN er papir i alle fire temaer. Tryksværte på avispapir er ikke en
    * flade i appen, det er et billede af en ting.
@@ -291,6 +296,8 @@
      sit eget lag over det. Se `.hjul`. */
   --lag-hjuldug: 45;
   --lag-hjul: 46;
+  /* Billeder i fuld skærm. Over arket, for avisens åbnes derfra. */
+  --lag-viser: 50;
   /* Opstartsskærmen ligger OVEN PÅ appen, mens appen bygges under den —
      over ark og fejringer, som appen kan nå at åbne imens. Se Opstart.tsx. */
   --lag-opstart: 80;
@@ -919,6 +926,24 @@ input {
   font-size: var(--tekst-s);
 }
 
+.avisfoto {
+  position: relative;
+}
+
+.avis .avisfoto.lille {
+  margin: 0;
+}
+
+.avisfoto.lille > span:has(img) {
+  aspect-ratio: 1;
+}
+
+/* Hele billedet er til at trykke på. Usynlig, for et avisfoto har ingen knap. */
+.avissebillede {
+  position: absolute;
+  inset: 0;
+}
+
 .avisspalter h4 {
   font-size: var(--tekst-m);
   line-height: 1.15;
@@ -936,6 +961,288 @@ input {
     scale: 0.1;
     rotate: -720deg;
   }
+}
+
+/* ------------------------------------------------------ aftenens billeder */
+
+/* Rækken går helt ud til skærmens kanter, så man kan se, at den ruller. */
+.stories {
+  display: flex;
+  align-items: center;
+  gap: var(--luft-3);
+  margin: 0 calc(-1 * var(--luft-4)) var(--luft-4);
+  padding: 0 var(--luft-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.stories::-webkit-scrollbar {
+  display: none;
+}
+
+.stories > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.story {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: var(--luft-1);
+  width: calc(var(--avatar-stor) + var(--luft-2));
+}
+
+/* Ringen er tykkere, når der er noget nyt. Farven alene kan ikke bære det. */
+.storyring {
+  position: relative;
+  padding: var(--luft-1);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--tekst-svag);
+}
+
+.storyring.ny {
+  box-shadow: inset 0 0 0 3px var(--accent-forgrund);
+}
+
+.storyring.uden {
+  box-shadow: none;
+}
+
+.storyring .avatar {
+  width: calc(var(--avatar-stor) - var(--luft-2));
+  height: calc(var(--avatar-stor) - var(--luft-2));
+  font-size: var(--tekst-xl);
+}
+
+.storyplus {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-tekst);
+  border: 2px solid var(--bund);
+}
+
+.storyplus svg {
+  width: 14px;
+  height: 14px;
+}
+
+.storynavn {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--tekst-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.storyproeve {
+  display: block;
+  max-width: 100%;
+  max-height: 44dvh;
+  margin: 0 auto var(--luft-4);
+  border-radius: var(--radius);
+}
+
+.storyviser {
+  position: fixed;
+  inset: 0 0 calc(0px - var(--bundskaev));
+  z-index: var(--lag-viser);
+  display: flex;
+  flex-direction: column;
+  gap: var(--luft-3);
+  padding: calc(var(--top-sikker) + var(--luft-3)) var(--luft-3)
+    calc(var(--bund-sikker) + var(--luft-4));
+  background: var(--viser);
+  color: var(--viser-tekst);
+  outline: none;
+  animation: ton-ind var(--fart) var(--kurve);
+}
+
+.storytid {
+  display: flex;
+  gap: var(--luft-1);
+}
+
+.storytid > span {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-rund);
+  background: color-mix(in srgb, var(--viser-tekst) 32%, var(--viser));
+}
+
+.storytid > .faerdig,
+.storytid > span > span {
+  background: var(--viser-tekst);
+}
+
+.storytid > span > span {
+  display: block;
+  height: 100%;
+}
+
+.storytid .loeber {
+  transform-origin: left;
+  animation: storytid 6s linear backwards;
+}
+
+@keyframes storytid {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.storytop {
+  display: flex;
+  align-items: center;
+  gap: var(--luft-3);
+}
+
+.storytop .midt {
+  flex: 1;
+  min-width: 0;
+}
+
+.storytop .navn,
+.storytop .under {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.storytop .navn {
+  font-weight: var(--vaegt-medium);
+}
+
+.storytop .under {
+  font-size: var(--tekst-s);
+  color: var(--viser-tekst);
+}
+
+.storyknap {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--tryk);
+  height: var(--tryk);
+  border-radius: 50%;
+}
+
+.storyknap svg {
+  width: var(--ikon);
+  height: var(--ikon);
+}
+
+.storyfelt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--fart) var(--kurve);
+}
+
+.storyfelt img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* To usynlige halvdele. Den venstre er mindre: man vil oftest videre. */
+.storyforrige,
+.storynaeste {
+  position: absolute;
+  inset: 0;
+}
+
+.storyforrige {
+  right: 65%;
+  z-index: 1;
+}
+
+.storytekst {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.storybund {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.storyreaktioner {
+  display: flex;
+  justify-content: space-between;
+}
+
+.storyreaktioner button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--luft-1);
+  min-width: var(--tryk);
+  height: var(--tryk);
+  border-radius: var(--radius-rund);
+  font-size: var(--tekst-xl);
+  line-height: 1;
+}
+
+.storyreaktioner button[aria-pressed="true"] {
+  background: var(--viser-knap);
+  box-shadow: inset 0 0 0 2px var(--viser-tekst);
+}
+
+.storyreaktioner .antal {
+  font-size: var(--tekst-s);
+  font-weight: var(--vaegt-fed);
+}
+
+.storyset,
+.storyspoerg p {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Mange kan have set det. Det må ikke tage pladsen fra billedet. */
+.storyset {
+  max-height: 20dvh;
+  overflow-y: auto;
+  font-size: var(--tekst-s);
+}
+
+.storyvalg {
+  display: flex;
+  gap: var(--luft-2);
+  margin-top: var(--luft-3);
+}
+
+.storyvalg > .knap,
+.storyvalg > .knap + .knap {
+  flex: 1;
+  margin: 0;
+}
+
+/* Den almindelige knap følger temaet, og fladen her er altid mørk. */
+.storyvalg .knap:not(.primaer) {
+  background: var(--viser-knap);
+  color: var(--viser-tekst);
 }
 
 /* ------------------------------------------------------------ overhaling */

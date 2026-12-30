@@ -97,6 +97,14 @@ import {
 import { alder } from "../src/lib/visning.ts";
 import { avisVarsling, erUdgivelsestid, lavForside } from "../convex/avisRules.ts";
 import { lavAvis } from "../src/ui/avisregler.ts";
+import {
+  rensStorytekst,
+  STORY_MAKS_BYTES,
+  STORY_TEKST_MAKS,
+  storyVarsling,
+  vaelgTilAvisen,
+} from "../convex/storyRules.ts";
+import { fototekst, skalerNed, storyraekke } from "../src/ui/storyvisning.ts";
 import { erGyldigtBillede, PROFILBILLEDE_MAKS_BYTES } from "../convex/profilbilledeRules.ts";
 import { helt, klem, side } from "../src/ui/udsnit.ts";
 import { laesPushUrl, PUSH_STEDER, pushUrl } from "../convex/pushRules.ts";
@@ -1744,6 +1752,66 @@ console.log("\n[Logic] profilbilledet");
     { x: 75, y: 225, zoom: 2 },
   );
   check("zoom har en ende", klem(maal, { x: 200, y: 150, zoom: 99 }).zoom, 4);
+}
+
+console.log("\n[Logic] aftenens billeder");
+{
+  const story = (id: string, createdAt: number, reaktioner = 0) => ({
+    id,
+    createdAt,
+    reaktioner: Array.from({ length: reaktioner }, () => ({})),
+  });
+  const valgt = (...stories: ReturnType<typeof story>[]) =>
+    vaelgTilAvisen(stories).map(({ id }) => id);
+  check(
+    "de tre med flest reaktioner, og flest på forsiden",
+    valgt(story("a", 1), story("b", 2, 4), story("c", 3, 1), story("d", 4, 2)),
+    ["b", "d", "c"],
+  );
+  check("står det lige, den tidligste", valgt(story("b", 9, 1), story("a", 3, 1)), ["a", "b"]);
+  check("ingen billeder", valgt(), []);
+
+  check("teksten er én linje", rensStorytekst("  Skål \n  alle "), "Skål alle");
+  check("kun mellemrum er ingen tekst", rensStorytekst("  \n "), undefined);
+  check("uden tekst", rensStorytekst(undefined), undefined);
+  check("for lang", rensStorytekst("x".repeat(500))?.length, STORY_TEKST_MAKS);
+  check("notifikationen har teksten med", storyVarsling("Bo", "Ballade", "Skål").tekst, "»Skål«");
+  check("og ellers Kanalen", storyVarsling("Bo", "Ballade", undefined).tekst, "Se det i Ballade.");
+
+  const stort = new Uint8Array(PROFILBILLEDE_MAKS_BYTES + 1);
+  stort.set([0xff, 0xd8, 0xff]);
+  check(
+    "må være større end et profilbillede",
+    erGyldigtBillede(stort.buffer, STORY_MAKS_BYTES),
+    true,
+  );
+  check(
+    "et højt billede",
+    skalerNed({ bredde: 3000, hoejde: 4000 }, 1280),
+    { bredde: 960, hoejde: 1280 },
+  );
+  check(
+    "et lille bliver ikke større",
+    skalerNed({ bredde: 300, hoejde: 200 }, 1280),
+    { bredde: 300, hoejde: 200 },
+  );
+
+  const s = (id: string, set: boolean, createdAt: number, erMin = false) => ({
+    id,
+    set,
+    createdAt,
+    erMin,
+  });
+  const raekke = storyraekke([
+    s("set", true, 1),
+    s("mit", true, 2, true),
+    s("ny2", false, 4),
+    s("ny1", false, 3),
+  ]);
+  check("mit for sig", raekke.min?.id, "mit");
+  check("de nye først", raekke.andre.map(({ id }) => id), ["ny1", "ny2", "set"]);
+  check("billedtekst", fototekst("Bo H.", "23.41", "Skål"), "»Skål« Foto: Bo H., kl. 23.41.");
+  check("uden tekst", fototekst("Bo H.", "23.41"), "Foto: Bo H., kl. 23.41.");
 }
 
 console.log("\n[Logic] avisen udkommer");

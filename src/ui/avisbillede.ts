@@ -24,8 +24,10 @@ export type Hoved = { navn: string; dato: string; tal: string };
 export async function tegnAvis(
   avis: Avis,
   hoved: Hoved,
-  /** Profilbilledet af den på forsiden, hvis der er et. */
+  /** Aftenens billede eller profilbilledet af den på forsiden, hvis der er et. */
   fotoUrl: string | undefined,
+  /** Linjen under det. Uden den er det avisens egen. */
+  fotolinje?: string,
 ): Promise<Blob | null> {
   const foto = fotoUrl === undefined ? undefined : await hentFoto(fotoUrl);
 
@@ -95,7 +97,14 @@ export async function tegnAvis(
   // Billedet til venstre, historierne til højre
   // Bunden er optaget af vejret, og billedet fylder resten af sin spalte.
   const bund = HOEJDE - 196;
-  const billedhoejde = bund - y - 50;
+  // Kom billedet ikke, er det emojien, og så skal der ikke stå, hvem der tog det.
+  skrift(24);
+  const fotolinjer = ombryd(
+    pen,
+    (foto === undefined ? undefined : fotolinje) ?? avis.billede.tekst,
+    SPALTE,
+  );
+  const billedhoejde = bund - y - 20 - fotolinjer.length * 30;
   tegnFoto(
     pen,
     foto ?? avis.billede.emoji ?? avis.billede.navn.charAt(0),
@@ -107,7 +116,9 @@ export async function tegnAvis(
   );
   pen.fillStyle = blaek;
   skrift(24);
-  skriv(avis.billede.tekst, KANT, y + billedhoejde + 12, SPALTE, 30);
+  fotolinjer.forEach((linje, i) =>
+    pen.fillText(linje, KANT, y + billedhoejde + 12 + i * 30),
+  );
 
   const historie = ({ titel, tekst }: Artikel, x: number, top: number) => {
     skrift(32, 700);

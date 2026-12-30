@@ -152,3 +152,30 @@ export function useSletBesked(channelId: Id<"kanaler">) {
     },
   );
 }
+
+export function useReagerPaaStory(channelId: Id<"kanaler">) {
+  return useMutation(api.stories.reagerPaaStory).withOptimisticUpdate(
+    (localStore, { storyId, emoji }) => {
+      const mig = localStore.getQuery(api.users.getMe, {});
+      const svar = localStore.getQuery(api.stories.getStories, { channelId });
+      if (mig === undefined || mig === null || svar === undefined || svar === null) return;
+
+      const hvem = {
+        userId: mig._id,
+        navn: mig.displayName.trim() || AFSENDER_STANDARD_NAVN,
+      };
+      localStore.setQuery(
+        api.stories.getStories,
+        { channelId },
+        {
+          ...svar,
+          stories: svar.stories.map((story) =>
+            story.storyId === storyId
+              ? { ...story, reaktioner: medReaktion(story.reaktioner, hvem, emoji) }
+              : story,
+          ),
+        },
+      );
+    },
+  );
+}

@@ -225,7 +225,7 @@ export async function hentKanaldag(
  * rammer den næste dag uanset sommertid, hvor et fast døgn ville ramme
  * samme dag igen ved efterårsskiftet.
  */
-function naesteDrikkedag(dayStart: number): number {
+export function naesteDrikkedag(dayStart: number): number {
   return getDrinkDayStart(dayStart + 25 * 60 * 60 * 1000);
 }
 

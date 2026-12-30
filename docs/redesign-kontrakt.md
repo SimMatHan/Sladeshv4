@@ -216,6 +216,16 @@ viser nu de samme rækker et andet sted.
 
 Varslingerne er **uændrede**: "X er ude i aften" og milepælene sendes
 stadig kun til den Kanal, man loggede i.
+
+**Bevidst undtagelse 12:** aftenens billeder. Efterspurgt eksplicit: ét billede
+pr. person pr. aften i gruppernes egne Kanaler, som avisen må bruge. Det krævede
+en ny tabel, `stories`, `convex/stories.ts` og et trin i `udgivAviser`.
+
+Billederne slettes kl. 10, rækken og filen, undtagen de højst tre, avisen har
+valgt. Det sker også, når der ikke er stof til en avis. Alle i Kanalen kan fjerne
+et billede: den, der er på det, skal ikke først overtale den, der tog det. Hvem
+der har set et billede, kan kun den se, der har taget det.
+
 ---
 
 ## 2. Afhængigheder
@@ -512,6 +522,17 @@ allerede skrevet på dansk til et menneske.
 | Funktion | Type | Argumenter | Note |
 |---|---|---|---|
 | `getAdminStats` | query | `now: v.optional(v.number())` | 🔒admin |
+
+### `stories`
+
+| Funktion | Type | Argumenter | Note |
+|---|---|---|---|
+| `getStories` | query | `channelId: v.id("kanaler")` | `null` i Den Åbne Kanal |
+| `getAvisbilleder` | query | `channelId: v.id("kanaler"), dayStart: v.number()` | Det første er forsiden |
+| `gemStory` | action | `channelId: v.id("kanaler"), billede: v.bytes(), tekst: v.optional(v.string())` | Ét pr. person pr. drikkedag |
+| `setStory` | mutation | `storyId: v.id("stories")` | |
+| `reagerPaaStory` | mutation | `storyId: v.id("stories"), emoji: v.union(v.string(), v.null())` | |
+| `fjernStory` | mutation | `storyId: v.id("stories")` | Alle i Kanalen, og admin |
 
 ### `users`
 

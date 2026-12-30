@@ -8,6 +8,7 @@ import {
 } from "react";
 import { holdTabInde } from "./fokus";
 import { LukIkon } from "./Ikoner";
+import { useOverlag } from "./overlag";
 import { useTastaturhoejde } from "./tastatur";
 
 /**
@@ -16,9 +17,6 @@ import { useTastaturhoejde } from "./tastatur";
  * Log, kanalvælger og personkort bruger alle det samme ark. Det er med vilje:
  * ét mønster, man lærer én gang. Man lukker det ved at trykke ved siden af,
  * trykke på krydset, trykke Escape — eller trække det ned.
- *
- * Baggrunden låses, mens arket er åbent. Uden det scroller siden bagved, når
- * man ruller i arket, og det føles som om appen mister grebet.
  */
 
 /**
@@ -48,6 +46,7 @@ export function Ark({
   children: ReactNode;
 }) {
   const arket = useRef<HTMLDivElement>(null);
+  useOverlag(arket);
 
   /**
    * Hvor langt arket er trukket ned lige nu, i pixels. `undefined` = ikke i
@@ -75,40 +74,13 @@ export function Ark({
   const tastatur = useTastaturhoejde();
 
   useEffect(() => {
-    const forrige = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
     const paaTast = (event: KeyboardEvent) => {
       if (event.key === "Escape") onLuk();
     };
     window.addEventListener("keydown", paaTast);
 
-    return () => {
-      document.body.style.overflow = forrige;
-      window.removeEventListener("keydown", paaTast);
-    };
+    return () => window.removeEventListener("keydown", paaTast);
   }, [onLuk]);
-
-  /**
-   * Fokus følger arket: ind, når det åbner, og tilbage til knappen, der
-   * åbnede det, når det lukker.
-   *
-   * Uden det blev en skærmlæser stående på siden bagved, og efter lukning
-   * startede den forfra fra toppen af dokumentet. Fokus lægges på arket
-   * selv og ikke på det første felt — et felt ville kalde tastaturet frem.
-   *
-   * Sin egen effekt uden afhængigheder. `onLuk` er en ny funktion ved hver
-   * tegning, og lå de to sammen, ville fokus hoppe, mens man skrev.
-   */
-  useEffect(() => {
-    const foer = document.activeElement;
-    arket.current?.focus({ preventScroll: true });
-    return () => {
-      if (foer instanceof HTMLElement && foer.isConnected) {
-        foer.focus({ preventScroll: true });
-      }
-    };
-  }, []);
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     // `setPointerCapture` gør, at vi bliver ved med at få bevægelser, også

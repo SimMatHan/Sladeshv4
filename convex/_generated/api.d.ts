@@ -43,6 +43,8 @@ import type * as scoreboard from "../scoreboard.js";
 import type * as sladesh from "../sladesh.js";
 import type * as sladeshRules from "../sladeshRules.js";
 import type * as stats from "../stats.js";
+import type * as stories from "../stories.js";
+import type * as storyRules from "../storyRules.js";
 import type * as straffehjul from "../straffehjul.js";
 import type * as straffehjulRules from "../straffehjulRules.js";
 import type * as streaks from "../streaks.js";
@@ -91,6 +93,8 @@ declare const fullApi: ApiFromModules<{
   sladesh: typeof sladesh;
   sladeshRules: typeof sladeshRules;
   stats: typeof stats;
+  stories: typeof stories;
+  storyRules: typeof storyRules;
   straffehjul: typeof straffehjul;
   straffehjulRules: typeof straffehjulRules;
   streaks: typeof streaks;

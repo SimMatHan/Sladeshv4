@@ -321,6 +321,9 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
   const [kortBeacon, setKortBeacon] = useState<string | undefined>();
   /** Aftenen, en notifikation om avisen handlede om. */
   const [avisDag, setAvisDag] = useState<number | undefined>();
+  /** Man har trykket på notifikationen om aftenens første billede. */
+  const [visStories, setVisStories] = useState(false);
+  const storiesVist = useCallback(() => setVisStories(false), []);
   const [logAabent, setLogAabent] = useState(false);
   const [kanalAabent, setKanalAabent] = useState(false);
   const [hjulAabent, setHjulAabent] = useState(false);
@@ -528,6 +531,12 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
 
   const channelId = mig.activeChannelId;
   const harKanal = mig.joinedChannelIds.length > 0;
+  // Holdt åbent som vanerne ovenfor, så rækken ikke skubber til stillingen, hver
+  // gang man skifter tilbage til den.
+  useQuery(
+    api.stories.getStories,
+    harKanal && channelId !== undefined ? { channelId } : "skip",
+  );
 
   /*
    * ET TRYK PÅ EN NOTIFIKATION. Se src/lib/notifikationsmaal.ts.
@@ -556,6 +565,7 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     setValgtPerson(undefined);
     setDuel(undefined);
     setAvisDag(maal.sted === "avis" ? maal.dag : undefined);
+    setVisStories(maal.sted === "story");
 
     if (maal.sted === "mig") {
       skiftFane("mig");
@@ -564,7 +574,9 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
     if (maal.sted === "sladesh") setMinimeret(false);
     skiftFane("kanal");
     skiftVisning(
-      maal.sted === "sladesh" || maal.sted === "avis" ? "stilling" : maal.sted,
+      maal.sted === "sladesh" || maal.sted === "avis" || maal.sted === "story"
+        ? "stilling"
+        : maal.sted,
     );
     setKortBeacon(maal.beacon);
     // Stod man allerede i chatten, tegnes den ikke forfra og ruller ikke selv.
@@ -779,6 +791,8 @@ function Skal({ mig }: { mig: Doc<"users"> }) {
                   minUserId={mig._id}
                   onVaelgPerson={setValgtPerson}
                   onLog={() => setLogAabent(true)}
+                  visStories={visStories}
+                  onStoriesVist={storiesVist}
                 />
               ) : visning === "chat" ? (
                 <Chat

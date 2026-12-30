@@ -3,6 +3,7 @@ import { useAction, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { PROFILBILLEDE_SIDE } from "../../convex/profilbilledeRules";
 import { fejltekst } from "../lib/visning";
+import { aabnBillede, tegnJpeg } from "./billedfil";
 import { useProfilbillede } from "./profilbilleder";
 import { helt, klem, side, ZOOM_MAKS, type Maal, type Udsnit } from "./udsnit";
 
@@ -11,9 +12,6 @@ import { helt, klem, side, ZOOM_MAKS, type Maal, type Udsnit } from "./udsnit";
  *
  * Gemmes med det samme og venter ikke på "Gem", for man har lige trykket
  * "Brug billedet".
- *
- * Det tegnes om på telefonen, før det sendes. Så fylder det næsten ingenting, og
- * det, kameraet har skrevet i filen, blandt andet hvor det er taget, er væk.
  */
 export function Billedvaelger({ userId }: { userId: string }) {
   const harBillede = useProfilbillede(userId) !== undefined;
@@ -37,13 +35,9 @@ export function Billedvaelger({ userId }: { userId: string }) {
   const aabn = async (fil: File | undefined) => {
     if (fil === undefined) return;
     setFejl(undefined);
-    const billede = new Image();
-    billede.src = URL.createObjectURL(fil);
     try {
-      await billede.decode();
-      setFoto(billede);
+      setFoto(await aabnBillede(fil));
     } catch {
-      URL.revokeObjectURL(billede.src);
       setFejl("Billedet kunne ikke åbnes. Prøv et andet.");
     }
   };
@@ -225,31 +219,12 @@ function Beskaering({
   );
 }
 
-async function tegnUdsnit(foto: HTMLImageElement, udsnit: Udsnit): Promise<ArrayBuffer> {
-  const laerred = document.createElement("canvas");
-  laerred.width = laerred.height = PROFILBILLEDE_SIDE;
-  const pen = laerred.getContext("2d");
+function tegnUdsnit(foto: HTMLImageElement, udsnit: Udsnit): Promise<ArrayBuffer> {
   const s = side({ bredde: foto.naturalWidth, hoejde: foto.naturalHeight }, udsnit.zoom);
-  if (pen !== null) {
-    // En JPEG kan ikke være gennemsigtig. Uden bund bliver det gennemsigtige sort.
-    pen.fillStyle = "white";
-    pen.fillRect(0, 0, laerred.width, laerred.height);
-    pen.imageSmoothingQuality = "high";
-    pen.drawImage(
-      foto,
-      udsnit.x - s / 2,
-      udsnit.y - s / 2,
-      s,
-      s,
-      0,
-      0,
-      laerred.width,
-      laerred.height,
-    );
-  }
-  const fil = await new Promise<Blob | null>((klar) =>
-    laerred.toBlob(klar, "image/jpeg", 0.85),
-  );
-  if (pen === null || fil === null) throw new Error("billede");
-  return await fil.arrayBuffer();
+  return tegnJpeg(foto, PROFILBILLEDE_SIDE, PROFILBILLEDE_SIDE, {
+    x: udsnit.x - s / 2,
+    y: udsnit.y - s / 2,
+    bredde: s,
+    hoejde: s,
+  });
 }
