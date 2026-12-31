@@ -1,7 +1,12 @@
 import { v } from "convex/values";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { drikkedageBagud, getDrinkDayStart, isDrinkCategory } from "./constants";
+import {
+  danskVariantnavn,
+  drikkedageBagud,
+  getDrinkDayStart,
+  isDrinkCategory,
+} from "./constants";
 import { kanalensLogninger } from "./drinkRules";
 import { requireKanalMedlem } from "./identity";
 
@@ -210,7 +215,7 @@ export async function hentKanaldag(
       navn: log.userDisplayName ?? "Ukendt",
       emoji: log.userEmoji,
       categoryId: log.categoryId,
-      variationName: log.variationName,
+      variationName: danskVariantnavn(log.categoryId, log.variationName),
       sizeLabel: log.sizeLabel,
       vaegt: log.sizeMultiplier ?? 1,
       fortrudt: log.action === "remove",

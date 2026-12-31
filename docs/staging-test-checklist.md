@@ -74,6 +74,7 @@ gør det samme, og `Check ins`-tallet på Mig tælles derfra.
 ## Drikkelogning
 
 - [ ] Åbn "Log en genstand".
+- [ ] Under Vin står der Rødvin, Hvidvin og Bobler. Ingen engelske navne.
 - [ ] De sædvanlige — dem du plejer at logge — står øverst.
 - [ ] Søgefeltet finder en variant på en del af navnet.
 - [ ] Tryk en variant. Arket lukker, og **stillingen flytter sig med det

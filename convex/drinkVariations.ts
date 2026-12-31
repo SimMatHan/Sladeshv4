@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { DRINK_CATEGORIES } from "./constants";
+import { danskVariantnavn, DRINK_CATEGORIES } from "./constants";
 import { requireAdmin, requireCurrentUser } from "./identity";
 
 /**
@@ -29,6 +29,9 @@ export const VARIANT_BESKRIVELSE_MAX = 200;
  *
  * Uden `categoryId` returneres alt. Kræver login, men ikke mere end det —
  * kataloget er ens for alle.
+ *
+ * Vinene får deres danske navn her. Se `danskVariantnavn`. Står "Red" og
+ * "Rødvin" der begge to, er det den samme vin, og den kommer kun med én gang.
  */
 export const getDrinkVariations = query({
   args: { categoryId: v.optional(v.string()) },
@@ -45,7 +48,16 @@ export const getDrinkVariations = query({
 
     // Sorteringen sker her frem for i et index, fordi kataloget er lille og
     // dansk sortering ("Ø" efter "Z") ikke kan udtrykkes i et Convex-index.
-    return raekker.sort((a, b) => {
+    const paaDansk = new Map<string, Doc<"drinkVariations">>();
+    for (const raekke of raekker) {
+      const name = danskVariantnavn(raekke.categoryId, raekke.name);
+      const noegle = `${raekke.categoryId}::${name}`;
+      // Den, der hedder det rigtige i forvejen, vinder.
+      if (paaDansk.has(noegle) && raekke.name !== name) continue;
+      paaDansk.set(noegle, { ...raekke, name });
+    }
+
+    return [...paaDansk.values()].sort((a, b) => {
       if (a.categoryId !== b.categoryId) {
         return a.categoryId.localeCompare(b.categoryId, "da");
       }

@@ -67,10 +67,10 @@ const CIDER: Katalogvariant[] = [
  * efter den begge steder.
  */
 const VIN: Katalogvariant[] = [
-  { name: "Red", description: "Dybe, fløjlsbløde noter af mørke frugter." },
-  { name: "White", description: "Lys, sprød afslutning med citrus." },
+  { name: "Rødvin", description: "Dybe, fløjlsbløde noter af mørke frugter." },
+  { name: "Hvidvin", description: "Lys, sprød afslutning med citrus." },
   { name: "Rosé", description: "Tør rosé perfekt til solrige dage." },
-  { name: "Sparkling", description: "Bobler med festligt flair." },
+  { name: "Bobler", description: "Mousserende vin med festligt flair." },
   { name: "Gløgg", description: "Varm krydret vin til hyggelige aftener." },
   { name: "Orange", description: "Skinkontakt-hvidvin med markant karakter." },
   { name: "Dessert Vin", description: "Du drikker det kun til dessert" },

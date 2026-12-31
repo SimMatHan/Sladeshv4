@@ -60,6 +60,7 @@ import {
 import {
   AVATAR_COLORS,
   AVATAR_COLOR_NAMES,
+  danskVariantnavn,
   DRINK_CATEGORIES,
   drikkedageBagud,
   forrigeDrikkedag,
@@ -3022,6 +3023,13 @@ console.log("\n[Logic] avatar-farver og kategorier");
   check("kendt farve godtages", isAvatarColor("cosmic"), true);
   check("ukendt farve afvises", isAvatarColor("neon"), false);
   check("tom streng afvises", isAvatarColor(""), false);
+
+  // Vinene fra den gamle app hed noget engelsk.
+  check("Red er rødvin", danskVariantnavn("wine", "Red"), "Rødvin");
+  check("White er hvidvin", danskVariantnavn("wine", "White wine"), "Hvidvin");
+  check("Sparkling er bobler", danskVariantnavn("wine", "Sparkling"), "Bobler");
+  check("Rosé er uændret", danskVariantnavn("wine", "Rosé"), "Rosé");
+  check("kun vin oversættes", danskVariantnavn("beer", "Red"), "Red");
 
   // Kataloget over drikkevarianter må kun referere kategorier appen kender.
   // Listen i scripts/migrer.ts skal matche denne.

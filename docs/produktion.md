@@ -176,6 +176,10 @@ Kontoen skal have `isAdmin` sat i dashboardet — `opretVariant` er spærret af
 der kun findes i deploymentet, bliver stående og bliver blot rapporteret, så
 de kan skrives ind i filen (eller fjernes i hånden).
 
+Vinene hedder stadig "Red", "White" og "Sparkling" i databasen. Serveren
+oversætter dem med `danskVariantnavn` i `convex/constants.ts`, så scriptet ser de
+danske navne og opretter dem ikke igen.
+
 ### Skal migreringen køres om
 
 `--ryd` sletter **alt** i måldeploymentet. Mod et deployment valgt med
