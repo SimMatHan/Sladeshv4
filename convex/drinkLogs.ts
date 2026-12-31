@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { evaluerAchievements } from "./achievements";
-import { getDrinkDayStart } from "./constants";
+import { danskVariantnavn, getDrinkDayStart } from "./constants";
 import { bedsteDrikkedag, beregnRunStart, byggAggregat, erUdeIDag } from "./drinkRules";
 import { varslingMilepael, varslingUdeIAften } from "./kanaler";
 import { beslutMilepael } from "./paamindelseRules";
@@ -62,7 +62,8 @@ export const logDrink = mutation({
       userId: user._id,
       channelId: args.channelId,
       categoryId: args.categoryId,
-      variationName: args.variationName,
+      // Appen kan have kataloget liggende fra før, navnene blev danske.
+      variationName: danskVariantnavn(args.categoryId, args.variationName),
       // INGEN størrelsesfelter. En logning er én genstand — se
       // kommentaren, hvor `DRINK_SIZES` stod, i convex/constants.ts.
       // Felterne bliver i schemaet for de rækker, der allerede har dem.
@@ -402,11 +403,16 @@ export const getDrinkLogsForUser = query({
       await requireCanViewUser(ctx, targetId);
     }
 
-    return await ctx.db
+    const logs = await ctx.db
       .query("drinkLogs")
       .withIndex("by_user_and_timestamp", (q) => q.eq("userId", targetId))
       .order("desc")
       .take(args.limit ?? 50);
+
+    return logs.map((log) => ({
+      ...log,
+      variationName: danskVariantnavn(log.categoryId, log.variationName),
+    }));
   },
 });
 

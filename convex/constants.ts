@@ -48,6 +48,29 @@ export function isDrinkCategory(categoryId: string): boolean {
   return DRINK_CATEGORY_IDS.includes(categoryId);
 }
 
+/** Vinene, som kataloget fra den gamle app kaldte dem. Med små bogstaver. */
+const DANSKE_VINE: Readonly<Record<string, string>> = {
+  red: "Rødvin",
+  "red wine": "Rødvin",
+  white: "Hvidvin",
+  "white wine": "Hvidvin",
+  sparkling: "Bobler",
+  "sparkling wine": "Bobler",
+};
+
+/**
+ * Variantens navn på dansk.
+ *
+ * Vinene hed "Red" og "White" i den gamle app, og sådan står de stadig i
+ * databasen: i kataloget og i hver logning. De oversættes, hvor de kommer ud,
+ * og hvor de kommer ind. Så passer gamle logninger, folks faste valg og avisen
+ * også, uden at nogens historik skal skrives om.
+ */
+export function danskVariantnavn(categoryId: string, navn: string): string {
+  if (categoryId !== "wine") return navn;
+  return DANSKE_VINE[navn.trim().toLowerCase()] ?? navn;
+}
+
 /**
  * Avatar-farver. Overtaget uændret fra AVATAR_COLORS i det gamle repos
  * src/contexts/AvatarContext.tsx.
